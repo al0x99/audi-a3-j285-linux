@@ -18,6 +18,7 @@ Everything runs offline on a desk. No car was connected at any point.
 | | Measured result |
 |---|---|
 | **Full cluster image** | 1920 × 720, with speed and engine speed needles following simulated input |
+| **100 cold starts in a row** | The cluster on its own reached a verified image every time, in about 20 seconds |
 | **30 minutes of rendering** | 7,650 of 7,650 displayed frames matched their GPU memory, with no GPU reset |
 | **Centre screen software** | The MMI firmware (ARM64, Java and Angular) runs next to the cluster and exchanges menu state with it |
 | **Video into the cluster** | Three radio station pages arrived with zero differences over 206,976 pixels each |
@@ -26,9 +27,9 @@ Everything runs offline on a desk. No car was connected at any point.
 
 ## What does not
 
-- **Speed.** Under pure emulation the cluster averages about 4 frames per second. KVM on a faster PC reached 42 to 48, with visible pauses.
+- **Speed.** Under pure emulation the cluster presents about 4 images per second. KVM on a faster PC presents 42 to 48, but nearly all of them repeat the previous image. In one 54 second run the picture changed only 47 times.
 - **Response.** Under pure emulation the needle starts moving about 1 second after a command and settles in about 7.5 seconds.
-- **Reliable cold starts.** A series of ten complete starts in a row has not been run yet.
+- **Cold starts of the whole bench.** The 100 starts cover the cluster alone. Ten in a row together with the centre screen have not been tried yet.
 - **A real phone.** No image from an iPhone has reached the bench. CarPlay tests use synthetic sources.
 
 Of 60 goals, 10 pass, 30 are partial, 8 fail and 12 are untested. The [results page](docs/results.md) has the details.

@@ -7,6 +7,7 @@ State of the bench on 29 December 2026. Of 60 goals, **10 pass, 30 are partial, 
 | Goal | State | Evidence and limit |
 |---|---|---|
 | Firmware start | Pass | 8 of 8 starts with the HPET timer on, 3 of 8 with it off |
+| 100 cold starts in a row, cluster alone | Pass | 139 of 139 starts reached a verified image. In one of them a service failed, and the 100 after it were clean. Median time to the first image about 20 s |
 | Full image on the display plane | Pass | Dials, scales and memory checks |
 | Speed and engine speed | Pass | Five changes confirmed in the displayed frames |
 | 30 minutes without a stop | Pass | 7,650 of 7,650 frames verified over 1,901 s, no GPU reset |
@@ -15,7 +16,7 @@ State of the bench on 29 December 2026. Of 60 goals, **10 pass, 30 are partial, 
 | Range | Partial | 257, 84 and 257 km shown. The values were imposed, not computed from fuel use |
 | Steering wheel buttons | Partial | VIEW resizes the dials. Up, down and OK reach the software without a visible effect on the tested page |
 | Oil temperature on the display | Fail | The value reaches the software, but the page that shows it was not found |
-| Ten complete cold starts in a row | Untested | |
+| Ten cold starts in a row with the centre screen | Untested | |
 | Two hours without a stop | Untested | The longest verified cluster run is about 32 minutes |
 
 ## Cluster and centre screen together
@@ -31,12 +32,12 @@ State of the bench on 29 December 2026. Of 60 goals, **10 pass, 30 are partial, 
 
 | Measure | Result | Goal |
 |---|---|---|
-| Average frame rate, pure emulation, 32 minutes | 4.0 per second | 5 or more |
+| Average images presented, pure emulation, 32 minutes | 4.0 per second | 5 or more |
 | Worst 10 seconds of that run | 2.2 per second | 5 or more |
 | First needle movement, median of 5 commands | 992 ms | |
 | Correct reading, median of 5 commands | 7,523 ms | Under 500 ms |
 
-Later tests with KVM on a PC with an RTX 5090 displayed between 41.8 and 47.9 frames per second, counting repeated images. In a 60 second run there were still 43 to 55 pauses above 100 ms.
+Later tests with KVM on a PC with an RTX 5090 presented between 41.8 and 47.9 images per second. This is not the frame rate a driver would see. In the fastest run the picture changed only 47 times in 54 seconds, and the longest pause was 950 ms. The best 10 second window reached 58 per second with no change in the picture at all.
 
 Moving the rasteriser to CUDA cut the replay of recorded scenes from 33 to 46 ms per frame to about 2 ms. Across 3.6 million memory page comparisons there were no differences. Live runs did show a few wrong pixels, so the CPU version remains the default.
 

@@ -42,7 +42,7 @@ The tools are also tested with damaged data. A check that accepts a missing fram
 
 | Mode | Use | Limit |
 |---|---|---|
-| Pure emulation (TCG) | Reference runs and most verified results | About 4 frames per second |
-| Hardware virtualisation (KVM) | Speed experiments, 42 to 48 frames per second on the fastest PC | Pauses above 100 ms remain |
+| Pure emulation (TCG) | Reference runs and most verified results | About 4 images presented per second |
+| Hardware virtualisation (KVM) | Speed experiments, 42 to 48 images presented per second on the fastest PC | Most images are repeats, and pauses above 100 ms remain |
 
 Results from the two modes are never compared directly.
