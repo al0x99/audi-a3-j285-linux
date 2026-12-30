@@ -1,0 +1,133 @@
+/* Matte cabin around a lit instrument. Only lamps carry colour: green for a
+   flasher, blue for main beam, amber for a notice. */
+:root {
+  color-scheme: dark;
+  --cabin: #131517; --panel: #1b1e21; --edge: #3a4045; --text: #e9eaea; --muted: #a3aab0;
+  --key: #262a2e; --amber: #f0b45a; --green: #55d17f; --blue: #7ea2ff;
+  font: 400 15px/1.35 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0 }
+body { background: var(--cabin); color: var(--text); overflow-x: hidden }
+[hidden] { display: none !important }
+p, dl, dd, h2, fieldset { margin: 0; padding: 0 }
+fieldset { border: 0; min-width: 0 }
+button, select, input { font: inherit; color: inherit }
+button {
+  min-height: 40px; padding: 0 12px; background: var(--key); border: 1px solid var(--edge); border-radius: 4px;
+  cursor: pointer; touch-action: manipulation;
+}
+button:hover { background: #30353a }
+button:active { background: #3b4147 }
+button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #121416 }
+button:disabled { color: #7d848a; cursor: default; background: transparent }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px }
+em { font-style: normal; font-weight: 600; letter-spacing: .02em }
+
+main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; min-height: 620px }
+#road { position: relative; min-height: 0; overflow: hidden; background: #6f7f88 }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab }
+#view:active { cursor: grabbing }
+#top {
+  position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; padding: 14px 20px; pointer-events: none; font-size: 14px;
+}
+#route { background: rgb(15 17 19 / .82) }
+#route { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border-radius: 4px }
+#limit {
+  width: 44px; height: 44px; border: 5px solid #c5282e; border-radius: 50%; background: #f5f5f1; color: #15171a;
+  display: grid; place-items: center; font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+}
+#limit[data-over=true] { outline: 3px solid var(--amber) }
+#route strong { display: block; font-size: 16px; font-weight: 600 }
+#terrain { color: #c8cdd1; font-variant-numeric: tabular-nums }
+dt { color: #c8cdd1 }
+dd { font-variant-numeric: tabular-nums }
+#note {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 18px; border-radius: 4px;
+  background: rgb(15 17 19 / .9); color: var(--amber); font-size: 16px; max-width: calc(100% - 32px); text-align: center;
+}
+#note:empty { display: none }
+#source { padding: 9px 14px; border-radius: 4px; background: rgb(15 17 19 / .82); color: var(--text); pointer-events: auto; text-underline-offset: 3px }
+#loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--cabin); text-align: center; font-size: 18px }
+
+#dash {
+  display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, min(960px, 58vw)) minmax(220px, 1fr);
+  grid-template-areas: "left middle right";
+  gap: 0 24px; padding: 14px 20px 16px; border-top: 1px solid #000; background: var(--cabin);
+}
+#middle { grid-area: middle; min-width: 0 }
+#cluster { position: relative; aspect-ratio: 8 / 3; background: #000; border-radius: 6px; overflow: hidden }
+#plane { position: absolute; inset: 0; width: 100%; height: 100% }
+
+#pedals {
+  display: grid; grid-template-columns: auto 1fr auto 1fr auto 1fr; align-items: center; gap: 10px;
+  padding-top: 10px; font-size: 13px; color: var(--muted);
+}
+#pedals i { position: relative; height: 6px; background: #2a2e32; border-radius: 1px; overflow: hidden }
+#pedals b { position: absolute; inset: 0; background: var(--text); transform-origin: left; transform: scaleX(0) }
+#steer-bar b { width: 12%; left: 44%; right: auto; transform: none }
+
+input[type=range] { width: 100%; accent-color: var(--text); min-height: 24px }
+
+.controls { display: grid; align-content: space-between; gap: 12px; min-width: 0 }
+#left { grid-area: left }
+#right { grid-area: right }
+legend { padding: 0; margin-bottom: 6px; font-size: 14px; color: var(--muted) }
+#blink, #lights, #selector { display: grid; gap: 6px }
+#blink legend, #lights legend legend, #selector legend { grid-column: 1 / -1 }
+#blink { grid-template-columns: repeat(3, 1fr) }
+#lights { grid-template-columns: repeat(2, 1fr) }
+#selector { grid-template-columns: repeat(5, 1fr) }
+#selector button { min-height: 48px; padding: 0; font-size: 18px; font-weight: 600 }
+#blink [aria-pressed=true] { background: var(--key); border-color: var(--green); color: var(--text) }
+#blink [data-lit=true] { color: var(--green) }
+#high[aria-pressed=true] { background: var(--key); border-color: var(--blue); color: var(--blue) }
+#ignition { min-height: 48px; font-weight: 600 }
+#ignition[data-running=true] { border-color: var(--text) }
+#trip { display: flex; justify-content: space-between; gap: 6px; font-size: 14px }
+#trip dt { color: var(--muted) }
+#trip dd { white-space: nowrap }
+#trip div:nth-child(2) { text-align: center }
+#trip div:nth-child(3) { text-align: right }
+#more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+
+dialog { width: min(560px, calc(100vw - 24px)); padding: 24px; background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: 6px }
+dialog::backdrop { background: rgb(0 0 0 / .35) }
+dialog h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px }
+dialog label { display: block; padding: 10px 0; border-top: 1px solid #2c3135 }
+dialog .row { display: flex; justify-content: space-between; align-items: center; min-height: 44px }
+dialog input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--text) }
+dialog select { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 10px; background: var(--key); border: 1px solid #6d757c; border-radius: 4px; font-size: 16px }
+dialog output { float: right; font-variant-numeric: tabular-nums }
+dialog p { color: var(--muted); padding-top: 10px }
+dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 18px }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th { text-align: left; font-weight: 400; color: var(--muted) }
+th, td { padding: 7px 8px 7px 0; border-bottom: 1px solid #2c3135; vertical-align: top }
+kbd { font: inherit; padding: 0 5px; border: 1px solid var(--edge); border-radius: 3px; background: var(--key) }
+
+#touch { grid-area: touch; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px }
+#touch button { min-height: 76px; font-size: 17px; font-weight: 600; touch-action: none; user-select: none; -webkit-user-select: none }
+
+@media (min-width: 901px) and (max-height: 760px) {
+  #dash { grid-template-columns: minmax(210px, 1fr) minmax(0, min(760px, 50vw)) minmax(210px, 1fr) }
+}
+@media (max-width: 900px) {
+  main { height: auto; min-height: 100dvh; grid-template-rows: max(300px, 44dvh) auto }
+  #road { min-height: 300px }
+  #top { padding: 8px; flex-direction: column; align-items: stretch; gap: 6px }
+  #route { align-self: flex-start; padding: 5px 12px 5px 5px; gap: 9px }
+  #source { align-self: flex-start; padding: 6px 12px }
+  #limit { width: 36px; height: 36px; border-width: 4px; font-size: 14px }
+  #dash {
+    grid-template-columns: minmax(0, 1fr); padding: 0 12px 16px; gap: 12px;
+    grid-template-areas: "middle" "touch" "right" "left";
+  }
+  #cluster { margin: 0 -12px; border-radius: 0 }
+  #pedals {  gap: 7px; font-size: 12px }
+  button { min-height: 44px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color .15s }
+}

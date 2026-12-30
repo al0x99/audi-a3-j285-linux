@@ -1,0 +1,85 @@
+<h1 align="center">Audi virtual cockpit in QEMU</h1>
+
+<p align="center">The original firmware of an Audi A3 (8Y) digital instrument cluster, running on a Linux PC with an emulated GPU and simulated vehicle signals.</p>
+
+<p align="center"><img src="docs/media/hero.webp" width="960" alt="The emulated cluster goes from the music page to navigation, pulls away to 48 km/h and shows an incoming call"></p>
+
+<p align="center">
+<a href="https://al0x99.github.io/audi-a3-j285-linux/drive/"><b>Drive the simulated car in your browser</b></a><br>
+<a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a>
+</p>
+
+The dials, needles and menus above are drawn by the cluster's own x86 software. The bench reads the finished image from the display plane of an emulated Intel Gen9 GPU. Nothing is redrawn on top. The map, music and call in the middle come from a simulated phone.
+
+Everything runs offline on a desk. No car was connected at any point.
+
+## What works
+
+| | Measured result |
+|---|---|
+| **Full cluster image** | 1920 × 720, with speed and engine speed needles following simulated input |
+| **30 minutes of rendering** | 7,650 of 7,650 displayed frames matched their GPU memory, with no GPU reset |
+| **Centre screen software** | The MMI firmware (ARM64, Java and Angular) runs next to the cluster and exchanges menu state with it |
+| **Video into the cluster** | Three radio station pages arrived with zero differences over 206,976 pixels each |
+| **Navigation, music, calls** | A scripted drive passed 13 of 13 checks in six sessions |
+| **Gear changes** | D3 to D4 and back on the display, 492 of 493 frames in agreement with the model |
+
+## What does not
+
+- **Speed.** Under pure emulation the cluster averages about 4 frames per second. KVM on a faster PC reached 42 to 48, with visible pauses.
+- **Response.** Under pure emulation the needle starts moving about 1 second after a command and settles in about 7.5 seconds.
+- **Reliable cold starts.** A series of ten complete starts in a row has not been run yet.
+- **A real phone.** No image from an iPhone has reached the bench. CarPlay tests use synthetic sources.
+
+Of 60 goals, 10 pass, 30 are partial, 8 fail and 12 are untested. The [results page](docs/results.md) has the details.
+
+## Gallery
+
+| | |
+|---|---|
+| <img src="docs/media/navigation.webp" alt="Turn instruction and route between the dials at 48 km/h"><br>Turn by turn navigation | <img src="docs/media/music.webp" alt="Album cover and track title between the dials at 50 km/h"><br>Music from the simulated phone |
+| <img src="docs/media/video-parked.webp" alt="Video of a road between the dials with the car at a standstill"><br>Video while stationary | <img src="docs/media/stock-page.webp" alt="Date and time page in German with the car at 118 km/h"><br>A page drawn entirely by the firmware |
+
+## Try the vehicle model
+
+[![Driving demo with road, instrument cluster and controls](docs/media/drive-demo.webp)](https://al0x99.github.io/audi-a3-j285-linux/drive/)
+
+The [driving demo](https://al0x99.github.io/audi-a3-j285-linux/drive/) runs the Python model that feeds the bench: engine, seven gears, fuel, temperatures, gradient, wind, traffic and traffic lights. It runs entirely in your browser with a keyboard, mouse, gamepad or touch. Its instrument cluster is an original drawing, not Audi software.
+
+To run it from a clone:
+
+```sh
+python3 -m http.server 3000 --directory docs
+```
+
+Then open <http://localhost:3000/drive/>. The page downloads the [Pyodide](https://pyodide.org) runtime, about 10 MB, from a CDN.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  model["Vehicle model<br>speed, gears, fuel"] -->|"signals over SPI"| cluster
+  phone["Simulated phone<br>map, music, calls"] --> video
+  mmi["Centre screen firmware<br>ARM64, Java, Angular"] --> video["Video link<br>LVDS, CSI-2"]
+  mmi <-->|"menu state over UART"| cluster
+  video --> cluster["Cluster firmware<br>x86, original"]
+  cluster -->|"OpenGL draw calls"| gpu["Emulated<br>Intel Gen9 GPU"]
+  gpu --> plane["Display plane<br>1920 × 720"]
+```
+
+Read [how it works](docs/how-it-works.md) for the path of a signal, the video link and the way each frame is verified.
+
+## What is in this repository
+
+| Path | Content |
+|---|---|
+| [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
+| [`docs`](docs) | Architecture, results and dead ends |
+
+Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
+
+## Credits and licence
+
+The code is under the [MIT licence](LICENSE). The text in `docs` is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The demo includes [Three.js](https://threejs.org) under its own [MIT licence](docs/drive/vendor/LICENSE).
+
+Screenshots and the clip show Audi's user interface and document the research. They are not covered by these licences. Audi, Apple and CarPlay are trademarks of their owners. This project is independent and has no connection with them.

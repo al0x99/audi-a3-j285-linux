@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive the simulated A3 | A3 cluster lab</title>
+<meta name="description" content="Drive the vehicle model behind the A3 cluster lab in your browser. Nothing to install.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./road.css">
+</head>
+<body>
+<main>
+  <section id="road" aria-label="Simulated road">
+    <canvas id="view" aria-label="View from the driver seat"></canvas>
+    <div id="top">
+      <div id="route">
+        <b id="limit" aria-label="Speed limit">50</b>
+        <p><strong id="place">Town</strong><span id="terrain"></span></p>
+      </div>
+      <a id="source" href="https://github.com/al0x99/audi-a3-j285-linux">About the project</a>
+    </div>
+    <p id="note" role="status"></p>
+    <p id="loading">Loading the vehicle model, about 10 MB…</p>
+  </section>
+
+  <section id="dash" aria-label="Driver seat">
+    <div id="middle">
+    <div id="cluster"><canvas id="plane" width="1920" height="720" role="img" aria-label="Instrument cluster with speed, engine speed, gear and the road ahead"></canvas></div>
+    <div id="pedals" aria-hidden="true">
+      <span>Brake</span><i id="brake-bar"><b></b></i>
+      <span>Steering</span><i id="steer-bar"><b></b></i>
+      <span>Throttle</span><i id="throttle-bar"><b></b></i>
+    </div>
+
+    </div>
+
+    <div id="left" class="controls">
+      <fieldset id="blink">
+        <legend>Indicators</legend>
+        <button type="button" data-blink="left" aria-pressed="false" aria-label="Left indicator" title="Q">◀</button>
+        <button type="button" data-blink="hazard" aria-pressed="false" aria-label="Hazard lights" title="X">▲</button>
+        <button type="button" data-blink="right" aria-pressed="false" aria-label="Right indicator" title="E">▶</button>
+      </fieldset>
+      <fieldset id="lights">
+        <legend>Lights</legend>
+        <button type="button" data-lights="off" aria-pressed="true" title="B">Off</button>
+        <button type="button" data-lights="parking" aria-pressed="false" title="B">Side</button>
+        <button type="button" data-lights="low" aria-pressed="false" title="B">Low</button>
+        <button type="button" id="high" aria-pressed="false" title="N">High</button>
+      </fieldset>
+    </div>
+
+    <div id="right" class="controls">
+      <fieldset id="selector">
+        <legend>Gear selector</legend>
+        <button type="button" data-selector="P" aria-pressed="true" title="1">P</button>
+        <button type="button" data-selector="R" aria-pressed="false" title="2">R</button>
+        <button type="button" data-selector="N" aria-pressed="false" title="3">N</button>
+        <button type="button" data-selector="D" aria-pressed="false" title="4">D</button>
+        <button type="button" data-selector="S" aria-pressed="false" title="5">S</button>
+      </fieldset>
+      <button id="ignition" type="button" title="M">Start engine</button>
+      <dl id="trip">
+        <div><dt>Fuel use</dt><dd id="rate">–</dd></div>
+        <div><dt>Trip</dt><dd id="distance">–</dd></div>
+        <div><dt>Average</dt><dd id="mean">–</dd></div>
+      </dl>
+      <div id="more">
+        <button type="button" data-open="conditions">Conditions</button>
+        <button type="button" data-open="help">Controls</button>
+      </div>
+    </div>
+
+    <div id="touch" hidden>
+      <button type="button" data-pedal="brake">Brake</button>
+      <button type="button" data-pedal="throttle">Throttle</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="conditions" aria-labelledby="conditions-title">
+  <form method="dialog">
+    <h2 id="conditions-title">Road conditions</h2>
+    <label class="row"><span>Night</span><input type="checkbox" name="night"></label>
+    <label class="row"><span>Traffic</span><input type="checkbox" name="traffic" checked></label>
+    <label class="row"><span>Lane assist</span><input type="checkbox" name="assist" checked></label>
+    <label>Wind <output name="wind_text"></output><input type="range" name="wind_kmh" min="0" max="80" step="5" value="0"></label>
+    <label>Wind direction at the start
+      <select name="wind_from_deg">
+        <option value="0">from the front</option><option value="90">from the right</option>
+        <option value="180">from behind</option><option value="270">from the left</option>
+      </select>
+    </label>
+    <label>Outside temperature <output name="ambient_text"></output><input type="range" name="ambient_c" min="-20" max="45" step="1" value="20"></label>
+    <p>Wind and gradient change the engine load and the fuel use.</p>
+    <footer><button type="button" id="restart">Restart from town</button><button value="close">Close</button></footer>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">Controls</h2>
+    <table>
+      <thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Gamepad</th></tr></thead>
+      <tbody>
+        <tr><td>Throttle, brake</td><td><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></td><td>RT, LT triggers</td></tr>
+        <tr><td>Steering</td><td><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></td><td>Left stick</td></tr>
+        <tr><td>Engine</td><td><kbd>M</kbd></td><td>Start</td></tr>
+        <tr><td>Selector P R N D S</td><td><kbd>1</kbd> … <kbd>5</kbd></td><td>B next, X previous</td></tr>
+        <tr><td>Indicators, hazard</td><td><kbd>Q</kbd> <kbd>E</kbd>, <kbd>X</kbd></td><td>LB, RB</td></tr>
+        <tr><td>Lights, high beam</td><td><kbd>B</kbd>, <kbd>N</kbd></td><td>Press right stick</td></tr>
+      </tbody>
+    </table>
+    <p>With a mouse, hold the button on the road. Up accelerates, down brakes, left and right steer.</p>
+    <footer><button value="close">Close</button></footer>
+  </form>
+</dialog>
+<script type="module" src="./road.js"></script>
+</body>
+</html>
