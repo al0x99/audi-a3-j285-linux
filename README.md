@@ -79,6 +79,10 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
 
+## Questions and contributions
+
+Open an [issue](https://github.com/al0x99/audi-a3-j285-linux/issues) for corrections, questions or results from other MHI3 cars. Unit part numbers and software versions help. Please do not attach firmware, keys or a VIN.
+
 ## Credits and licence
 
 The code is under the [MIT licence](LICENSE). The text in `docs` is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The demo includes [Three.js](https://threejs.org) under its own [MIT licence](docs/drive/vendor/LICENSE).

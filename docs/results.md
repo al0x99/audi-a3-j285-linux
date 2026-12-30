@@ -41,6 +41,19 @@ Later tests with KVM on a PC with an RTX 5090 presented between 41.8 and 47.9 im
 
 Moving the rasteriser to CUDA cut the replay of recorded scenes from 33 to 46 ms per frame to about 2 ms. Across 3.6 million memory page comparisons there were no differences. Live runs did show a few wrong pixels, so the CPU version remains the default.
 
+## Audi's own smartphone software
+
+| Part | State | Evidence and limit |
+|---|---|---|
+| CarPlay service (`dio_manager`) | Starts | Ran for at least 119 seconds in the emulated centre unit, without a phone |
+| iPhone accessory service (`iap2connectionmanager`) | Starts | Running with its local broker, no USB link to a phone |
+| Android Auto service (`gal`) | Partial | Starts, then stops after 5 seconds waiting for one module |
+| A second CarPlay picture for the cluster | Unknown | The P3853 configuration sends CarPlay to the centre display and has no `altScreen` setting |
+
+## Simulated control units
+
+Thirteen control units, including body, climate, lights and energy, run as one offline model and pass 219 of 219 checks. Only part of these signals has been shown on the original cluster.
+
 ## Phone and navigation
 
 These tests combine the cluster with [LIVI](https://github.com/f-io/LIVI), an open source CarPlay and Android Auto head unit by Lasse Heitgres. No LIVI code is included here. Of 20 scenarios, **10 pass, 7 are partial and 3 are blocked** because they need a real iPhone.
