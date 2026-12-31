@@ -27,7 +27,17 @@ The [JSON data](models/records.json) keeps these records separate. `region` refe
 
 A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
 
-[Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other entries come from a US bulletin covering specific A4, A5, Q5 and related S and RS models. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
+[Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other entries come from a US bulletin covering specific A4, A5, Q5 and related S and RS models. That document provides no update reference for the A1.
+
+To share a comparison, select a model or evidence type and copy the address. You can also enter four digits, a dotted version or a bulletin number. Other searches stay out of the address. For example, [all A1 records](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A1) include the courtesy car, while [A1 owner reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A1&evidence=owner&version=4398) show only the navigation observation.
+
+### What drivers saw on 4398
+
+An [A1 driver](https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=1#post73365657) reported arrows and distance with Google Maps and Apple Maps after moving from 3801 to 4398. Audi navigation was inactive. The same driver [mentioned CarPlay separately](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531). I left the connection for each app open. The earlier version identifies where the driver started, so a search for 3801 does not return this observation.
+
+The [2024 RS3 report](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857) mentions Apple Maps on both the cluster and the head-up display. [Asked what appeared](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72889703), the driver [clarified that both showed arrows only](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299). [Compare the two RS3 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3&evidence=owner). The 2023 owner on 4430 gave less detail about the view.
+
+In the A3 8Y forum, a [driver comparing 3853 and 4398 on a 2021 car](https://www.motor-talk.de/forum/kartenupdate-online-t7134855.html?page=112#post72744657) described turn arrows, lane guidance and distance with Apple Maps over CarPlay and Google Maps over Android Auto. That post does not specify the full software train or exact model. I use it as context for the [settings comparison](#navigation-settings).
 
 ### What a Q4 driver saw on 4373
 

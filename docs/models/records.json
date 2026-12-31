@@ -11,6 +11,19 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
   },
   {
+    "id": "a1-4398",
+    "kind": "owner",
+    "models": ["A1"],
+    "version": "4398",
+    "navigation": [
+      {"app": "Google Maps", "clusterArrows": true},
+      {"app": "Apple Maps", "clusterArrows": true},
+      {"system": "CarPlay", "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531"}
+    ],
+    "summary": "After moving from 3801 to 4398, the driver saw arrows and distance with Audi navigation off. A separate post mentions CarPlay without naming the app.",
+    "source": "https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=1#post73365657"
+  },
+  {
     "id": "a4-4398-wired",
     "kind": "owner",
     "models": ["A4"],
@@ -148,6 +161,19 @@
     "navigation": [{"system": "CarPlay", "app": "Apple Maps"}],
     "summary": "The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.",
     "source": "https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/"
+  },
+  {
+    "id": "rs3-4398",
+    "kind": "owner",
+    "models": ["RS3"],
+    "variant": "8Y",
+    "years": [2024],
+    "version": "4398",
+    "navigation": [
+      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
+    ],
+    "summary": "The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.",
+    "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857"
   },
   {
     "id": "rs3-4430",
