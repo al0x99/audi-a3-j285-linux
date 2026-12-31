@@ -6,7 +6,7 @@
 
 <p align="center">
 <a href="https://al0x99.github.io/audi-a3-j285-linux/drive/"><b>Drive the simulated car in your browser</b></a><br>
-<a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a>
+<a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a> | <a href="https://al0x99.github.io/audi-a3-j285-linux/navigation/">Navigation by MMI version</a>
 </p>
 
 The dials, needles and menus above are drawn by the cluster's own x86 software. The bench reads the finished image from the display plane of an emulated Intel Gen9 GPU. Nothing is redrawn on top. The map, music and call in the middle come from a simulated phone.
@@ -75,6 +75,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 | Path | Content |
 |---|---|
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
+| [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
 | [`docs`](docs) | Architecture, results and dead ends |
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
