@@ -27,6 +27,7 @@ body:
     id: phone
     attributes:
       label: Phone connection
+      description: Choose the connection used for this route. If you compared USB and wireless, describe each result separately below.
       options:
         - Wired CarPlay
         - Wireless CarPlay
