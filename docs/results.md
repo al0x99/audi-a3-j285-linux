@@ -1,6 +1,6 @@
 # Results
 
-As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 8 fail and 11 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
+As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 9 fail and 10 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
 
 The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
@@ -18,7 +18,6 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 | Range | Partial | 257, 84 and 257 km shown. The values were imposed, not computed from fuel use |
 | Steering wheel buttons | Partial | VIEW resizes the dials. Up, down and OK reach the software without a visible effect on the tested page |
 | Oil temperature on the display | Fail | The value reaches the software, but the page that shows it was not found |
-| Ten cold starts in a row with the centre screen | Untested | |
 | Two hours without a stop | Untested | The longest verified cluster run is about 32 minutes |
 
 ## Cluster and centre screen together
@@ -29,8 +28,25 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 | Music and radio on the cluster | Pass | Two USB titles. Three simulated FM stations with zero differences over 206,976 pixels each |
 | Both displays respond together | Pass | Three track changes while both needles moved, in one session |
 | Switching between menus | Partial | 5 of 6 returns to the dials were exact. The first switch to Audio sometimes fails |
+| Ten cold starts in a row with the centre screen | Fail | [2 of 10 reached both dials](#ten-cold-starts-with-the-centre-screen). The longest streak was one. |
 
 In a [separate test of the P4398 interface](firmware.md#the-p4398-player-on-an-a3-cluster), I matched the player on the cluster to the image sent by the MMI. I also saw the MMI acknowledge Audio while the cluster stayed on the trip computer. An acknowledgement alone would have counted that as a successful switch.
+
+### Ten cold starts with the centre screen
+
+I started P3853 from scratch ten times in QEMU, without restoring a saved session. The launcher waits up to 600 seconds for the MMI services before it starts the cluster. I counted every attempt, including the eight that stopped at this step.
+
+| Attempts in order of launch | What happened |
+|---|---|
+| 1, 2, 3, 5, 6 | The media players appeared, but the display service (KombiSync) never registered. |
+| 4 and 8 | Both dials appeared after 337.2 s and 353.5 s respectively. Each run confirmed 28 heartbeat pairs in both directions. |
+| 7, 9, 10 | The display service responded, but the MMI never listed any media players. |
+
+All eight failed attempts returned station lists, tuners and sources. A readiness check based on the station list alone would have passed all eight.
+
+Attempts 4 and 8 passed the functional check. The longest gaps between forwarded P3853 display updates were 1.3 s and 1.9 s. When I counted only updates with an explicit acknowledgement, the gaps grew to 6.0 s and 4.9 s, over the 4 s limit. Preparation also took 294.8 s and 312.2 s against a 60 s limit. Neither run met both timing targets.
+
+These are timings on one emulated bench. The 139 starts in the [cluster-only test](#cluster) skipped the MMI preparation step.
 
 ## Speed
 

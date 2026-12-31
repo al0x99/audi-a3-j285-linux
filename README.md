@@ -35,10 +35,10 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 - **Speed.** Under pure emulation the cluster presents about 4 images per second. KVM on a faster PC presents 42 to 48, but nearly all of them repeat the previous image. In one 54 second run the picture changed only 47 times.
 - **Response.** Under pure emulation the needle starts moving about 1 second after a command and settles in about 7.5 seconds.
-- **Cold starts of the whole bench.** The 100 starts cover the cluster alone. Ten in a row together with the centre screen have not been tried yet.
+- **Starting both units together.** Only [2 of 10 cold starts](docs/results.md#ten-cold-starts-with-the-centre-screen) reached both dials. On the other eight attempts the bench timed out waiting for the display service or the media players.
 - **A real phone.** No image from an iPhone has reached the bench. CarPlay tests use synthetic sources.
 
-Of 60 goals, 10 pass, 31 are partial, 8 fail and 11 are untested. The [results page](docs/results.md) has the details.
+Of 60 goals, 10 pass, 31 are partial, 9 fail and 10 are untested. The [results page](docs/results.md) has the details.
 
 ## Gallery
 
