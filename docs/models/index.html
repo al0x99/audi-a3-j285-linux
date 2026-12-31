@@ -53,12 +53,13 @@
             <option value="bench">Bench result</option>
             <option value="package">Package settings</option>
             <option value="bulletin">Audi bulletin</option>
+            <option value="ota">Audi OTA notice</option>
             <option value="announcement">Audi announcement</option>
             <option value="question">Open question</option>
           </select>
         </label>
         <label>Software, platform or bulletin
-          <input type="search" id="version" placeholder="4398, PPE, QV0, 2079671/5…" maxlength="64" autocomplete="off" spellcheck="false">
+          <input type="search" id="version" placeholder="4398, 06.11.01/C, QV0, OUT1…" maxlength="64" autocomplete="off" spellcheck="false">
         </label>
         <button id="clear" type="button">Reset</button>
       </div>
@@ -67,7 +68,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat">To share a comparison, leave both filters on All, enter four digits or a bulletin number and copy the address. <strong>Installed</strong> means software already in the car. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
+      <p class="caveat">To share a comparison, leave both filters on All and enter four digits, a dotted version or a bulletin number. Copy the address. <strong>Installed</strong> means software already in the car. An <strong>update target</strong> is the version Audi plans to deliver. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -162,6 +163,30 @@
         <td>This driver did not see turn symbols. The equipment is unknown.<small class="phone-setup">CarPlay · App unknown</small></td>
         <td><a href="https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286" aria-label="Owner report for A6, 4014">Owner report</a></td>
       </tr>
+      <tr id="a6-etron-waze" data-models="A6 e-tron" data-numbers="" data-kind="owner">
+        <th scope="row">A6 e-tron</th>
+        <td><a class="permalink" href="#a6-etron-waze">06.02.01</a><small>Version uncertain</small></td>
+        <td>The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.<small class="phone-setup">CarPlay · Waze</small></td>
+        <td><a href="https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/" aria-label="Owner report for A6 e-tron, 06.02.01">Owner report</a></td>
+      </tr>
+      <tr id="q5-pending-ota" data-models="Q5" data-numbers="" data-kind="version">
+        <th scope="row">Q5<small>2026</small></th>
+        <td><a class="permalink" href="#q5-pending-ota">06.02.01</a><small>Reported in car</small></td>
+        <td>The driver saw 06.02.01 in the car. An offer for 06.11.01 appeared, but the driver could not complete the update.</td>
+        <td><a href="https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/" aria-label="Version only for Q5, 06.02.01">Version only</a></td>
+      </tr>
+      <tr id="q5-060201c" data-models="Q5" data-numbers="" data-kind="version">
+        <th scope="row">Q5<small>2026</small></th>
+        <td><a class="permalink" href="#q5-060201c">06.02.01/C</a><small>Reported in car</small></td>
+        <td>This Q5 owner included the /C suffix when reporting CarPlay disconnections. The report gives no cluster view.</td>
+        <td><a href="https://www.reddit.com/r/Audi/comments/1tq3zfm/2026_audi_q5_mmi_version/" aria-label="Version only for Q5, 06.02.01/C">Version only</a></td>
+      </tr>
+      <tr id="sq5-060201c" data-models="SQ5" data-numbers="" data-kind="version">
+        <th scope="row">SQ5<small>2026 · Canada</small></th>
+        <td><a class="permalink" href="#sq5-060201c">06.02.01/C</a><small>Reported in car</small></td>
+        <td>An SQ5 driver in Canada reported this version while discussing phone connectivity. The driver gave no navigation result.</td>
+        <td><a href="https://www.reddit.com/r/AudiQ6/comments/1w5rzy5/comment/p7n415s/" aria-label="Version only for SQ5, 06.02.01/C">Version only</a></td>
+      </tr>
       <tr id="s3-4143" data-models="S3" data-numbers="4143" data-kind="version">
         <th scope="row">S3</th>
         <td><a class="permalink" href="#s3-4143">4143</a></td>
@@ -203,6 +228,18 @@
         <td><a class="permalink" href="#de-ppe">PPE platform</a><small>No MMI number</small></td>
         <td>Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.</td>
         <td><a href="https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916" aria-label="Audi announcement for A6 e-tron, Q6 e-tron, PPE">Audi announcement</a></td>
+      </tr>
+      <tr id="out1-2026" data-models="A5|S5|A6|Q5|SQ5" data-numbers="" data-kind="ota">
+        <th scope="row">A5, S5, A6, Q5, SQ5<small>2026 · US and Canada</small></th>
+        <td><a class="permalink" href="#out1-2026">06.11.01/C</a><small>Update target · OUT1 · Revision 2</small></td>
+        <td>The notice lists the A6 sedan and includes Sportback versions of the Q5 and SQ5. Audi describes changes to CarPlay and Android Auto without specifying a cluster view.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1" aria-label="Audi OTA notice for A5, S5, A6, Q5, SQ5, 06.11.01/C">Audi OTA notice</a></td>
+      </tr>
+      <tr id="out1-2027" data-models="A6 e-tron|S6 e-tron|Q6 e-tron|SQ6 e-tron" data-numbers="" data-kind="ota">
+        <th scope="row">A6 e-tron, S6 e-tron, Q6 e-tron, SQ6 e-tron<small>2027 · US and Canada</small></th>
+        <td><a class="permalink" href="#out1-2027">06.11.01/C</a><small>Update target · OUT1 · Revision 2</small></td>
+        <td>Audi lists the A6 and S6 e-tron Sportbacks and both SUV and Sportback versions of the Q6 and SQ6 e-tron. Availability varies by vehicle.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1" aria-label="Audi OTA notice for A6 e-tron, S6 e-tron, Q6 e-tron, SQ6 e-tron, 06.11.01/C">Audi OTA notice</a></td>
       </tr>
       <tr id="us-a4-a5-p3853" data-models="A4|A5" data-numbers="3853" data-kind="bulletin" data-bulletin="2069112/1">
         <th scope="row">A4, A5<small>2020–2022 · US</small></th>

@@ -18,9 +18,9 @@ body:
   - type: input
     id: software
     attributes:
-      label: MMI software
-      description: Give the full software train if known, or the number as shown. If the screen lists a separate MMI software version, include that too. Write “unknown” if unavailable.
-      placeholder: MHI3_ER_AU_P3853
+      label: Software in the car during the route
+      description: Copy the installed version, including any dots or suffix. Include the full software train and separate MMI build if known. Leave out pending updates. Write “unknown” if unavailable.
+      placeholder: MHI3_ER_AU_P3853 or 06.02.01/C
     validations:
       required: true
   - type: dropdown

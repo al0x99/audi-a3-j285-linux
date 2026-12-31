@@ -182,6 +182,44 @@
     "source": "https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286"
   },
   {
+    "id": "a6-etron-waze",
+    "kind": "owner",
+    "models": ["A6 e-tron"],
+    "release": "06.02.01",
+    "releaseUncertain": true,
+    "navigation": [{"system": "CarPlay", "app": "Waze"}],
+    "summary": "The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.",
+    "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
+  },
+  {
+    "id": "q5-pending-ota",
+    "kind": "version",
+    "models": ["Q5"],
+    "years": [2026],
+    "release": "06.02.01",
+    "summary": "The driver saw 06.02.01 in the car. An offer for 06.11.01 appeared, but the driver could not complete the update.",
+    "source": "https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/"
+  },
+  {
+    "id": "q5-060201c",
+    "kind": "version",
+    "models": ["Q5"],
+    "years": [2026],
+    "release": "06.02.01/C",
+    "summary": "This Q5 owner included the /C suffix when reporting CarPlay disconnections. The report gives no cluster view.",
+    "source": "https://www.reddit.com/r/Audi/comments/1tq3zfm/2026_audi_q5_mmi_version/"
+  },
+  {
+    "id": "sq5-060201c",
+    "kind": "version",
+    "models": ["SQ5"],
+    "years": [2026],
+    "region": "Canada",
+    "release": "06.02.01/C",
+    "summary": "An SQ5 driver in Canada reported this version while discussing phone connectivity. The driver gave no navigation result.",
+    "source": "https://www.reddit.com/r/AudiQ6/comments/1w5rzy5/comment/p7n415s/"
+  },
+  {
     "id": "s3-4143",
     "kind": "version",
     "models": ["S3"],
@@ -245,6 +283,30 @@
     "platform": "PPE",
     "summary": "Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.",
     "source": "https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916"
+  },
+  {
+    "id": "out1-2026",
+    "kind": "ota",
+    "campaign": "OUT1",
+    "revision": 2,
+    "models": ["A5", "S5", "A6", "Q5", "SQ5"],
+    "years": [2026],
+    "region": "US and Canada",
+    "release": "06.11.01/C",
+    "summary": "The notice lists the A6 sedan and includes Sportback versions of the Q5 and SQ5. Audi describes changes to CarPlay and Android Auto without specifying a cluster view.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1"
+  },
+  {
+    "id": "out1-2027",
+    "kind": "ota",
+    "campaign": "OUT1",
+    "revision": 2,
+    "models": ["A6 e-tron", "S6 e-tron", "Q6 e-tron", "SQ6 e-tron"],
+    "years": [2027],
+    "region": "US and Canada",
+    "release": "06.11.01/C",
+    "summary": "Audi lists the A6 and S6 e-tron Sportbacks and both SUV and Sportback versions of the Q6 and SQ6 e-tron. Availability varies by vehicle.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1"
   },
   {
     "id": "us-a4-a5-p3853",
