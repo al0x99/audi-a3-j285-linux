@@ -28,7 +28,7 @@ def check_source(url, key):
 
 def check_setup(setup, key):
     observations = {"clusterArrows", "clusterGuidance", "hudGuidance"}
-    fields = {"system", "app", "version", "appVersion", "source", "hudView"} | observations
+    fields = {"system", "app", "version", "appVersion", "connection", "source", "hudView"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
     if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k not in observations):
@@ -40,6 +40,8 @@ def check_setup(setup, key):
         raise ValueError(f"Missing phone system: {key}")
     if "appVersion" in setup and "app" not in setup:
         raise ValueError(f"Missing app name: {key}")
+    if "connection" in setup and setup["connection"] not in ("wired", "wireless"):
+        raise ValueError(f"Unknown phone connection: {key}")
     if "clusterGuidance" in setup and "clusterArrows" in setup:
         raise ValueError(f"Use one cluster observation per setup: {key}")
     if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows")):
@@ -195,6 +197,8 @@ def phone_detail(setup, hud_fitted=None):
     system = setup.get("system", "")
     if "version" in setup:
         system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
+    if "connection" in setup:
+        system = (setup["connection"].capitalize() + " " + system).rstrip()
     app = setup.get("app", "App unknown")
     if "appVersion" in setup:
         app += " " + setup["appVersion"]

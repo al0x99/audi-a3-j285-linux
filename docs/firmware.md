@@ -142,6 +142,17 @@ I found four full trains for each suffix in owner reports. Compare the [P2711 re
 
 For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open in all eleven reports.
 
+### Does it work over USB?
+
+If the route appears on the centre screen, compare the [wired](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=wired) and [wireless](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=wireless) reports. One [A4 driver on 4398](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html#post72992589) saw turns on both displays over USB. [Another A4 driver on 4398](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73708144) reported missing arrows over USB. The [follow-up](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73723549) says Maps 25.x restored them, leaving the connection for that test open.
+
+If the phone **only connects over USB**, two US bulletins help distinguish equipment from a pairing fault.
+
+* **Wireless CarPlay support.** On [page 3 of 2062466/5](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254054-0001.pdf#page=3), Audi excludes model year 2020 A4 and A5 with MIB3 and lists both from 2021. The [Q3 entries](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q3&version=2062466%2F5) show a different change. Audi lists wireless CarPlay with MIB2+ through 2021 and with MIB3 from 2022.
+* **Grey phone tiles.** [2073333/5, pages 1–2](https://static.nhtsa.gov/odi/tsbs/2024/MC-11002914-0001.pdf) describes cars where the 5 GHz network can be unavailable. CarPlay or Android Auto works over USB while wireless pairing fails. Audi identifies the communication unit as J949 (0075). [Check the models and years](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2073333/5) before comparing. The Q7 group starts in 2023, so the [2022 Q7 with missing turns](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=Q7+wireless) falls outside this bulletin.
+
+Neither bulletin gives an MMI version that would restore turn arrows. I keep the connection (`wired` or `wireless`) on the specific phone setup in the report. A search for `wireless 26.02` can find the Q7. Searching for `wireless 25.x` leaves it out because the owner did not say how the phone connected for that test.
+
 ### Reading a phone report
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for an explicit report about arrows and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street` or `arrows`). An absent field leaves the result open.
@@ -157,8 +168,6 @@ To share a comparison, select the displays and use a model code, four-digit vers
 Both drivers left the MMI version open. I include a dated car with an unknown MMI when the owner gives an app version or compares HUD results across apps or views. These reports cannot identify which firmware changed the display.
 
 On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-a3-j285-linux/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-a3-j285-linux/models/#rs5-p4430) has its own report on P4430.
-
-The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398-wired) illustrate why this matters. One driver saw guidance with wired Android Auto. In February 2026, [another driver](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1) saw arrows with Google Maps 25.x and lost them with 26.x. Both gave the MMI number 4398. The comparison leaves the exact builds and other variables open. [Compare the A4 reports](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A4+Google+Maps).
 
 On a [2025 A3 with 4853](https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73757752), Audi navigation still gave instructions when Android Auto and Google Maps did not. In February 2026 the [same driver compared Maps 26.x and 25.x](https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73790008). The cluster showed directions again with 25.x. The [March follow-up](https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post74020474) confirms 4853 and leaves the exact working app build open.
 
