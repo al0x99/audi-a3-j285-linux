@@ -6,9 +6,43 @@
     "variant": "8Y",
     "years": [2024],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "hudGuidance": true}],
+    "navigation": [{"system": "CarPlay", "clusterArrows": true, "hudGuidance": true}],
     "summary": "Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
+  },
+  {
+    "id": "a3-4572",
+    "kind": "owner",
+    "models": ["A3"],
+    "variant": "8Y facelift",
+    "version": "4572",
+    "mmiBuild": "3D.28-251200",
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "version": "16.3.66xxxx",
+        "app": "Google Maps",
+        "appVersion": "26.10.01.87xxxx",
+        "clusterGuidance": false,
+        "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post74020378"
+      }
+    ],
+    "summary": "The driver saw no Google Maps directions in the cluster. The driver gave partial app versions and said Audi navigation was inactive.",
+    "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post74050567"
+  },
+  {
+    "id": "a3-4853",
+    "kind": "owner",
+    "models": ["A3"],
+    "variant": "8Y",
+    "years": [2025],
+    "version": "4853",
+    "navigation": [
+      {"system": "Android Auto", "app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false},
+      {"system": "Android Auto", "app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73790008"}
+    ],
+    "summary": "Audi navigation still showed turns when Google Maps 26.x stopped showing them. In February 2026 the same driver saw guidance again with Maps 25.x.",
+    "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73757752"
   },
   {
     "id": "a1-4398",
@@ -30,7 +64,7 @@
     "variant": "B9",
     "years": [2020],
     "version": "4398",
-    "navigation": [{"system": "Android Auto", "app": "Google Maps", "hudGuidance": true}],
+    "navigation": [{"system": "Android Auto", "app": "Google Maps", "clusterGuidance": true, "hudGuidance": true}],
     "summary": "The driver connected by cable. The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html"
   },
@@ -55,7 +89,7 @@
     "version": null,
     "navigation": [
       {"app": "Google Maps", "appVersion": "25.x", "hudGuidance": true},
-      {"system": "Android Auto", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749", "hudGuidance": false},
+      {"system": "Android Auto", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749", "clusterGuidance": false, "hudGuidance": false},
       {"app": "Google Maps", "appVersion": "26.15.01.894202351", "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=426029942"}
     ],
     "summary": "With Maps 26.02 on wireless Android Auto, both displays lost guidance. Maps 25 restored the head-up display. The owner later reported success with 26.15 without saying which display worked again.",
@@ -68,8 +102,8 @@
     "years": [2025],
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x", "hudGuidance": true},
-      {"app": "Google Maps", "appVersion": "26.x", "hudGuidance": true}
+      {"app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "hudGuidance": true},
+      {"app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false, "hudGuidance": true}
     ],
     "summary": "With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
@@ -82,7 +116,7 @@
     "years": [2021],
     "region": "Europe",
     "train": "MHI3_ER_AU_P4398",
-    "navigation": [{"system": "CarPlay", "hudGuidance": true}],
+    "navigation": [{"system": "CarPlay", "clusterArrows": true, "hudGuidance": true}],
     "summary": "The driver saw turn arrows and distances in the virtual cockpit and head-up display.",
     "source": "https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/"
   },
@@ -124,6 +158,7 @@
       {
         "system": "CarPlay",
         "app": "Google Maps",
+        "clusterGuidance": true,
         "hudGuidance": false,
         "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357"
       }
@@ -140,11 +175,13 @@
     "navigation": [
       {
         "system": "Android Auto",
+        "clusterGuidance": true,
         "hudGuidance": true,
         "source": "https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73005221"
       },
       {
         "system": "CarPlay",
+        "clusterGuidance": true,
         "hudGuidance": true,
         "source": "https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73005221"
       }
@@ -176,7 +213,7 @@
     "variant": "50",
     "version": "4803",
     "hudFitted": false,
-    "navigation": [{"system": "CarPlay"}],
+    "navigation": [{"system": "CarPlay", "clusterGuidance": true}],
     "summary": "After moving from 4026 to 4803, the driver saw CarPlay directions in the cluster. Album covers also appeared there during CarPlay playback.",
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=7#post74177938"
   },
@@ -203,7 +240,7 @@
     "region": "US",
     "train": "MHI3_US_AU_P4805",
     "mmiBuild": "3B.24-241618",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps"}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterGuidance": true}],
     "summary": "After a service visit the driver saw Apple Maps directions in the cluster for the first time. The report does not establish whether the cluster also showed a phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/"
   },
@@ -224,7 +261,7 @@
     "years": [2023],
     "region": "US",
     "train": "MHI3_US_AU_P4430",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "hudGuidance": true}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterGuidance": true, "hudGuidance": true}],
     "summary": "The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.",
     "source": "https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/"
   },
@@ -298,8 +335,8 @@
     "models": ["A6"],
     "version": "4397",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps", "hudGuidance": true},
-      {"system": "Android Auto", "app": "Google Maps", "hudGuidance": true}
+      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "hudGuidance": true},
+      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": true, "hudGuidance": true}
     ],
     "summary": "The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.",
     "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14"
@@ -320,7 +357,7 @@
     "models": ["A6 e-tron"],
     "release": "06.02.01",
     "releaseUncertain": true,
-    "navigation": [{"system": "CarPlay", "app": "Waze"}],
+    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterGuidance": false}],
     "summary": "The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.",
     "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
   },

@@ -27,7 +27,7 @@ def check_source(url, key):
 
 
 def check_setup(setup, key):
-    observations = {"clusterArrows", "hudGuidance"}
+    observations = {"clusterArrows", "clusterGuidance", "hudGuidance"}
     fields = {"system", "app", "version", "appVersion", "source"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
@@ -40,6 +40,8 @@ def check_setup(setup, key):
         raise ValueError(f"Missing phone system: {key}")
     if "appVersion" in setup and "app" not in setup:
         raise ValueError(f"Missing app name: {key}")
+    if "clusterGuidance" in setup and "clusterArrows" in setup:
+        raise ValueError(f"Use one cluster observation per setup: {key}")
     for field in observations & setup.keys():
         if type(setup[field]) is not bool:
             raise ValueError(f"Invalid {field} observation: {key}")
@@ -161,8 +163,14 @@ def phone_detail(setup, hud_fitted=None):
     if "appVersion" in setup:
         app += " " + setup["appVersion"]
     text = escape(" · ".join(filter(None, (system, app))))
+    cluster = ""
+    outcome = setup.get("clusterArrows", setup.get("clusterGuidance"))
+    if outcome is not None:
+        cluster = ' data-cluster="shown"' if outcome else ' data-cluster="none"'
     if "clusterArrows" in setup:
-        text += " · Arrows shown in cluster" if setup["clusterArrows"] else " · No arrows in cluster"
+        text += " · Arrows shown in cluster" if outcome else " · No arrows in cluster"
+    elif "clusterGuidance" in setup:
+        text += " · Cluster guidance" if outcome else " · No cluster guidance"
     hud = ""
     if "hudGuidance" in setup:
         hud = ' data-hud="shown"' if setup["hudGuidance"] else ' data-hud="none"'
@@ -174,7 +182,7 @@ def phone_detail(setup, hud_fitted=None):
         text += " · HUD fitted, guidance unknown"
     if "source" in setup:
         text = f'<a href="{escape(setup["source"])}">{text}</a>'
-    return f'<small class="phone-setup"{hud}>{text}</small>'
+    return f'<small class="phone-setup"{cluster}{hud}>{text}</small>'
 
 
 def row(entry, index):
