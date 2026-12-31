@@ -7,7 +7,7 @@ const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
 
 function normalise(text) {
-  return text.toLowerCase().replace(/[\s_-]+/g, '');
+  return text.toLowerCase().replace(/[\s._-]+/g, '').replace(/^(\d\d)\*$/, '$1xx');
 }
 
 const records = Array.from(table.tBodies[0].rows, row => ({

@@ -55,7 +55,7 @@
             <option value="question">Open question</option>
           </select>
         </label>
-        <label>Software or part number
+        <label>Software, part or PR code
           <input type="search" id="version" placeholder="4398, MHI3, 8W0 906 961 BA…" maxlength="64" autocomplete="off" spellcheck="false">
         </label>
         <button id="clear" type="button">Reset</button>
@@ -65,7 +65,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat">A software number alone can refer to several units. Package settings and service bulletins don’t confirm what a car displays or which update fits.</p>
+      <p class="caveat"><strong>Installed</strong> means the software already in the car. Search for <strong>36xx</strong> or <strong>38xx</strong> to find a series. A PR code identifies equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -177,6 +177,48 @@
         <td><a class="permalink" href="#us-etron-gt-p3853">P3853</a><small>MPR3 · 8W0 906 961 AT</small></td>
         <td>The 2022 e-tron GT shares the MPR3 media reference with the A6, A7 and A8.</td>
         <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for e-tron GT, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-a3-qv0" data-models="A3" data-kind="bulletin">
+        <th scope="row">A3 8Y<small>2022–2023 · US</small></th>
+        <td><a class="permalink" href="#us-a3-qv0">Installed 36xx / 38xx</a><small>8W0 906 961 DK · QV0</small></td>
+        <td>Audi lists this media number for the A3 without Sirius. Page 2 identifies the software series already in the car.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7" aria-label="Audi bulletin for A3 8Y, 8W0 906 961 DK">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-a3-qv3" data-models="A3" data-kind="bulletin">
+        <th scope="row">A3 8Y<small>2022–2023 · US</small></th>
+        <td><a class="permalink" href="#us-a3-qv3">Installed 36xx / 38xx</a><small>8W0 906 961 FT · QV3</small></td>
+        <td>For the same A3 model years with Sirius, Audi lists a different media number. The bulletin gives no cluster navigation result.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7" aria-label="Audi bulletin for A3 8Y, 8W0 906 961 FT">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-etron-gt-qv0" data-models="e-tron GT" data-kind="bulletin">
+        <th scope="row">e-tron GT F8<small>2022–2023 · US</small></th>
+        <td><a class="permalink" href="#us-etron-gt-qv0">Installed 36xx / 38xx</a><small>8W0 906 961 DL · QV0</small></td>
+        <td>Audi lists this reference for the e-tron GT without Sirius. Its media number differs from the A3 in the same table.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7" aria-label="Audi bulletin for e-tron GT F8, 8W0 906 961 DL">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-etron-gt-qv3" data-models="e-tron GT" data-kind="bulletin">
+        <th scope="row">e-tron GT F8<small>2022–2023 · US</small></th>
+        <td><a class="permalink" href="#us-etron-gt-qv3">Installed 36xx / 38xx</a><small>8W0 906 961 FS · QV3</small></td>
+        <td>The table continues on page 8 with a separate reference for the e-tron GT with Sirius.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=8" aria-label="Audi bulletin for e-tron GT F8, 8W0 906 961 FS">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-q5-4014" data-models="Q5" data-kind="bulletin">
+        <th scope="row">Q5 FY<small>2024 · US</small></th>
+        <td><a class="permalink" href="#us-q5-4014">Installed 4014</a><small>8W0 906 961 GC</small></td>
+        <td>The parts table groups three models together. Page 2 limits the 4014 entry to the Q5 and specifies equipment conditions.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8" aria-label="Audi bulletin for Q5 FY, 8W0 906 961 GC">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-2024-4026-4404" data-models="A4|A5|Q5" data-kind="bulletin">
+        <th scope="row">A4, A5, Q5<small>2024 · US</small></th>
+        <td><a class="permalink" href="#us-2024-4026-4404">Installed 4026 / 4404</a><small>8W0 906 961 GC</small></td>
+        <td>These two installed versions share a media reference. Pages 1 and 2 give the model year and equipment conditions.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8" aria-label="Audi bulletin for A4, A5, Q5, 8W0 906 961 GC">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-2025-4318" data-models="A4|A5|Q5" data-kind="bulletin">
+        <th scope="row">A4, A5, Q5<small>2025 · US</small></th>
+        <td><a class="permalink" href="#us-2025-4318">Installed 4318</a><small>8W0 906 961 GG</small></td>
+        <td>The bulletin gives a separate reference for cars already running 4318. Page 2 restricts this group by equipment and production range.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8" aria-label="Audi bulletin for A4, A5, Q5, 8W0 906 961 GG">Audi bulletin</a></td>
       </tr>
       <tr id="a3-p3454" data-models="A3" data-kind="question">
         <th scope="row">A3 8Y<small>2021 · Europe</small></th>

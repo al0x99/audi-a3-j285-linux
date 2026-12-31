@@ -20,6 +20,17 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
 
+### Reading a US bulletin
+
+Check whether a number describes the software already in a car or the media listed by Audi. The index puts the first under **Installed** (`installed` in JSON). A search for `38xx` finds the series. Searching for `3853` finds records that state that exact number.
+
+* **A3 and e-tron GT, 2022–2023.** [Bulletin 2079134/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=2) lists software series 36 and 38. [Pages 7 and 8](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7) separate MIB3 media by model and Sirius equipment. Search for `QV0` (without Sirius) or `QV3` (with Sirius). These are equipment codes, stored as `prCode`.
+* **A4, A5 and Q5, 2024–2025.** The [parts table in bulletin 2079671/2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8) shares one row across models. The [vehicle data on pages 1 and 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2) narrows the 4014 entry to a 2024 Q5. The 4318 entry has separate production and equipment limits.
+
+These are historical US references. The index omits individual vehicle ranges and repair instructions. It cannot determine eligibility or predict phone navigation behaviour.
+
+### Reading a phone report
+
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. A missing `clusterArrows` field means the data has no separate verdict on arrows for that setup.
 
 The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398-wired) illustrate why this matters. One driver saw guidance with wired Android Auto. In February 2026, [another driver](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1) saw arrows with Google Maps 25.x and lost them with 26.x. Both gave the MMI number 4398. The comparison leaves the exact builds and other variables open. Search the [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) for `A4 Google Maps` to compare them.
