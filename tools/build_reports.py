@@ -27,10 +27,11 @@ def check_source(url, key):
 
 
 def check_setup(setup, key):
-    fields = {"system", "app", "version", "appVersion", "clusterArrows", "source"}
+    observations = {"clusterArrows", "hudGuidance"}
+    fields = {"system", "app", "version", "appVersion", "source"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
-    if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k != "clusterArrows"):
+    if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k not in observations):
         raise ValueError(f"Invalid phone setup: {key}")
     if "system" in setup:
         if setup["system"] not in ("CarPlay", "Android Auto"):
@@ -39,8 +40,9 @@ def check_setup(setup, key):
         raise ValueError(f"Missing phone system: {key}")
     if "appVersion" in setup and "app" not in setup:
         raise ValueError(f"Missing app name: {key}")
-    if "clusterArrows" in setup and type(setup["clusterArrows"]) is not bool:
-        raise ValueError(f"Invalid cluster observation: {key}")
+    for field in observations & setup.keys():
+        if type(setup[field]) is not bool:
+            raise ValueError(f"Invalid {field} observation: {key}")
     if "source" in setup:
         check_source(setup["source"], key)
 
@@ -155,10 +157,14 @@ def phone_detail(setup):
         app += " " + setup["appVersion"]
     text = escape(" · ".join(filter(None, (system, app))))
     if "clusterArrows" in setup:
-        text += " · Arrows shown" if setup["clusterArrows"] else " · No arrows"
+        text += " · Arrows shown in cluster" if setup["clusterArrows"] else " · No arrows in cluster"
+    hud = ""
+    if "hudGuidance" in setup:
+        hud = ' data-hud="shown"' if setup["hudGuidance"] else ' data-hud="none"'
+        text += " · HUD guidance" if setup["hudGuidance"] else " · No HUD guidance"
     if "source" in setup:
         text = f'<a href="{escape(setup["source"])}">{text}</a>'
-    return f'<small class="phone-setup">{text}</small>'
+    return f'<small class="phone-setup"{hud}>{text}</small>'
 
 
 def row(entry, index):

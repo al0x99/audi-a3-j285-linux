@@ -92,65 +92,76 @@
   <div class="paper">
   <section id="reports" aria-labelledby="reports-title">
     <div class="toolbar">
-      <h2 id="reports-title">Reports by MMI version</h2>
-      <label id="filter" hidden>
-        <span class="sr">Search by model, MMI version, phone system or navigation app</span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input type="search" placeholder="Q5, 4398, Apple Maps…" maxlength="64" autocomplete="off" spellcheck="false">
-      </label>
+      <div>
+        <h2 id="reports-title">Reports by MMI version</h2>
+        <p id="count" role="status"></p>
+      </div>
+      <div id="filters" hidden>
+        <label id="filter">Model, MMI version or app
+          <span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" placeholder="Q5, 4398, Apple Maps…" maxlength="64" autocomplete="off" spellcheck="false">
+          </span>
+        </label>
+        <label>Head-up display
+          <select id="hud">
+            <option value="">All reports</option>
+            <option value="shown">Guidance shown</option>
+            <option value="none">No guidance</option>
+          </select>
+        </label>
+      </div>
     </div>
-    <p id="count" class="sr" role="status"></p>
-    <p id="empty" hidden>No matching report. Try the model alone or the software version. <button type="button">Clear search</button></p>
-    <p class="caveat">The <a href="../models/#a6-etron-waze">A6 e-tron report</a> leaves open whether the two screens can show different content. Audi announced changes in Germany for <a href="../models/#de-ppc">A5, Q5 and A6</a> and <a href="../models/#de-ppe">A6 e-tron and Q6 e-tron</a>.</p>
+    <p id="empty" hidden>No report matches these filters. <span>Choose “All reports” to include cases with no head-up display result.</span> <button type="button">Clear filters</button></p>
     <table aria-labelledby="reports-title">
-      <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">Cluster observation or question</th><th scope="col">Source</th></tr></thead>
+      <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">What appeared on each display</th><th scope="col">Source</th></tr></thead>
       <tbody>
       <tr id="a3-4398" data-models="A3" data-numbers="4398 2024">
         <th scope="row">A3 8Y<small>2024</small></th>
         <td>4398</td>
-        <td>Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.<small class="phone-setup">CarPlay · App unknown</small></td>
+        <td>Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.<small class="phone-setup" data-hud="shown">CarPlay · App unknown · HUD guidance</small></td>
         <td><a href="https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/" aria-label="Owner report for A3 8Y, 4398">Owner report</a></td>
       </tr>
       <tr id="a1-4398" data-models="A1" data-numbers="4398">
         <th scope="row">A1</th>
         <td>4398</td>
-        <td>After moving from 3801 to 4398, the driver saw arrows and distance with Audi navigation off. A separate post mentions CarPlay without naming the app.<small class="phone-setup">Google Maps · Arrows shown</small><small class="phone-setup">Apple Maps · Arrows shown</small><small class="phone-setup"><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531">CarPlay · App unknown</a></small></td>
+        <td>After moving from 3801 to 4398, the driver saw arrows and distance with Audi navigation off. A separate post mentions CarPlay without naming the app.<small class="phone-setup">Google Maps · Arrows shown in cluster</small><small class="phone-setup">Apple Maps · Arrows shown in cluster</small><small class="phone-setup"><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531">CarPlay · App unknown</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=1#post73365657" aria-label="Owner report for A1, 4398">Owner report</a></td>
       </tr>
       <tr id="a4-4398-wired" data-models="A4" data-numbers="4398 2020">
         <th scope="row">A4 B9<small>2020</small></th>
         <td>4398</td>
-        <td>The driver connected by cable. The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.<small class="phone-setup">Android Auto · Google Maps</small></td>
+        <td>The driver connected by cable. The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.<small class="phone-setup" data-hud="shown">Android Auto · Google Maps · HUD guidance</small></td>
         <td><a href="https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html" aria-label="Owner report for A4 B9, 4398">Owner report</a></td>
       </tr>
       <tr id="a4-4398-maps" data-models="A4" data-numbers="4398">
         <th scope="row">A4</th>
         <td>4398</td>
-        <td>Another driver compared two Google Maps versions on one A4 in February 2026. The driver reported a wired connection and gave no exact app builds.<small class="phone-setup">Google Maps 25.x · Arrows shown</small><small class="phone-setup">Google Maps 26.x · No arrows</small></td>
+        <td>Another driver compared two Google Maps versions on one A4 in February 2026. The driver reported a wired connection and gave no exact app builds.<small class="phone-setup">Google Maps 25.x · Arrows shown in cluster</small><small class="phone-setup">Google Maps 26.x · No arrows in cluster</small></td>
         <td><a href="https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1" aria-label="Owner report for A4, 4398">Owner report</a></td>
       </tr>
       <tr id="q7-2022-maps" data-models="Q7" data-numbers="2022">
         <th scope="row">Q7<small>2022 · US</small></th>
         <td>MMI unknown</td>
-        <td>With wireless Android Auto and Maps 26.02, directions disappeared from both the cluster and the head-up display. The driver reported that the head-up display worked again with Maps 25.<small class="phone-setup">Google Maps 25.x</small><small class="phone-setup">Android Auto 16.1.660414-release · Google Maps 26.02.16.851972749</small></td>
+        <td>With Maps 26.02 on wireless Android Auto, both displays lost guidance. Maps 25 restored the head-up display. The owner later reported success with 26.15 without saying which display worked again.<small class="phone-setup" data-hud="shown">Google Maps 25.x · HUD guidance</small><small class="phone-setup" data-hud="none">Android Auto 16.1.660414-release · Google Maps 26.02.16.851972749 · No HUD guidance</small><small class="phone-setup"><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=426029942">Google Maps 26.15.01.894202351</a></small></td>
         <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411593190" aria-label="Owner report for Q7, MMI unknown">Owner report</a></td>
       </tr>
       <tr id="sq6-2025-maps" data-models="SQ6 e-tron" data-numbers="2025">
         <th scope="row">SQ6 e-tron<small>2025</small></th>
         <td>MMI unknown</td>
-        <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup">Google Maps 25.x</small><small class="phone-setup">Google Maps 26.x</small></td>
+        <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup" data-hud="shown">Google Maps 25.x · HUD guidance</small><small class="phone-setup" data-hud="shown">Google Maps 26.x · HUD guidance</small></td>
         <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411546344" aria-label="Owner report for SQ6 e-tron, MMI unknown">Owner report</a></td>
       </tr>
       <tr id="q5-p4398" data-models="Q5" data-numbers="4398 2021">
         <th scope="row">Q5 FY<small>2021 · Europe</small></th>
         <td>MHI3_ER_AU_<wbr>P4398</td>
-        <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display.<small class="phone-setup">CarPlay · App unknown</small></td>
+        <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display.<small class="phone-setup" data-hud="shown">CarPlay · App unknown · HUD guidance</small></td>
         <td><a href="https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/" aria-label="Owner report for Q5 FY, MHI3_ER_AU_P4398">Owner report</a></td>
       </tr>
       <tr id="a6-3617" data-models="A6" data-numbers="3617">
         <th scope="row">A6 C8</th>
         <td>3617</td>
-        <td>The phone gave directions on the centre screen. The cluster kept Audi’s map without turn arrows or a route line.<small class="phone-setup"><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256953779">Android Auto 18.3.665024-release · App unknown</a></small></td>
+        <td>The phone gave directions on the centre screen. The cluster kept Audi’s map without turn arrows or a route line.<small class="phone-setup"><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256953779">Android Auto 18.3.665024-release · App unknown · No arrows in cluster</a></small></td>
         <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343" aria-label="Owner report for A6 C8, 3617">Owner report</a></td>
       </tr>
       <tr id="q4-p3812" data-models="Q4 e-tron" data-numbers="3812 2023">
@@ -162,7 +173,7 @@
       <tr id="q4-4373" data-models="Q4 e-tron" data-numbers="4373">
         <th scope="row">Q4 e-tron</th>
         <td>4373</td>
-        <td>The cluster showed turn instructions and an arrival time. Neither appeared on the head-up display. The driver did not say whether the cluster showed a map.<small class="phone-setup"><a href="https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357">CarPlay · Google Maps</a></small></td>
+        <td>The cluster showed turn instructions and an arrival time. Neither appeared on the head-up display. The driver did not say whether the cluster showed a map.<small class="phone-setup" data-hud="none"><a href="https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357">CarPlay · Google Maps · No HUD guidance</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699" aria-label="Owner report for Q4 e-tron, 4373">Owner report</a></td>
       </tr>
       <tr id="s5-p4805" data-models="S5" data-numbers="4805 2024">
@@ -174,19 +185,19 @@
       <tr id="rs4-4398" data-models="RS4" data-numbers="4398">
         <th scope="row">RS4</th>
         <td>4398</td>
-        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.<small class="phone-setup">CarPlay · Apple Maps · Arrows shown</small></td>
+        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.<small class="phone-setup">CarPlay · Apple Maps · Arrows shown in cluster</small></td>
         <td><a href="https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566" aria-label="Owner report for RS4, 4398">Owner report</a></td>
       </tr>
       <tr id="rs5-p4430" data-models="RS5" data-numbers="4430 2023">
         <th scope="row">RS5 B9.5<small>2023 · US</small></th>
         <td>MHI3_US_AU_<wbr>P4430</td>
-        <td>The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.<small class="phone-setup">CarPlay · Apple Maps</small></td>
+        <td>The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.<small class="phone-setup" data-hud="shown">CarPlay · Apple Maps · HUD guidance</small></td>
         <td><a href="https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/" aria-label="Owner report for RS5 B9.5, MHI3_US_AU_P4430">Owner report</a></td>
       </tr>
       <tr id="rs3-4398" data-models="RS3" data-numbers="4398 2024">
         <th scope="row">RS3 8Y<small>2024</small></th>
         <td>4398</td>
-        <td>The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.<small class="phone-setup"><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299">CarPlay · Apple Maps · Arrows shown</a></small></td>
+        <td>The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.<small class="phone-setup" data-hud="shown"><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299">CarPlay · Apple Maps · Arrows shown in cluster · HUD guidance</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857" aria-label="Owner report for RS3 8Y, 4398">Owner report</a></td>
       </tr>
       <tr id="rs3-4430" data-models="RS3" data-numbers="4430 2023">
@@ -198,25 +209,25 @@
       <tr id="rs3-4853" data-models="RS3" data-numbers="4853 2025">
         <th scope="row">RS3 8Y.5<small>2025 · Australia</small></th>
         <td>4853</td>
-        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup">Android Auto 17.2.662634 · Google Maps · Arrows shown</small><small class="phone-setup">Android Auto 17.2.662634 · Waze · Arrows shown</small><small class="phone-setup">Android Auto 17.2.662634 · TomTom GO · Arrows shown</small></td>
+        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup" data-hud="shown">Android Auto 17.2.662634 · Google Maps · Arrows shown in cluster · HUD guidance</small><small class="phone-setup" data-hud="shown">Android Auto 17.2.662634 · Waze · Arrows shown in cluster · HUD guidance</small><small class="phone-setup" data-hud="shown">Android Auto 17.2.662634 · TomTom GO · Arrows shown in cluster · HUD guidance</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252" aria-label="Owner report for RS3 8Y.5, 4853">Owner report</a></td>
       </tr>
       <tr id="rs3-4580-uk" data-models="RS3" data-numbers="4580">
         <th scope="row">RS3 8Y.5<small>UK</small></th>
         <td>4580</td>
-        <td>The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.<small class="phone-setup">CarPlay · iOS 26.7.3 · Waze 5.29.0.0 · Arrows shown</small></td>
+        <td>The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.<small class="phone-setup" data-hud="shown">CarPlay · iOS 26.7.3 · Waze 5.29.0.0 · Arrows shown in cluster · HUD guidance</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250141" aria-label="Owner report for RS3 8Y.5, 4580">Owner report</a></td>
       </tr>
       <tr id="rs3-4580-us" data-models="RS3" data-numbers="4580 2026">
         <th scope="row">RS3<small>2026 · US</small></th>
         <td>4580<small>MMI 3D.28-252600</small></td>
-        <td>The driver saw Apple Maps directions in the head-up display. The report leaves the cluster view and phone connection open.<small class="phone-setup">Apple Maps</small></td>
+        <td>The driver saw Apple Maps directions in the head-up display. The report leaves the cluster view and phone connection open.<small class="phone-setup" data-hud="shown">Apple Maps · HUD guidance</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250209" aria-label="Owner report for RS3, 4580">Owner report</a></td>
       </tr>
       <tr id="a6-4397" data-models="A6" data-numbers="4397">
         <th scope="row">A6</th>
         <td>4397</td>
-        <td>The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.<small class="phone-setup">CarPlay · Apple Maps</small><small class="phone-setup">Android Auto · Google Maps</small></td>
+        <td>The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.<small class="phone-setup" data-hud="shown">CarPlay · Apple Maps · HUD guidance</small><small class="phone-setup" data-hud="shown">Android Auto · Google Maps · HUD guidance</small></td>
         <td><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14" aria-label="Owner report for A6, 4397">Owner report</a></td>
       </tr>
       <tr id="a6-4014" data-models="A6" data-numbers="4014 2024">
@@ -257,7 +268,8 @@
       </tr>
       </tbody>
     </table>
-    <p class="caveat">On 12 June 2026 <a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=441037908">Google reported a fix in Maps 26.23</a> for missing turns on Android Auto. The Q7 and SQ6 reports leave the result on that version open.</p>
+    <p class="caveat" data-reports="a6-etron-waze">The <a href="../models/#a6-etron-waze">A6 e-tron report</a> leaves open whether the two screens can show different content. Audi announced changes in Germany for <a href="../models/#de-ppc">A5, Q5 and A6</a> and <a href="../models/#de-ppe">A6 e-tron and Q6 e-tron</a>.</p>
+    <p class="caveat" data-reports="q7-2022-maps sq6-2025-maps">On 12 June 2026 <a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=441037908">Google reported a fix in Maps 26.23</a> for missing turns on Android Auto. The Q7 and SQ6 reports leave the result on that version open.</p>
   </section>
   </div>
 </main>

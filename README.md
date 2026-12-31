@@ -13,7 +13,7 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
-**What does a driver actually see?** Compare [owner reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=owner&version=4398) or [RS3 reports across versions](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3&evidence=owner). One driver [tried Google Maps, Waze and TomTom GO on the same RS3](docs/firmware.md#three-apps-on-one-rs3). You can share a filtered view by copying its address.
+**What does a driver actually see?** [Filter by head-up display result](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports), compare [owner reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=owner&version=4398) or look up [RS3 reports across versions](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3&evidence=owner). One driver [tried Google Maps, Waze and TomTom GO on the same RS3](docs/firmware.md#three-apps-on-one-rs3).
 
 **What changed in MMI 4398?** The [P4398 settings](docs/firmware.md#navigation-settings) enable CarPlay turn guidance and disable the alternate screen. P3853 leaves both unspecified. You can [compare two packages locally](docs/firmware.md#compare-two-packages) without sharing your files.
 

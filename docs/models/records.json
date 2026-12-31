@@ -6,7 +6,7 @@
     "variant": "8Y",
     "years": [2024],
     "version": "4398",
-    "navigation": [{"system": "CarPlay"}],
+    "navigation": [{"system": "CarPlay", "hudGuidance": true}],
     "summary": "Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
   },
@@ -30,7 +30,7 @@
     "variant": "B9",
     "years": [2020],
     "version": "4398",
-    "navigation": [{"system": "Android Auto", "app": "Google Maps"}],
+    "navigation": [{"system": "Android Auto", "app": "Google Maps", "hudGuidance": true}],
     "summary": "The driver connected by cable. The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html"
   },
@@ -54,10 +54,11 @@
     "region": "US",
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x"},
-      {"system": "Android Auto", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749"}
+      {"app": "Google Maps", "appVersion": "25.x", "hudGuidance": true},
+      {"system": "Android Auto", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749", "hudGuidance": false},
+      {"app": "Google Maps", "appVersion": "26.15.01.894202351", "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=426029942"}
     ],
-    "summary": "With wireless Android Auto and Maps 26.02, directions disappeared from both the cluster and the head-up display. The driver reported that the head-up display worked again with Maps 25.",
+    "summary": "With Maps 26.02 on wireless Android Auto, both displays lost guidance. Maps 25 restored the head-up display. The owner later reported success with 26.15 without saying which display worked again.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190"
   },
   {
@@ -67,8 +68,8 @@
     "years": [2025],
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x"},
-      {"app": "Google Maps", "appVersion": "26.x"}
+      {"app": "Google Maps", "appVersion": "25.x", "hudGuidance": true},
+      {"app": "Google Maps", "appVersion": "26.x", "hudGuidance": true}
     ],
     "summary": "With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
@@ -81,7 +82,7 @@
     "years": [2021],
     "region": "Europe",
     "train": "MHI3_ER_AU_P4398",
-    "navigation": [{"system": "CarPlay"}],
+    "navigation": [{"system": "CarPlay", "hudGuidance": true}],
     "summary": "The driver saw turn arrows and distances in the virtual cockpit and head-up display.",
     "source": "https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/"
   },
@@ -95,6 +96,7 @@
       {
         "system": "Android Auto",
         "version": "18.3.665024-release",
+        "clusterArrows": false,
         "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256953779"
       }
     ],
@@ -122,6 +124,7 @@
       {
         "system": "CarPlay",
         "app": "Google Maps",
+        "hudGuidance": false,
         "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357"
       }
     ],
@@ -158,7 +161,7 @@
     "years": [2023],
     "region": "US",
     "train": "MHI3_US_AU_P4430",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps"}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "hudGuidance": true}],
     "summary": "The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.",
     "source": "https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/"
   },
@@ -170,7 +173,7 @@
     "years": [2024],
     "version": "4398",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
+      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "hudGuidance": true, "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
     ],
     "summary": "The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.",
     "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857"
@@ -194,9 +197,9 @@
     "region": "Australia",
     "version": "4853",
     "navigation": [
-      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true},
-      {"system": "Android Auto", "version": "17.2.662634", "app": "Waze", "clusterArrows": true},
-      {"system": "Android Auto", "version": "17.2.662634", "app": "TomTom GO", "clusterArrows": true}
+      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true, "hudGuidance": true},
+      {"system": "Android Auto", "version": "17.2.662634", "app": "Waze", "clusterArrows": true, "hudGuidance": true},
+      {"system": "Android Auto", "version": "17.2.662634", "app": "TomTom GO", "clusterArrows": true, "hudGuidance": true}
     ],
     "summary": "All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252"
@@ -209,7 +212,7 @@
     "region": "UK",
     "version": "4580",
     "navigation": [
-      {"system": "CarPlay", "version": "26.7.3", "app": "Waze", "appVersion": "5.29.0.0", "clusterArrows": true}
+      {"system": "CarPlay", "version": "26.7.3", "app": "Waze", "appVersion": "5.29.0.0", "clusterArrows": true, "hudGuidance": true}
     ],
     "summary": "The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250141"
@@ -222,7 +225,7 @@
     "region": "US",
     "version": "4580",
     "mmiBuild": "3D.28-252600",
-    "navigation": [{"app": "Apple Maps"}],
+    "navigation": [{"app": "Apple Maps", "hudGuidance": true}],
     "summary": "The driver saw Apple Maps directions in the head-up display. The report leaves the cluster view and phone connection open.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250209"
   },
@@ -232,8 +235,8 @@
     "models": ["A6"],
     "version": "4397",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps"},
-      {"system": "Android Auto", "app": "Google Maps"}
+      {"system": "CarPlay", "app": "Apple Maps", "hudGuidance": true},
+      {"system": "Android Auto", "app": "Google Maps", "hudGuidance": true}
     ],
     "summary": "The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.",
     "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14"

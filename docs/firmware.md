@@ -86,7 +86,9 @@ These are historical US references. The index omits individual vehicle ranges an
 
 ### Reading a phone report
 
-An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. A missing `clusterArrows` field means the data has no separate verdict on arrows for that setup.
+An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I record cluster arrows in `clusterArrows` and directions on the head-up display in `hudGuidance`. Either can be true, false or absent. An absent field leaves that result open.
+
+The [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) matches the app, version and head-up display result within the same setup. Try `Q7 26.02` with **No guidance**, then change the search to `Q7 25.x` and select **Guidance shown**. Both find the same car. When only some setups match, a blue line marks each one. **All reports** includes observations where the driver gave no head-up display result.
 
 On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-a3-j285-linux/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-a3-j285-linux/models/#rs5-p4430) has its own report on P4430.
 
@@ -94,7 +96,7 @@ The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398
 
 The [2022 Q7](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190) and [2025 SQ6 e-tron](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344) drivers both lost cluster guidance. The SQ6 kept basic directions in the head-up display. The Q7 lost those as well. Neither driver gave the MMI version. I use `"version": null` at the top level for reports with a model year and a named app version. Search for `unknown` in the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/#q7-2022-maps) to see these cases.
 
-On 12 June 2026 the [Android Auto team](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=441037908) reported a fix in Google Maps 26.23 for missing turn guidance. The Q7 report names an earlier build, 26.02.16.851972749. The SQ6 report says only 26. Neither report confirms the result on 26.23. When comparing two drives, record the full app version and describe each display separately.
+The Q7 driver first named Google Maps 26.02.16.851972749. In a [follow-up on 26.15.01.894202351](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=426029942), the same driver said navigation worked again without identifying the display. On 12 June 2026 the [Android Auto team](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=441037908) reported a fix in Maps 26.23 for missing turn guidance. Neither driver confirmed the result on 26.23.
 
 An [RS4 driver with 4398](https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566) reported Apple Maps arrows and lane guidance via CarPlay. The driver speculated about Android Auto, so the [RS4 entry](https://al0x99.github.io/audi-a3-j285-linux/models/#rs4-4398) only records CarPlay. In a [later post](https://www.audi-sport.net/xf/threads/446760/page-2#post-3871732), the same driver described guidance freezing or disappearing while charging via the armrest USB port. The post does not restate the MMI version or establish a cause.
 
