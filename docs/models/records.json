@@ -186,6 +186,47 @@
     "source": "https://www.audizine.com/threads/mmi-update-available-for-8y-carplay-android-auto-nav-in-virtual-cockpit-and-hud.1006888/#post-15203029"
   },
   {
+    "id": "rs3-4853",
+    "kind": "owner",
+    "models": ["RS3"],
+    "variant": "8Y.5",
+    "years": [2025],
+    "region": "Australia",
+    "version": "4853",
+    "navigation": [
+      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true},
+      {"system": "Android Auto", "version": "17.2.662634", "app": "Waze", "clusterArrows": true},
+      {"system": "Android Auto", "version": "17.2.662634", "app": "TomTom GO", "clusterArrows": true}
+    ],
+    "summary": "All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.",
+    "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252"
+  },
+  {
+    "id": "rs3-4580-uk",
+    "kind": "owner",
+    "models": ["RS3"],
+    "variant": "8Y.5",
+    "region": "UK",
+    "version": "4580",
+    "navigation": [
+      {"system": "CarPlay", "version": "26.7.3", "app": "Waze", "appVersion": "5.29.0.0", "clusterArrows": true}
+    ],
+    "summary": "The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.",
+    "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250141"
+  },
+  {
+    "id": "rs3-4580-us",
+    "kind": "owner",
+    "models": ["RS3"],
+    "years": [2026],
+    "region": "US",
+    "version": "4580",
+    "mmiBuild": "3D.28-252600",
+    "navigation": [{"app": "Apple Maps"}],
+    "summary": "The driver saw Apple Maps directions in the head-up display. The report leaves the cluster view and phone connection open.",
+    "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250209"
+  },
+  {
     "id": "a6-4397",
     "kind": "owner",
     "models": ["A6"],
