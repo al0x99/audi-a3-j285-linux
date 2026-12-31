@@ -29,7 +29,7 @@ A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.aud
 
 ### Reading a US bulletin
 
-Check whether a number describes the software already in a car or the media listed by Audi. The index puts the first under **Installed** (`installed` in JSON). A search for `38xx` finds the series. Searching for `3853` finds records that state that exact number.
+Check whether a number describes the software already in a car or the media listed by Audi. The index puts the first under **Installed** (`installed` in JSON). A search for `38xx` finds the series. Four digits such as `3853` match an exact software number. To find a media part or a build, enter its full code. In the navigation guide, four digits can also match a model year.
 
 * **A3 and e-tron GT, 2022–2023.** [Bulletin 2079134/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=2) lists software series 36 and 38. [Pages 7 and 8](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7) separate MIB3 media by model and Sirius equipment. Search for `QV0` (without Sirius) or `QV3` (with Sirius). These are equipment codes, stored as `prCode`.
 * **A4, A5 and Q5, 2024–2025.** The [parts table in bulletin 2079671/2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8) shares one row across models. The [vehicle data on pages 1 and 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2) narrows the 4014 entry to a 2024 Q5. The 4318 entry has separate production and equipment limits.
