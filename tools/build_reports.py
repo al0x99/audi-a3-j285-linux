@@ -127,6 +127,11 @@ def validate(records):
                     or not all(isinstance(v, str) and re.fullmatch(r"[0-9]{2}(?:[0-9]{2}|xx)", v) for v in versions)
                     or len(set(versions)) != len(versions)):
                 raise ValueError(f"Invalid installed versions: {key}")
+        if "targetVersion" in entry:
+            target = entry["targetVersion"]
+            if ("installed" not in entry or not isinstance(target, str) or not re.fullmatch(r"[0-9]{4}", target)
+                    or target in entry["installed"]):
+                raise ValueError(f"Expected a distinct four-digit bulletin target: {key}")
         if "prCode" in entry and (kind != "bulletin" or not re.fullmatch(r"[A-Z0-9]{3}", entry["prCode"])):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
@@ -208,7 +213,8 @@ def row(entry, index):
     else:
         version = escape(entry["version"] or "MMI unknown")
     # Keep four-digit searches independent of part numbers and phone or MMI builds.
-    software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"), *entry.get("installed", []))
+    software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"),
+                    entry.get("targetVersion"), *entry.get("installed", []))
     numbers = [value[-4:] for value in software_ids if value and value[-4:].isdigit()]
     if not index:
         numbers.extend(map(str, years))
@@ -216,6 +222,8 @@ def row(entry, index):
     if index:
         attrs += f' data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
+        if "targetVersion" in entry:
+            version += detail("Update target " + entry["targetVersion"])
         number_only = kind != "version" and entry.get("version") and "mmiBuild" not in entry
         note = entry.get("part") or ("Number only" if number_only else "")
         if "platform" in entry:

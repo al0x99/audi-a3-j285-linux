@@ -89,13 +89,21 @@ A [Q5 driver](https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/) s
 
 The index shows the document number and revision next to each bulletin. Search for [2079671](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671) to see the revisions I recorded, or [2079671/5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671/5) for one edition. The JSON field `bulletin` includes the revision. I leave out `part` when the media table does not name the model.
 
-**Installed** (`installed` in JSON) describes the software already in a car. Search for `38xx` to see a series or enter four digits for an exact version. To find a media part or a build, enter its full code. In the navigation guide, four digits can also match a model year.
+**Installed** (`installed` in JSON) lists the versions a bulletin expects to find in the car. **Update target** (`targetVersion` for a bulletin) gives the destination. Both are searchable. Search for `38xx` to see a series or enter four digits for an exact version. To find a media part or a build, enter its full code. In the navigation guide, four digits can also match a model year.
 
 * **A3 and e-tron GT, 2022–2023.** [Bulletin 2079134/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=2) lists software series 36 and 38. [Pages 7 and 8](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7) separate MIB3 media by model and Sirius equipment. Search for `QV0` (without Sirius) or `QV3` (with Sirius). These are equipment codes, stored as `prCode`.
 * **A4, A5 and Q5, 2024–2025.** [Compare 4014](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4014). In October 2025, [2079671/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2) listed 4014 only for the 2024 Q5. In June 2026, [2079671/5, page 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1) included A4, A5 and several S and RS models. The [media table on page 6](https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=6) names only A4, A5 and Q5. The 2025 rows for 4318 have separate production and equipment limits.
 * **Q4 e-tron, 2022–2025.** [2079289/4, page 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1) lists versions for two different modules. I indexed only the information electronics unit (005F). [Compare 3812](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3812) with the European owner's report. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe the map seen during a CarPlay route.
 
 These are historical US references. The index omits individual vehicle ranges and repair instructions. It cannot determine eligibility or predict phone navigation behaviour.
+
+### MIB2+ on the Q3 and Q7
+
+[Search for 2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) and the only match is the Q3. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.
+
+[Search for 2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) and both groups appear. They share the target version. Even with the same I8T equipment code, the Q3 and Q7 have different media numbers on page 4. I used the [model names and years in revision 2](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232046-0001.pdf#page=1) to read the sales types in revision 5. The index covers the models named in the later media table.
+
+[Audi lists missing cluster directions](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=3) among the symptoms. The bulletin does not identify a phone app. A [separate Audi reference for wireless CarPlay](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254054-0001.pdf#page=3) includes the US 2020 Q3 and Q7 with MIB2+ and ConBox Low. It describes the connection to the MMI. It leaves open what the driver saw between the dials.
 
 ### Reading a phone report
 

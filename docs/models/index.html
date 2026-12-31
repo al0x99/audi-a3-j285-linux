@@ -68,7 +68,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat">To share your filters, leave the search box empty or enter four digits, a dotted version or a bulletin number. Copy the address. <strong>Installed</strong> means software already in the car. An <strong>update target</strong> is the version Audi plans to deliver. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
+      <p class="caveat">To share your filters, leave the search box empty or enter four digits, a dotted version or a bulletin number. Copy the address. <strong>Installed</strong> lists the starting versions in a bulletin. An <strong>update target</strong> is the version Audi names for delivery. Try 2718 and 2873 to see the difference. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -312,6 +312,42 @@
         <td><a class="permalink" href="#out1-2027">06.11.01/C</a><small>Update target · OUT1 · Revision 2</small></td>
         <td>Audi lists the A6 and S6 e-tron Sportbacks and both SUV and Sportback versions of the Q6 and SQ6 e-tron. Availability varies by vehicle.</td>
         <td><a href="https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1" aria-label="Audi OTA notice for A6 e-tron, S6 e-tron, Q6 e-tron, SQ6 e-tron, 06.11.01/C">Audi OTA notice</a></td>
+      </tr>
+      <tr id="us-mib2-plus-q3-i8t" data-models="Q3" data-numbers="2873 2711 2716 2718" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">Q3<small>2019–2021 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-q3-i8t">Installed 2711 / 2716 / 2718</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 Q · I8T</small></td>
+        <td>The Q3 is the only group with 2718 in the vehicle table on page 2. Its I8T media reference differs from the one for the Q7.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for Q3, 4K0 906 961 Q">Audi bulletin 2068233/5</a></td>
+      </tr>
+      <tr id="us-mib2-plus-i8t" data-models="A6|A7|A8|Q8" data-numbers="2873 2711 2716" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">A6, A7, A8, Q8<small>2019–2020 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-i8t">Installed 2711 / 2716</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 AC · I8T</small></td>
+        <td>Page 2 lists 2711 and 2716 for these cars. Missing directions in the cluster are among the symptoms. Audi does not identify a phone app.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for A6, A7, A8, Q8, 4K0 906 961 AC">Audi bulletin 2068233/5</a></td>
+      </tr>
+      <tr id="us-mib2-plus-i8v" data-models="A6|A7|Q8" data-numbers="2873 2711 2716" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">A6, A7, Q8<small>2019–2020 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-i8v">Installed 2711 / 2716</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 T · I8V</small></td>
+        <td>The same installed versions appear with two media references. The I8V row on page 4 omits the A8.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for A6, A7, Q8, 4K0 906 961 T">Audi bulletin 2068233/5</a></td>
+      </tr>
+      <tr id="us-mib2-plus-q7-i8t" data-models="Q7" data-numbers="2873 2711 2716" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">Q7<small>2020 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-q7-i8t">Installed 2711 / 2716</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 AC · I8T</small></td>
+        <td>The Q7 shares its I8T media reference with the A6. The Q3 uses a different one for the same equipment code.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for Q7, 4K0 906 961 AC">Audi bulletin 2068233/5</a></td>
+      </tr>
+      <tr id="us-mib2-plus-q7-i8v" data-models="Q7" data-numbers="2873 2711 2716" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">Q7<small>2020 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-q7-i8v">Installed 2711 / 2716</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 T · I8V</small></td>
+        <td>Both Q7 entries name 2873 as the target. Page 4 gives a different media part number for I8V.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for Q7, 4K0 906 961 T">Audi bulletin 2068233/5</a></td>
+      </tr>
+      <tr id="us-mib2-plus-etron-i8t" data-models="e-tron" data-numbers="2873 2711 2716" data-kind="bulletin" data-bulletin="2068233/5">
+        <th scope="row">e-tron<small>2019–2020 · US</small></th>
+        <td><a class="permalink" href="#us-mib2-plus-etron-i8t">Installed 2711 / 2716</a><small>Update target 2873</small><small>MIB2+ · 4K0 906 961 AC · I8T</small></td>
+        <td>The US references cover the 2019 e-tron quattro and 2020 e-tron Sportback. The media table lists the e-tron only under I8T.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2" aria-label="Audi bulletin 2068233/5 for e-tron, 4K0 906 961 AC">Audi bulletin 2068233/5</a></td>
       </tr>
       <tr id="us-a4-a5-p3853" data-models="A4|A5" data-numbers="3853" data-kind="bulletin" data-bulletin="2069112/1">
         <th scope="row">A4, A5<small>2020–2022 · US</small></th>
