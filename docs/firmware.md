@@ -16,7 +16,7 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 | Version only | Software a driver identified on a particular model, with no cluster navigation result |
 | Bench result | What ran on the stated emulated hardware |
 | Package settings | Values in local files, including whether a field was missing |
-| Audi bulletin | A model, year and media reference in that document |
+| Audi bulletin | Models, years, installed software or media references in one revision |
 | Audi announcement | Features Audi announced for a vehicle platform and market |
 | Open question | A setup someone asked about, with no confirmed outcome |
 
@@ -26,7 +26,7 @@ The [JSON data](models/records.json) keeps these records separate. `region` refe
 
 A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
 
-[Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other result comes from a US bulletin covering specific A4, A5 and Q5 vehicles. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
+[Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other entries come from a US bulletin covering specific A4, A5, Q5 and related S and RS models. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
 
 ### What a Q4 driver saw on 4373
 
@@ -47,10 +47,13 @@ These are vehicle platforms. The announcement gives no MMI version or app-by-app
 
 ### Reading a US bulletin
 
-Check whether a number describes the software already in a car or the media listed by Audi. The index puts the first under **Installed** (`installed` in JSON). A search for `38xx` finds the series. Four digits such as `3853` match an exact software number. To find a media part or a build, enter its full code. In the navigation guide, four digits can also match a model year.
+The index shows the document number and revision next to each bulletin. Search for [2079671](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671) to see the revisions I recorded, or [2079671/5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671/5) for one edition. The JSON field `bulletin` includes the revision. I leave out `part` when the media table does not name the model.
+
+**Installed** (`installed` in JSON) describes the software already in a car. Search for `38xx` to see a series or enter four digits for an exact version. To find a media part or a build, enter its full code. In the navigation guide, four digits can also match a model year.
 
 * **A3 and e-tron GT, 2022–2023.** [Bulletin 2079134/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=2) lists software series 36 and 38. [Pages 7 and 8](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025312-0001.pdf#page=7) separate MIB3 media by model and Sirius equipment. Search for `QV0` (without Sirius) or `QV3` (with Sirius). These are equipment codes, stored as `prCode`.
-* **A4, A5 and Q5, 2024–2025.** The [parts table in bulletin 2079671/2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8) shares one row across models. The [vehicle data on pages 1 and 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2) narrows the 4014 entry to a 2024 Q5. The 4318 entry has separate production and equipment limits.
+* **A4, A5 and Q5, 2024–2025.** [Compare 4014](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4014). In October 2025, [2079671/2, page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2) listed 4014 only for the 2024 Q5. In June 2026, [2079671/5, page 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1) included A4, A5 and several S and RS models. The [media table on page 6](https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=6) names only A4, A5 and Q5. The 2025 rows for 4318 have separate production and equipment limits.
+* **Q4 e-tron, 2022–2025.** [2079289/4, page 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1) lists versions for two different modules. I indexed only the information electronics unit (005F). [Compare 3812](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3812) with the European owner's report. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe the map seen during a CarPlay route.
 
 These are historical US references. The index omits individual vehicle ranges and repair instructions. It cannot determine eligibility or predict phone navigation behaviour.
 

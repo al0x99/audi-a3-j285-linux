@@ -81,9 +81,17 @@ def validate(records):
             or not entry["region"].strip() or "part" in entry or "family" in entry
         ):
             raise ValueError(f"Expected a vehicle platform and market: {key}")
+        if kind == "bulletin":
+            ref = entry.get("bulletin")
+            if not isinstance(ref, str) or not re.fullmatch(r"[0-9]{7}/[1-9][0-9]*", ref):
+                raise ValueError(f"Expected a bulletin number and revision: {key}")
+        elif "bulletin" in entry:
+            raise ValueError(f"Only bulletin records have a document number: {key}")
+        if "part" in entry and (not isinstance(entry["part"], str) or not entry["part"].strip()):
+            raise ValueError(f"Invalid media part number: {key}")
         if "installed" in entry:
             versions = entry["installed"]
-            if (kind != "bulletin" or not isinstance(versions, list) or not versions or not entry.get("part")
+            if (kind != "bulletin" or not isinstance(versions, list) or not versions
                     or not all(isinstance(v, str) and re.fullmatch(r"[0-9]{2}(?:[0-9]{2}|xx)", v) for v in versions)
                     or len(set(versions)) != len(versions)):
                 raise ValueError(f"Invalid installed versions: {key}")
@@ -168,15 +176,20 @@ def row(entry, index):
         version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
+    evidence = LABELS[kind]
+    if "bulletin" in entry:
+        ref = entry["bulletin"]
+        attrs += f' data-bulletin="{escape(ref)}"'
+        evidence += " " + ref
     software = (entry.get("train") or entry.get("version") or entry.get("part")
-                or entry.get("platform") or "MMI unknown")
-    label = escape(f"{LABELS[kind]} for {car}, {software}")
+                or entry.get("platform") or (period if "installed" in entry else "MMI unknown"))
+    label = escape(f"{evidence} for {car}" + (f", {software}" if software else ""))
     setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>
         <th scope="row">{escape(car)}{context}</th>
         <td>{version}</td>
         <td>{escape(entry["summary"], quote=False)}{setups}</td>
-        <td><a href="{escape(entry["source"])}" aria-label="{label}">{LABELS[kind]}</a></td>
+        <td><a href="{escape(entry["source"])}" aria-label="{label}">{escape(evidence)}</a></td>
       </tr>"""
 
 
