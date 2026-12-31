@@ -134,8 +134,15 @@ def validate(records):
                 raise ValueError(f"Expected a distinct four-digit bulletin target: {key}")
         if "prCode" in entry and (kind != "bulletin" or not re.fullmatch(r"[A-Z0-9]{3}", entry["prCode"])):
             raise ValueError(f"Invalid equipment code: {key}")
-        if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
-            raise ValueError(f"Incomplete software train: {key}")
+        if "train" in entry:
+            train = entry["train"]
+            if not isinstance(train, str) or not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", train):
+                raise ValueError(f"Incomplete software train: {key}")
+        if "muVersion" in entry:
+            mu = entry["muVersion"]
+            if (kind not in {"version", "owner", "package"} or "train" not in entry
+                    or not isinstance(mu, str) or not re.fullmatch(r"[0-9]{4}", mu)):
+                raise ValueError(f"Expected a four-digit MU version alongside a software train: {key}")
         if "packageVersion" in entry:
             package = entry["packageVersion"]
             if (kind != "package" or "train" not in entry or not isinstance(package, str)
@@ -225,13 +232,17 @@ def row(entry, index):
         version = escape(entry["version"] or "MMI unknown")
     # Keep four-digit searches independent of part numbers and phone or MMI builds.
     software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"),
-                    entry.get("targetVersion"), *entry.get("installed", []))
-    numbers = [value[-4:] for value in software_ids if value and value[-4:].isdigit()]
+                    entry.get("targetVersion"), entry.get("muVersion"), *entry.get("installed", []))
+    numbers = list(dict.fromkeys(value[-4:] for value in software_ids if value and value[-4:].isdigit()))
     if not index:
         numbers.extend(map(str, years))
     attrs = f' data-models="{escape("|".join(models))}" data-numbers="{" ".join(numbers)}"'
     if index:
         attrs += f' data-kind="{kind}"'
+        if "train" in entry:
+            attrs += f' data-train="{entry["train"]}"'
+        if "muVersion" in entry:
+            attrs += f' data-mu="{entry["muVersion"]}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
         if "targetVersion" in entry:
             version += detail("Update target " + entry["targetVersion"])
@@ -247,6 +258,8 @@ def row(entry, index):
         version += detail("Update target", entry["campaign"], f'Revision {entry["revision"]}')
     elif "release" in entry:
         version += detail("Version uncertain" if entry.get("releaseUncertain") else "Reported in car")
+    if "muVersion" in entry:
+        version += detail("MU " + entry["muVersion"])
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:

@@ -100,7 +100,7 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 
 For other questions or corrections, [open an issue](https://github.com/al0x99/audi-a3-j285-linux/issues). Please leave out firmware, keys, logs and vehicle identifiers.
 
-To contribute a sourced record, edit [`records.json`](docs/models/records.json) and run `python3 tools/build_reports.py` from the repository root. This refreshes both tables. Run it again with `--check` to verify them. Keep the four-digit `version` if that is all the source gives. Use `train` for a full identifier and `release` for a [combined software version such as 06.02.01/C](docs/firmware.md#versions-with-dots-and-an-optional-suffix). See [how to read the index](docs/firmware.md#reading-the-model-index).
+To contribute a sourced record, edit [`records.json`](docs/models/records.json) and run `python3 tools/build_reports.py` from the repository root. This refreshes both tables. Run it again with `--check` to verify them. Keep the four-digit `version` if that is all the source gives. Use `train` for a full identifier. Add `muVersion` only when the source lists a separate MU number. Use `release` for a [combined software version such as 06.02.01/C](docs/firmware.md#versions-with-dots-and-an-optional-suffix). See [how to read the index](docs/firmware.md#reading-the-model-index).
 
 ## Credits and licence
 

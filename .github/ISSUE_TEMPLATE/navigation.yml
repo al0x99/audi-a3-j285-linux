@@ -19,7 +19,7 @@ body:
     id: software
     attributes:
       label: Software in the car during the route
-      description: Copy the installed MMI version, including any dots or suffix. Add the full software train and MMI build if known. Leave out pending updates and package versions. Write “unknown” if unavailable.
+      description: Copy the installed MMI version, including any dots or suffix. If shown, add the software train, MU number and MMI build separately. Leave out pending updates and package versions. Write “unknown” if unavailable.
       placeholder: MHI3_ER_AU_P3853 or 06.02.01/C
     validations:
       required: true

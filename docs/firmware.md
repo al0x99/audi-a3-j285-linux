@@ -23,6 +23,10 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
 
+**Why does P4212 also show up as 1177?** Drivers of a [2018 A4 B9](https://github.com/luka-dev/mib2q-carplay-rgi/issues/22#issuecomment-8100803780), [2018 A5 Sportback](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/35) and [2019 Q5 FY](https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80) each gave the full train [`MHI2Q_ER_AUG22_P4212`](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_ER_AUG22_P4212) and the separate software number [`MU 1177`](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MU1177). These three reports identify software only. I have no cluster route result for these cars.
+
+Search for `1177` to match either field. Add `MU` to restrict the search to records with an explicit `muVersion`. I only add that field when a source gives it. In the two MHI3 manifests I checked, the MU numbers do match the last four digits of the train.
+
 ### Which number should I report?
 
 For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.
