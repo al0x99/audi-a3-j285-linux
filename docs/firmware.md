@@ -31,6 +31,17 @@ A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.aud
 
 To share a comparison, select a model or evidence type and copy the address. You can also enter four digits, a dotted version or a bulletin number. Other searches stay out of the address. For example, [all A1 records](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A1) include the courtesy car, while [A1 owner reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A1&evidence=owner&version=4398) show only the navigation observation.
 
+### Four reports on 4803
+
+[Compare 4803](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4803) across the A5 and Q8 e-tron. The software number alone leaves two questions open. Which app gave directions, and which displays did the car have?
+
+| Car | What the driver reported |
+|---|---|
+| [A5 40 TFSI](https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73000099) | [Android Auto and CarPlay](https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73005221) both gave directions in the cluster and head-up display. The driver did not name the apps. The same driver [corrected an earlier reference to 4851](https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html?page=4#post73773691). |
+| [Another A5](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=416929461) | The turn area on the right of the cluster stayed blank with Google Maps 26.11.03.880475071 and Android Auto 16.4.661014-release. The head-up display result is unknown. |
+| [Q8 e-tron 50](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=7#post74177938) | After moving from 4026 to 4803, CarPlay directions and album covers appeared in the cluster. This car had no head-up display. |
+| [Q8 e-tron 55](https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsn8jwv/) | The driver confirmed 4803 on a 2024 car in Germany. The post gives no navigation result, so it appears only in the model index. |
+
 ### What drivers saw on 4398
 
 An [A1 driver](https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=1#post73365657) reported arrows and distance with Google Maps and Apple Maps after moving from 3801 to 4398. Audi navigation was inactive. The same driver [mentioned CarPlay separately](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531). I left the connection for each app open. The earlier version identifies where the driver started, so a search for 3801 does not return this observation.
@@ -38,6 +49,8 @@ An [A1 driver](https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=
 The [2024 RS3 report](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857) mentions Apple Maps on both the cluster and the head-up display. [Asked what appeared](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72889703), the driver [clarified that both showed arrows only](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299). The [2023 owner on 4430](https://al0x99.github.io/audi-a3-j285-linux/models/#rs3-4430) gave less detail about the view.
 
 In the A3 8Y forum, a [driver comparing 3853 and 4398 on a 2021 car](https://www.motor-talk.de/forum/kartenupdate-online-t7134855.html?page=112#post72744657) described turn arrows, lane guidance and distance with Apple Maps over CarPlay and Google Maps over Android Auto. That post does not specify the full software train or exact model. I use it as context for the [settings comparison](#navigation-settings).
+
+A [driver on 4398](https://www.reddit.com/r/Audi/comments/1sq5ftz/comment/oh9uir5/) saw the next turn with Apple Maps and Google Maps. In [a separate trial](https://www.reddit.com/r/Audi/comments/1sq5ftz/comment/oh9v14n/), Waze gave no turn information. The post asks about the A4 B9 without explicitly identifying the car, so I kept this comparison out of the model index.
 
 ### Three apps on one RS3
 
@@ -89,6 +102,8 @@ These are historical US references. The index omits individual vehicle ranges an
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I record cluster arrows in `clusterArrows` and directions on the head-up display in `hudGuidance`. Either can be true, false or absent. An absent field leaves that result open.
 
 The [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) matches the app, version and head-up display result within the same setup. Try `Q7 26.02` with **No guidance**, then change the search to `Q7 25.x` and select **Guidance shown**. Both find the same car. When only some setups match, a blue line marks each one. **All reports** includes observations where the driver gave no head-up display result.
+
+**No HUD fitted** finds cars where the owner explicitly said the display was absent. In the data, `hudFitted` describes the car. When it is false, every app must leave `hudGuidance` unset. **No guidance** finds an app that gave no directions on an installed display. A [2023 e-tron GT driver on 4430](https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsrnepc/) saw guidance there with Apple Maps and Google Maps. Only Waze belongs under **No guidance** for that car.
 
 On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-a3-j285-linux/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-a3-j285-linux/models/#rs5-p4430) has its own report on P4430.
 

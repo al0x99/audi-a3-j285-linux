@@ -17,6 +17,8 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 **What changed in MMI 4398?** The [P4398 settings](docs/firmware.md#navigation-settings) enable CarPlay turn guidance and disable the alternate screen. P3853 leaves both unspecified. You can [compare two packages locally](docs/firmware.md#compare-two-packages) without sharing your files.
 
+**Does the MMI number predict what appears?** [Four reports on 4803](docs/firmware.md#four-reports-on-4803) cover two A5s and two Q8 e-trons. One A5 driver saw directions on both displays. Another saw an empty turn area with Google Maps 26.11.
+
 **Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services. I also traced [two FM list frames](docs/firmware.md#two-fm-list-frames) to the cluster.
 
 ## What works

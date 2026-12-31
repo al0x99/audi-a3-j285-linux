@@ -72,11 +72,21 @@ body:
         - Other or unsure
     validations:
       required: true
+  - type: dropdown
+    id: hud
+    attributes:
+      label: What appeared on the head-up display (HUD)?
+      description: This is the display projected onto the windscreen. Select the result for this app and route.
+      options:
+        - Navigation guidance
+        - HUD fitted, no navigation guidance
+        - No HUD fitted
+        - Unsure or not checked
   - type: textarea
     id: observation
     attributes:
       label: What did each screen show at the same time?
-      description: How did you recognise the map? Mention any changes when switching the centre screen to music. Describe the head-up display separately if present.
+      description: How did you recognise the map? Mention any changes when switching the centre screen to music. If the HUD showed guidance, include which details you saw.
       placeholder: The centre screen showed music. The cluster kept the same Audi map as before I connected my phone, with a new turn arrow on the right.
     validations:
       required: true
