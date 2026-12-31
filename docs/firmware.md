@@ -17,6 +17,7 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 | Bench result | What ran on the stated emulated hardware |
 | Package settings | Values in local files, including whether a field was missing |
 | Audi bulletin | A model, year and media reference in that document |
+| Audi announcement | Features Audi announced for a vehicle platform and market |
 | Open question | A setup someone asked about, with no confirmed outcome |
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
@@ -26,6 +27,17 @@ The [JSON data](models/records.json) keeps these records separate. `region` refe
 A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
 
 [Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other result comes from a US bulletin covering specific A4, A5 and Q5 vehicles. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
+
+### Smartphone navigation on newer Audi platforms
+
+On 26 November 2025, [Audi announced a hardware and software update for five model lines](https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916). It describes smartphone navigation, media and calls in the virtual cockpit on updated cars for Germany. Audi says availability and timing vary in other markets.
+
+| Platform | Models in the announcement |
+|---|---|
+| [PPC](https://al0x99.github.io/audi-a3-j285-linux/models/#de-ppc) | [A5 and Q5](https://www.audi.com/en/media-releases/the-new-audi-q5-suv-proven-concept-in-its-third-generation-16232) and the combustion-engine A6 |
+| [PPE](https://al0x99.github.io/audi-a3-j285-linux/models/#de-ppe) | [A6 e-tron](https://www.audi.com/en/media-releases/rethinking-the-upper-mid-size-segment-the-audi-a6-e-tron-sets-standards-in-design-and-range-16120) and [Q6 e-tron](https://www.audi.com/en/the-audi-q6-e-tron-electric-mobility-on-a-new-level-15929) |
+
+These are vehicle platforms. The announcement gives no MMI version or app-by-app description of the display. It cannot establish what an earlier A6 running 3617 or a Q5 running 4398 will show. Filter by **Audi announcement** to see both platform groups in the index.
 
 ### Reading a US bulletin
 

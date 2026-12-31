@@ -214,6 +214,24 @@
     "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
   },
   {
+    "id": "de-ppc",
+    "kind": "announcement",
+    "models": ["A5", "Q5", "A6"],
+    "region": "Germany",
+    "platform": "PPC",
+    "summary": "In November 2025 Audi announced smartphone navigation, media and calls in the virtual cockpit for updated PPC models. The announcement covers new hardware and software and gives no retrofit instructions.",
+    "source": "https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916"
+  },
+  {
+    "id": "de-ppe",
+    "kind": "announcement",
+    "models": ["A6 e-tron", "Q6 e-tron"],
+    "region": "Germany",
+    "platform": "PPE",
+    "summary": "Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.",
+    "source": "https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916"
+  },
+  {
     "id": "us-a4-a5-p3853",
     "kind": "bulletin",
     "models": ["A4", "A5"],

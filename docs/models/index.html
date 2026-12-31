@@ -53,11 +53,12 @@
             <option value="bench">Bench result</option>
             <option value="package">Package settings</option>
             <option value="bulletin">Audi bulletin</option>
+            <option value="announcement">Audi announcement</option>
             <option value="question">Open question</option>
           </select>
         </label>
-        <label>Software, part or PR code
-          <input type="search" id="version" placeholder="4398, MHI3, 8W0 906 961 BA…" maxlength="64" autocomplete="off" spellcheck="false">
+        <label>Software, platform or code
+          <input type="search" id="version" placeholder="4398, MHI3, PPE, QV0…" maxlength="64" autocomplete="off" spellcheck="false">
         </label>
         <button id="clear" type="button">Reset</button>
       </div>
@@ -69,7 +70,7 @@
       <p class="caveat">To share a comparison, keep both filters on All, enter four digits and copy the address. <strong>Installed</strong> means software already in the car. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
-        <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
+        <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
         <tbody>
       <tr id="a3-4398" data-models="A3" data-numbers="4398" data-kind="owner">
         <th scope="row">A3 8Y<small>2024</small></th>
@@ -184,6 +185,18 @@
         <td><a class="permalink" href="#mhi3-er-p4398">MHI3_ER_AU_<wbr>P4398</a><small>8W0 906 961 DG</small></td>
         <td>CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.</td>
         <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings" aria-label="Package settings for Package only, MHI3_ER_AU_P4398">Package settings</a></td>
+      </tr>
+      <tr id="de-ppc" data-models="A5|Q5|A6" data-numbers="" data-kind="announcement">
+        <th scope="row">A5, Q5, A6<small>Germany</small></th>
+        <td><a class="permalink" href="#de-ppc">PPC platform</a><small>No MMI number</small></td>
+        <td>In November 2025 Audi announced smartphone navigation, media and calls in the virtual cockpit for updated PPC models. The announcement covers new hardware and software and gives no retrofit instructions.</td>
+        <td><a href="https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916" aria-label="Audi announcement for A5, Q5, A6, PPC">Audi announcement</a></td>
+      </tr>
+      <tr id="de-ppe" data-models="A6 e-tron|Q6 e-tron" data-numbers="" data-kind="announcement">
+        <th scope="row">A6 e-tron, Q6 e-tron<small>Germany</small></th>
+        <td><a class="permalink" href="#de-ppe">PPE platform</a><small>No MMI number</small></td>
+        <td>Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.</td>
+        <td><a href="https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916" aria-label="Audi announcement for A6 e-tron, Q6 e-tron, PPE">Audi announcement</a></td>
       </tr>
       <tr id="us-a4-a5-p3853" data-models="A4|A5" data-numbers="3853" data-kind="bulletin">
         <th scope="row">A4, A5<small>2020–2022 · US</small></th>
