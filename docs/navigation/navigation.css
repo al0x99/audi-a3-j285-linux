@@ -53,6 +53,7 @@ th { font-weight: 650 }
 thead th { border-bottom-color: #7e8993; font-size: .92rem; color: #4a5763; padding-block: .6rem }
 tbody th { width: 16% }
 small { display: block; font-size: .9rem; color: #51606e; font-weight: 400 }
+.phone-setup { margin-top: .35rem; overflow-wrap: anywhere }
 td:nth-child(2) { width: 24%; overflow-wrap: anywhere }
 td:last-child { padding-right: 0; width: 14% }
 td:nth-child(3) { padding-right: 2rem }

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Report one setup per issue. Use what you have already observed or check while parked. No changes to the car are needed.
+        Describe one route at a time. If you try another app or phone in the same car, add a comment to the original report. Use what you have already observed or check while parked. No changes to the car are needed.
 
         This report will be public. Use text only. Leave out VINs, serial numbers, addresses, routes, logs, keys and firmware.
   - type: input
@@ -23,11 +23,31 @@ body:
       placeholder: MHI3_ER_AU_P3853
     validations:
       required: true
-  - type: input
+  - type: dropdown
     id: phone
     attributes:
-      label: Phone connection and navigation app
-      placeholder: Wireless CarPlay, Apple Maps, iOS 18
+      label: Phone connection
+      options:
+        - Wired CarPlay
+        - Wireless CarPlay
+        - Wired Android Auto
+        - Wireless Android Auto
+        - CarPlay, connection type unknown
+        - Android Auto, connection type unknown
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: phone_version
+    attributes:
+      label: iOS or Android Auto version, if known
+      placeholder: Android Auto 18.3.665024 or iOS 18
+  - type: input
+    id: navigation_app
+    attributes:
+      label: Navigation app
+      description: Which app gave directions? Write “unknown” if you are unsure.
+      placeholder: Apple Maps, Google Maps or Waze
     validations:
       required: true
   - type: dropdown

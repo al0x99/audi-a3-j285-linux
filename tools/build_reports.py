@@ -17,6 +17,12 @@ LABELS = {
 }
 
 
+def check_source(url, key):
+    link = urlsplit(url)
+    if link.scheme != "https" or not link.hostname or link.username is not None:
+        raise ValueError(f"Expected a public HTTPS source: {key}")
+
+
 def validate(records):
     seen = set()
     for entry in records:
@@ -24,12 +30,21 @@ def validate(records):
         if not re.fullmatch(r"[a-z0-9-]+", key) or key in seen:
             raise ValueError(f"Invalid or duplicate record ID: {key}")
         seen.add(key)
-        link = urlsplit(entry["source"])
-        if link.scheme != "https" or not link.hostname or link.username or link.password:
-            raise ValueError(f"Expected a public HTTPS source: {key}")
+        check_source(entry["source"], key)
         kind = entry["kind"]
         if kind not in LABELS or not entry["summary"].strip():
             raise ValueError(f"Missing evidence for {key}")
+        if "navigation" in entry:
+            setups = entry["navigation"]
+            if kind != "owner" or not isinstance(setups, list) or not setups:
+                raise ValueError(f"Only owner reports can list phone setups: {key}")
+            for setup in setups:
+                if (not isinstance(setup, dict) or setup.get("system") not in ("CarPlay", "Android Auto")
+                        or setup.keys() - {"system", "app", "version", "source"}
+                        or not all(isinstance(s, str) and s.strip() for s in setup.values())):
+                    raise ValueError(f"Invalid phone setup: {key}")
+                if "source" in setup:
+                    check_source(setup["source"], key)
         models = entry["models"]
         if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
             raise ValueError(f"Invalid model names: {key}")
@@ -50,6 +65,16 @@ def validate(records):
 def detail(*values):
     text = " · ".join(str(value) for value in values if value)
     return f"<small>{escape(text)}</small>" if text else ""
+
+
+def phone_detail(setup):
+    system = setup["system"]
+    if "version" in setup:
+        system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
+    text = escape(system + " · " + setup.get("app", "App unknown"))
+    if "source" in setup:
+        text = f'<a href="{escape(setup["source"])}">{text}</a>'
+    return f'<small class="phone-setup">{text}</small>'
 
 
 def row(entry, index):
@@ -77,10 +102,11 @@ def row(entry, index):
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
     label = escape(f"{LABELS[kind]} for {car}, {entry.get('train') or entry['version']}")
+    setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>
         <th scope="row">{escape(car)}{context}</th>
         <td>{version}</td>
-        <td>{escape(entry["summary"], quote=False)}</td>
+        <td>{escape(entry["summary"], quote=False)}{setups}</td>
         <td><a href="{escape(entry["source"])}" aria-label="{label}">{LABELS[kind]}</a></td>
       </tr>"""
 
