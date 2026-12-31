@@ -1,6 +1,8 @@
 # Results
 
-State of the bench on 29 December 2026. Of 60 goals, **10 pass, 30 are partial, 8 fail and 12 are untested**. A pass covers only what the row says.
+As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 8 fail and 11 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 and an MMI running P3853.
+
+The [P3853 and P4398 comparison](firmware.md) moved from untested to partial. I checked the navigation settings and ran selected services in both releases. A full P4398 session with the cluster is still open.
 
 ## Cluster
 
@@ -78,6 +80,8 @@ The [music image in the gallery](media/music.webp) uses simulated phone artwork.
 | iPhone accessory service (`iap2connectionmanager`) | Starts | Running with its local broker, no USB link to a phone |
 | Android Auto service (`gal`) | Partial | Starts, then stops after 5 seconds waiting for one module |
 | A second CarPlay picture for the cluster | Unknown | The P3853 configuration sends CarPlay to the centre display and has no `altScreen` setting |
+
+On P4398, [`altScreen` is explicitly disabled](firmware.md#navigation-settings). The same file enables CarPlay route guidance for the cluster and head-up display.
 
 ## Simulated control units
 

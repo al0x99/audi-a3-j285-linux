@@ -13,6 +13,8 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 Everything runs offline on a desk. No car was connected at any point.
 
+**What changed in MMI 4398?** I compared [CarPlay and Android Auto settings in P3853 and P4398](docs/firmware.md). The newer package enables turn guidance and leaves the CarPlay alternate screen disabled. The [local reader](tools/mmi_config.py) lets you compare settings without sharing your files.
+
 ## What works
 
 | | Measured result |
@@ -32,7 +34,7 @@ Everything runs offline on a desk. No car was connected at any point.
 - **Cold starts of the whole bench.** The 100 starts cover the cluster alone. Ten in a row together with the centre screen have not been tried yet.
 - **A real phone.** No image from an iPhone has reached the bench. CarPlay tests use synthetic sources.
 
-Of 60 goals, 10 pass, 30 are partial, 8 fail and 12 are untested. The [results page](docs/results.md) has the details.
+Of 60 goals, 10 pass, 31 are partial, 8 fail and 11 are untested. The [results page](docs/results.md) has the details.
 
 ## Gallery
 
@@ -76,6 +78,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 |---|---|
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
+| [`tools`](tools) | Read MMI navigation settings, generate example frames and [measure visible changes](docs/results.md#try-the-frame-counter-check) |
 | [`docs`](docs) | Architecture, results and dead ends |
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.

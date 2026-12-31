@@ -9,7 +9,7 @@ The bench runs two pieces of original car software side by side and simulates ev
 | Car | Simulated | Python model that sends speed, engine speed, gears, temperatures and lamps |
 | Phone | Simulated | Generated map, music, call and video images |
 
-The car this work is based on reports software 4398 for its centre unit. That version has not been tested here, so results from P3853 may not carry over.
+The car this work is based on reports software 4398 for its centre unit. I tested [settings and selected services from the European P4398 package](firmware.md) separately. The number on the car does not establish its full software identifier. The paired display uses P3853.
 
 Each result carries a label. **Original** means the firmware produced it. **Simulated** means the bench produced it. The clip in the README is a mix: original dials around simulated phone content.
 

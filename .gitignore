@@ -3,3 +3,17 @@ __pycache__/
 .env
 .env.*
 *.log
+
+# Local firmware material and device configurations
+.local-mmi/
+firmware-stock/
+*.7z
+*.img
+*.bin
+*.cpio
+*.raw
+*.frf
+*.swup
+*.mnf
+dio_manager.json
+gal.json
