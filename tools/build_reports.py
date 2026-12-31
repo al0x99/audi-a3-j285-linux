@@ -149,7 +149,7 @@ def validate(records):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry:
             train = entry["train"]
-            if not isinstance(train, str) or not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", train):
+            if not isinstance(train, str) or not re.fullmatch(r"(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+_[PK][0-9]{4}", train):
                 raise ValueError(f"Incomplete software train: {key}")
         if "muVersion" in entry:
             mu = entry["muVersion"]

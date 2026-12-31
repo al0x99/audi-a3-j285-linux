@@ -129,6 +129,19 @@ The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0
 
 [Audi lists missing cluster directions](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=3) among the symptoms. The bulletin does not identify a phone app. A [separate Audi reference for wireless CarPlay](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254054-0001.pdf#page=3) includes the US 2020 Q3 and Q7 with MIB2+ and ConBox Low. It describes the connection to the MMI. It leaves open what the driver saw between the dials.
 
+### Which MH2p train ends in P2711 or P2873?
+
+I found four full trains for each suffix in owner reports. Compare the [P2711 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2711) or [P2873 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2873) separately from the US bulletin. The reports come from a third-party display project. I recorded the identifiers only. They cannot establish how the original display behaves.
+
+| Train prefix | P2711 | P2873 |
+|---|---|---|
+| `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2873) |
+| `MH2p_ER_AUG35` | [A7 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6 and RS6](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
+| `MH2p_AS_AUG35` | [A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
+| `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2873) |
+
+For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open in all eleven reports.
+
 ### Reading a phone report
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for an explicit report about arrows and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street` or `arrows`). An absent field leaves the result open.

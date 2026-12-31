@@ -25,7 +25,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 
 const models = new Set(records.flatMap(record => record.models));
 const identifiers = new Set(records.flatMap(record => [
-  record.packageVersion, record.train, record.mu && 'MU' + record.mu,
+  record.packageVersion, record.train?.toUpperCase(), record.mu && 'MU' + record.mu,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
