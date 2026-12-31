@@ -55,6 +55,21 @@ The square starts on the left, stays there for two frames, moves to the right fo
 
 In `transport`, the bottom two rows alternate colour on every frame. They stand in for the two control lines on this particular bench. Compare the first 720 rows with `visible` and every corresponding pixel should match. The rows contain no valid control data. This test measures change counts only. Timing and CarPlay support remain separate questions.
 
+Run the [local counter](../tools/count_changes.py) with Python and Pillow. With [uv](https://docs.astral.sh/uv/), the following commands install Pillow in an isolated environment and run both comparisons.
+
+```sh
+uv run --with pillow tools/count_changes.py samples/transport
+uv run --with pillow tools/count_changes.py --box 0 0 1920 720 samples/transport
+```
+
+The counter reads one directory in filename order or individual PNGs in the order supplied. Use zero-padded names and a fixed resolution. It counts any difference in decoded 8-bit RGB after compositing over black. The box takes left, top, right and bottom coordinates, excluding the right and bottom edges. A clock, cursor or compression artefact can change a pixel. Pick the area that answers your question.
+
+### Did the album cover change?
+
+Compare titles and artwork separately. In two P3853 USB captures, a track change altered **1,446 of 22,950** pixels in the centre screen title and **0 of 43,442** in the artwork area. As a cross-check, switching from USB to radio changed 31,093 of 50,600 pixels in a slightly larger area. Both USB tracks used the same placeholder.
+
+The [music image in the gallery](media/music.webp) uses simulated phone artwork. A [separate A3 owner report on MMI 4398](https://community.spotify.com/forum/en/discussion/7559094/audi-a3-8y-le-copertine-degli-album-di-spotify-non-vengono-visualizzate-sul-virtual-cockpit) describes Spotify artwork appearing on the centre display only. I have not reproduced that CarPlay issue.
+
 ## Audi's own smartphone software
 
 | Part | State | Evidence and limit |
