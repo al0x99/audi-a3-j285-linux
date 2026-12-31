@@ -82,6 +82,11 @@ def validate(records):
             raise ValueError(f"Incomplete software train: {key}")
         if "version" in entry and not re.fullmatch(r"[PK]?[0-9]{4}", entry["version"]):
             raise ValueError(f"Invalid version: {key}")
+        if "mmiBuild" in entry:
+            build = entry["mmiBuild"]
+            if (kind != "owner" or not isinstance(build, str)
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}", build)):
+                raise ValueError(f"Invalid MMI build: {key}")
 
 
 def detail(*values):
@@ -122,12 +127,14 @@ def row(entry, index):
         version = f"{prefix}_<wbr>{suffix}"
     else:
         version = escape(entry["version"])
-    attrs = ""
+    attrs = f' data-models="{escape("|".join(models))}"'
     if index:
-        attrs = f' data-models="{escape("|".join(models))}" data-kind="{kind}"'
+        attrs += f' data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
-        note = entry.get("part") or ("Number only" if "version" in entry else "")
+        note = entry.get("part") or ("Number only" if "version" in entry and "mmiBuild" not in entry else "")
         version += detail(entry.get("family"), note, entry.get("prCode"))
+    if "mmiBuild" in entry:
+        version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
     software = entry.get("train") or entry.get("version") or entry["part"]
