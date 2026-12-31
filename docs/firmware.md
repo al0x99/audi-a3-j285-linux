@@ -1,0 +1,55 @@
+# What changed between P3853 and P4398?
+
+**P4398 has settings for sending CarPlay turn instructions to the instrument cluster and head-up display.** The same configuration sets `altScreen` to `false`. A turn arrow between the dials can come from route guidance data while the phone draws its map on the centre screen.
+
+This comparison covers two European MHI3 packages. It cannot tell you which software to install. A four-digit number alone does not identify a package.
+
+## Navigation settings
+
+| Setting | MHI3_ER_AU_P3853 | MHI3_ER_AU_P4398 |
+|---|---|---|
+| CarPlay route guidance | Unspecified | Enabled |
+| Manoeuvre storage for the cluster | Unspecified | 1 |
+| Manoeuvre storage for the head-up display | Unspecified | 8 |
+| CarPlay alternate screen | Unspecified | Disabled |
+| Android Auto navigation status service | Disabled | Enabled |
+| CarPlay video destination | Centre display, surface 93 | Centre display, surface 93 |
+| Android Auto video surface | 93 | 93 |
+
+“Unspecified” means the field is absent. The display capacities describe how many manoeuvres can be stored. Only an observation on the car can establish what the driver sees.
+
+For example, [an A3 owner with software 4398](https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/) saw arrows and distances in the cluster and head-up display. The owner did not report a separate phone map. [A Q5 FY test](https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/) names the full P4398 train and also describes turn guidance. The A3 report gives only the number.
+
+## What I checked
+
+| Package | Media part number | Manifest version field (`PackageVersion`) | Application images checked |
+|---|---|---|---|
+| `MHI3_ER_AU_P3853` | 8W0 906 961 BA | 1.0.11920 | C1 (5), C3 (9, 11, 12) |
+| `MHI3_ER_AU_P4398` | 8W0 906 961 DG | 1.0.17208 | C3 (9, 11, 12), C6 (13), C7 (14) |
+
+The numbers in parentheses are package indexes. Several can contain identical data. Within each release, all copies of the two navigation configuration files had the same SHA-256 digests. Both files changed between releases.
+
+I read `dio_manager.json` and `gal.json` from the regular smartphone integration settings in each image. I left out the separate test configurations. On C3 index 9, I checked the display assignments against `displaymanager.json` and `layerconfig.json`. Both versions distinguish the phone video surface from the cluster map and guidance surfaces.
+
+### Running the services
+
+I ran two tests per release using C3 index 9. In each test I started a subset of the original system and infotainment services in two isolated ARM64 guests. The system broker listened and the infotainment service manager ran in all four tests. All 13 file hashes checked inside each guest matched the inputs.
+
+None of the four runs reached the normal system startup signal. The phone integration processes did not start in this test.
+
+The [paired A3 display results](results.md#cluster-and-centre-screen-together) use P3853. The P4398 service test did not drive a J285 or connect a phone. An independent phone map on P4398 remains unconfirmed.
+
+## Read your own configuration locally
+
+With Python 3 and local text files you are entitled to use, run any combination of these options. Keep all files in a single invocation from the same package and variant.
+
+```sh
+python3 tools/mmi_config.py \
+  --manifest /path/to/main.mnf \
+  --carplay /path/to/dio_manager.json \
+  --android-auto /path/to/gal.json
+```
+
+The [reader](../tools/mmi_config.py) uses the Python standard library. It reads up to 1 MiB per file, makes no network requests and prints selected fields as JSON. A missing setting appears as `null`. Omit a file and its section is left out. It cannot check whether separately supplied files belong together.
+
+If you only have the car, [identify the view on your cluster](https://al0x99.github.io/audi-a3-j285-linux/navigation/) and [share what you observed](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml). Leave out vehicle identifiers, files, logs and location data.
