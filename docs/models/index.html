@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audi MMI by model and software version | Cluster lab</title>
+<meta name="description" content="Look up Audi MMI versions, software trains and media part numbers. Compare owner observations with package settings, bench results and Audi bulletins.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../navigation/navigation.css">
+<link rel="stylesheet" href="models.css">
+<script src="models.js" defer></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="https://github.com/al0x99/audi-a3-j285-linux">Cluster lab</a>
+    <a href="../drive/">Drive</a>
+    <a href="../navigation/">Cluster views</a>
+    <a href="#lookup" aria-current="page">Models</a>
+  </nav>
+</header>
+<main>
+  <section class="overview" aria-labelledby="title">
+    <div>
+      <h1 id="title">Audi MMI by model</h1>
+      <p>Compare what drivers saw with the settings I found in the software.</p>
+    </div>
+    <figure>
+      <figcaption>One version, three part numbers</figcaption>
+      <div class="tree">
+        <strong>3853</strong>
+        <div>
+          <div><span>Europe</span><b>MHI3</b><span>8W0 906 961 <em>BA</em></span></div>
+          <div><span>US</span><b>MHI3</b><span>8W0 906 961 <em>BB</em></span></div>
+          <div><span>US</span><b>MPR3</b><span>8W0 906 961 <em>AT</em></span></div>
+        </div>
+      </div>
+      <a href="#compare-3853" id="example" hidden>Compare 3853 records <span aria-hidden="true">↓</span></a>
+    </figure>
+  </section>
+  <div class="paper">
+    <section id="lookup" aria-labelledby="records">
+      <div class="tools" id="compare-3853" hidden>
+        <label>Model
+          <select id="model"><option value="">All models</option></select>
+        </label>
+        <label>Evidence
+          <select id="evidence">
+            <option value="">All sources</option>
+            <option value="owner">Owner report</option>
+            <option value="bench">Bench result</option>
+            <option value="package">Package settings</option>
+            <option value="bulletin">Audi bulletin</option>
+            <option value="question">Open question</option>
+          </select>
+        </label>
+        <label>Software or part number
+          <input type="search" id="version" placeholder="4398, MHI3, 8W0 906 961 BA…" maxlength="64" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="clear" type="button">Reset</button>
+      </div>
+      <div class="summary">
+        <h2 id="records">Records</h2>
+        <span id="matches" role="status"></span>
+        <a href="records.json" download>Download JSON</a>
+      </div>
+      <p class="caveat">A software number alone can refer to several units. Package settings and service bulletins don’t confirm what a car displays or which update fits.</p>
+      <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
+      <table aria-labelledby="records">
+        <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
+        <tbody>
+      <tr id="a3-4398" data-models="A3" data-kind="owner">
+        <th scope="row">A3 8Y<small>2024</small></th>
+        <td><a class="permalink" href="#a3-4398">4398</a><small>Number only</small></td>
+        <td>CarPlay gave turn arrows and distances in the cluster and head-up display. The owner saw no phone map.</td>
+        <td><a href="https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/" aria-label="Owner report for A3 8Y, 4398">Owner report</a></td>
+      </tr>
+      <tr id="q5-p4398" data-models="Q5" data-kind="owner">
+        <th scope="row">Q5 FY<small>2021 · Europe</small></th>
+        <td><a class="permalink" href="#q5-p4398">MHI3_ER_AU_<wbr>P4398</a></td>
+        <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display during phone navigation.</td>
+        <td><a href="https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/" aria-label="Owner report for Q5 FY, MHI3_ER_AU_P4398">Owner report</a></td>
+      </tr>
+      <tr id="a6-3617" data-models="A6" data-kind="owner">
+        <th scope="row">A6 C8</th>
+        <td><a class="permalink" href="#a6-3617">3617</a><small>Number only</small></td>
+        <td>With Android Auto navigating on the centre screen, the cluster kept Audi’s map. The driver saw no turn arrows or route line between the dials.</td>
+        <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343" aria-label="Owner report for A6 C8, 3617">Owner report</a></td>
+      </tr>
+      <tr id="q4-p3812" data-models="Q4 e-tron" data-kind="owner">
+        <th scope="row">Q4 e-tron<small>2023 · Europe · SW1131</small></th>
+        <td><a class="permalink" href="#q4-p3812">MHI3_ER_AUASUV_<wbr>P3812</a></td>
+        <td>The driver could still zoom Audi’s map with the steering wheel while Apple Maps guided the route.</td>
+        <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707" aria-label="Owner report for Q4 e-tron, MHI3_ER_AUASUV_P3812">Owner report</a></td>
+      </tr>
+      <tr id="rs5-p4430" data-models="RS5" data-kind="owner">
+        <th scope="row">RS5 B9.5<small>2023 · US</small></th>
+        <td><a class="permalink" href="#rs5-p4430">MHI3_US_AU_<wbr>P4430</a></td>
+        <td>Apple Maps showed the next turn inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.</td>
+        <td><a href="https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/" aria-label="Owner report for RS5 B9.5, MHI3_US_AU_P4430">Owner report</a></td>
+      </tr>
+      <tr id="rs3-4430" data-models="RS3" data-kind="owner">
+        <th scope="row">RS3 8Y<small>2023</small></th>
+        <td><a class="permalink" href="#rs3-4430">4430</a><small>Number only</small></td>
+        <td>The owner reported navigation information in the cluster and head-up display after an update. The report leaves the map source open.</td>
+        <td><a href="https://www.audizine.com/threads/mmi-update-available-for-8y-carplay-android-auto-nav-in-virtual-cockpit-and-hud.1006888/#post-15203029" aria-label="Owner report for RS3 8Y, 4430">Owner report</a></td>
+      </tr>
+      <tr id="a6-4397" data-models="A6" data-kind="owner">
+        <th scope="row">A6</th>
+        <td><a class="permalink" href="#a6-4397">4397</a><small>Number only</small></td>
+        <td>An A6 owner described turn symbols in the cluster and head-up display with Apple Maps and Google Maps. The full software train is unknown.</td>
+        <td><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14" aria-label="Owner report for A6, 4397">Owner report</a></td>
+      </tr>
+      <tr id="a6-4014" data-models="A6" data-kind="owner">
+        <th scope="row">A6<small>2024</small></th>
+        <td><a class="permalink" href="#a6-4014">4014</a><small>Number only</small></td>
+        <td>This driver did not see CarPlay turn symbols. The report leaves the navigation app and equipment unspecified.</td>
+        <td><a href="https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286" aria-label="Owner report for A6, 4014">Owner report</a></td>
+      </tr>
+      <tr id="a3-p3853" data-models="A3" data-kind="bench">
+        <th scope="row">A3 8Y<small>Europe · J285 SW0088</small></th>
+        <td><a class="permalink" href="#a3-p3853">MHI3_ER_AU_<wbr>P3853</a></td>
+        <td>Original cluster software displayed a simulated map. No iPhone was connected. The CarPlay configuration examined targets the centre display.</td>
+        <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/results.md#audis-own-smartphone-software" aria-label="Bench result for A3 8Y, MHI3_ER_AU_P3853">Bench result</a></td>
+      </tr>
+      <tr id="mhi3-er-p3853" data-models="" data-kind="package">
+        <th scope="row">Package only<small>Europe</small></th>
+        <td><a class="permalink" href="#mhi3-er-p3853">MHI3_ER_AU_<wbr>P3853</a><small>8W0 906 961 BA</small></td>
+        <td>CarPlay route guidance and alternate screen settings are absent. Android Auto navigation status is disabled.</td>
+        <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings" aria-label="Package settings for Package only, MHI3_ER_AU_P3853">Package settings</a></td>
+      </tr>
+      <tr id="mhi3-er-p4398" data-models="" data-kind="package">
+        <th scope="row">Package only<small>Europe</small></th>
+        <td><a class="permalink" href="#mhi3-er-p4398">MHI3_ER_AU_<wbr>P4398</a><small>8W0 906 961 DG</small></td>
+        <td>CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.</td>
+        <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings" aria-label="Package settings for Package only, MHI3_ER_AU_P4398">Package settings</a></td>
+      </tr>
+      <tr id="us-a4-a5-p3853" data-models="A4|A5" data-kind="bulletin">
+        <th scope="row">A4, A5<small>2020–2022 · US</small></th>
+        <td><a class="permalink" href="#us-a4-a5-p3853">P3853</a><small>MHI3 · 8W0 906 961 BB</small></td>
+        <td>Audi lists this media number for MIB3 in the A4 and A5. The bulletin covers several body styles and model years.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for A4, A5, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-q3-p3853" data-models="Q3" data-kind="bulletin">
+        <th scope="row">Q3<small>2022 · US</small></th>
+        <td><a class="permalink" href="#us-q3-p3853">P3853</a><small>MHI3 · 8W0 906 961 BB</small></td>
+        <td>The Q3 appears under model year 2022 in this bulletin. Its media reference is shared with the A4, A5 and Q5.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for Q3, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-q5-p3853" data-models="Q5" data-kind="bulletin">
+        <th scope="row">Q5<small>2021–2022 · US</small></th>
+        <td><a class="permalink" href="#us-q5-p3853">P3853</a><small>MHI3 · 8W0 906 961 BB</small></td>
+        <td>Audi lists the US Q5 with MHI3 media ending in BB. The European P3853 package examined here ends in BA.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for Q5, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-premium-p3853" data-models="A6|A7|A8|Q7|Q8|e-tron" data-kind="bulletin">
+        <th scope="row">A6, A7, A8, Q7, Q8, e-tron<small>2021–2022 · US</small></th>
+        <td><a class="permalink" href="#us-premium-p3853">P3853</a><small>MPR3 · 8W0 906 961 AT</small></td>
+        <td>Audi groups these cars under MPR3. The e-tron entry covers the original SUV family. The Q4 e-tron is a separate model.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for A6, A7, A8, Q7, Q8, e-tron, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="us-etron-gt-p3853" data-models="e-tron GT" data-kind="bulletin">
+        <th scope="row">e-tron GT<small>2022 · US</small></th>
+        <td><a class="permalink" href="#us-etron-gt-p3853">P3853</a><small>MPR3 · 8W0 906 961 AT</small></td>
+        <td>The 2022 e-tron GT shares the MPR3 media reference with the A6, A7 and A8.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3" aria-label="Audi bulletin for e-tron GT, P3853">Audi bulletin</a></td>
+      </tr>
+      <tr id="a3-p3454" data-models="A3" data-kind="question">
+        <th scope="row">A3 8Y<small>2021 · Europe</small></th>
+        <td><a class="permalink" href="#a3-p3454">MHI3_ER_AU_<wbr>P3454</a></td>
+        <td>Can a phone supply a separate map to the Virtual Cockpit Plus on this setup?</td>
+        <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7" aria-label="Open question for A3 8Y, MHI3_ER_AU_P3454">Open question</a></td>
+      </tr>
+      <tr id="q4-p3873" data-models="Q4 e-tron" data-kind="question">
+        <th scope="row">Q4 e-tron<small>China</small></th>
+        <td><a class="permalink" href="#q4-p3873">MHI3_AS_AUASUV_<wbr>P3873</a><small>Also asked about P4373</small></td>
+        <td>What appears during a CarPlay route on the Chinese unit? Both versions remain untested here.</td>
+        <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8237586536" aria-label="Open question for Q4 e-tron, MHI3_AS_AUASUV_P3873">Open question</a></td>
+      </tr>
+      <tr id="q5-p3696" data-models="Q5" data-kind="question">
+        <th scope="row">Q5<small>2021 · US</small></th>
+        <td><a class="permalink" href="#q5-p3696">MHI3_US_AU_<wbr>P3696</a></td>
+        <td>Can the Bosch FPK2 cluster display a second CarPlay view? The A3 bench cannot answer this for the Q5.</td>
+        <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8111549258" aria-label="Open question for Q5, MHI3_US_AU_P3696">Open question</a></td>
+      </tr>
+      </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<footer>
+  <div>
+    <h2>Missing your model?</h2>
+    <p>With the car parked, note the MMI version and what each screen shows during a phone route. Leave out vehicle identifiers, files, locations and logs.</p>
+    <a href="https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml">Share an observation on GitHub</a>
+  </div>
+  <p>Independent research. No affiliation with Audi or Apple. <a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md">P3853 and P4398 comparison</a></p>
+</footer>
+</body>
+</html>

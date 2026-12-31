@@ -1,17 +1,17 @@
-<h1 align="center">Audi virtual cockpit in QEMU</h1>
+<h1 align="center">Audi MMI and virtual cockpit</h1>
 
-<p align="center">The original firmware of an Audi A3 (8Y) digital instrument cluster, running on a Linux PC with an emulated GPU and simulated vehicle signals.</p>
+<p align="center">I run an Audi A3 (8Y) instrument cluster in QEMU on Linux and compare MMI software and driver reports across Audi models.</p>
 
 <p align="center"><img src="docs/media/hero.webp" width="960" alt="The emulated cluster goes from the music page to navigation, pulls away to 48 km/h and shows an incoming call"></p>
 
 <p align="center">
 <a href="https://al0x99.github.io/audi-a3-j285-linux/drive/"><b>Drive the simulated car in your browser</b></a><br>
-<a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a> | <a href="https://al0x99.github.io/audi-a3-j285-linux/navigation/">Navigation by MMI version</a>
+<a href="https://al0x99.github.io/audi-a3-j285-linux/models/"><b>Find your model or MMI version</b></a> | <a href="https://al0x99.github.io/audi-a3-j285-linux/navigation/">Compare cluster views</a> | <a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a>
 </p>
 
 The dials, needles and menus above are drawn by the cluster's own x86 software. The bench reads the finished image from the display plane of an emulated Intel Gen9 GPU. Nothing is redrawn on top. The map, music and call in the middle come from a simulated phone.
 
-Everything runs offline on a desk. No car was connected at any point.
+The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
 **What changed in MMI 4398?** I compared [CarPlay and Android Auto settings in P3853 and P4398](docs/firmware.md). The newer package enables turn guidance and leaves the CarPlay alternate screen disabled. The [local reader](tools/mmi_config.py) lets you compare settings without sharing your files.
 
@@ -77,6 +77,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 | Path | Content |
 |---|---|
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
+| [`docs/models`](docs/models) | [Public records in JSON](docs/models/records.json), indexed by model, software and type of evidence |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
 | [`tools`](tools) | Read MMI navigation settings, generate example frames and [measure visible changes](docs/results.md#try-the-frame-counter-check) |
 | [`docs`](docs) | Architecture, results and dead ends |
@@ -88,6 +89,8 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 **What does your cluster show during a phone route?** [Share a CarPlay or Android Auto observation](https://github.com/al0x99/audi-a3-j285-linux/issues/new/choose). Include your MMI version and what both screens showed at the same time. [How to tell turn arrows, Audi maps and phone maps apart](docs/how-it-works.md#can-the-cluster-show-a-carplay-map).
 
 For other questions or corrections, [open an issue](https://github.com/al0x99/audi-a3-j285-linux/issues). Please leave out firmware, keys, logs and vehicle identifiers.
+
+To contribute a sourced record, edit [`records.json`](docs/models/records.json) and run `python3 tools/build_reports.py` from the repository root. This refreshes both tables. Run it again with `--check` to verify them. Keep the four-digit `version` if that is all the source gives. Use `train` only when the full identifier is known. See [how to read the index](docs/firmware.md#reading-the-model-index).
 
 ## Credits and licence
 
