@@ -83,6 +83,10 @@ def validate(records):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
             raise ValueError(f"Incomplete software train: {key}")
+        if "alsoAsked" in entry:
+            other = entry["alsoAsked"]
+            if kind != "question" or not isinstance(other, str) or not re.fullmatch(r"[PK]?[0-9]{4}", other):
+                raise ValueError(f"Invalid additional software number: {key}")
         if "version" in entry:
             version = entry["version"]
             if version is None:
@@ -136,7 +140,12 @@ def row(entry, index):
         version = f"{prefix}_<wbr>{suffix}"
     else:
         version = escape(entry["version"] or "MMI unknown")
-    attrs = f' data-models="{escape("|".join(models))}"'
+    # Keep four-digit searches independent of part numbers and phone or MMI builds.
+    software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"), *entry.get("installed", []))
+    numbers = [value[-4:] for value in software_ids if value and value[-4:].isdigit()]
+    if not index:
+        numbers.extend(map(str, years))
+    attrs = f' data-models="{escape("|".join(models))}" data-numbers="{" ".join(numbers)}"'
     if index:
         attrs += f' data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'

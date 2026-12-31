@@ -13,6 +13,7 @@ function normalise(text) {
 const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
+  numbers: row.dataset.numbers.split(' '),
   software: normalise(row.cells[1].textContent),
 }));
 
@@ -24,11 +25,12 @@ for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric
 function showRecords() {
   let total = 0;
   const query = normalise(version.value);
+  const exact = /^[0-9]{4}$/.test(version.value.trim());
   for (const record of records) {
     const { row } = record;
     row.hidden = (model.value && !record.models.includes(model.value)) ||
       (evidence.value && row.dataset.kind !== evidence.value) ||
-      !record.software.includes(query);
+      !(exact ? record.numbers : record.software).includes(query);
     if (!row.hidden) total++;
   }
   table.hidden = total === 0;
