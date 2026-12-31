@@ -25,9 +25,24 @@ An acknowledgement only proves delivery. In one test the median acknowledgement 
 
 ## From the centre screen to the cluster
 
-In the car, the centre unit sends its picture to the cluster over an LVDS cable. On the bench, the page is captured in the browser and enters through an emulated CSI-2 camera port. Two extra lines below the 720 visible ones carry control data. The cluster checks them before it shows the picture.
+On the A3 bench, the browser captures the centre unit's cluster view. An emulated UB940-type FPD-Link receiver feeds **1920 × 722 RGB888** to the cluster over CSI-2. The last two lines carry control data. The visible image is **1920 × 720**. These are measurements in emulation. I have not identified the chip in a physical car.
 
 Menu changes use a separate serial link. Both sides must agree on who owns the middle of the display. A successful request on the centre unit does not mean the cluster has switched.
+
+## Can the cluster show a CarPlay map?
+
+I have yet to see a map from a real iPhone on this bench. The [navigation clip](media/hero.webp) uses a simulated source. An arrow and a distance show that turn instructions reached the cluster. A map that stays visible during CarPlay could still be Audi's own map. [Apple documents a separate instrument cluster scene](https://developer.apple.com/documentation/carplay/navigation-apps) for navigation apps.
+
+Two cars with MIB3 can send the factory map from the head unit (J794) to the cluster (J285) in different ways.
+
+| Car | What Audi documents | Source |
+|---|---|---|
+| A3 8Y | LVDS carries navigation images to J285. | [Audi eSSP 970893, p. 36](https://static.nhtsa.gov/odi/tsbs/2021/MC-10189329-0001.pdf#page=36) |
+| Q4 e-tron F4 | Ethernet carries navigation images to J285. | [Audi SSP 685, p. 172, French edition](https://www.vag-technique.fr/ext_files/ssp/audi/SSP%20685%20Audi%20Q4%20E-Tron%20%28type%20F4%29.pdf#page=172) |
+
+Neither link establishes whether the head unit can receive a second map from the phone. For example, a [Q4 owner running P3812](https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707) could still zoom Audi's map while Apple Maps was navigating. The [P3853 bench results](results.md#audis-own-smartphone-software) leave the second CarPlay display unconfirmed.
+
+For comparisons, keep the full software identifier (such as `MHI3_ER_AU_P3853`) separate from the four-digit version. A model name alone can also be ambiguous. [Audi's 2021 A6/A7 table](https://static.nhtsa.gov/odi/tsbs/2021/MC-10189329-0001.pdf#page=43) lists MIB3 Basic, High and Premium depending on equipment and market.
 
 ## How a frame is verified
 
