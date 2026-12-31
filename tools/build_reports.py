@@ -85,6 +85,11 @@ def validate(records):
                 raise ValueError(f"Only owner reports can list phone setups: {key}")
             for setup in setups:
                 check_setup(setup, key)
+        if "hudFitted" in entry:
+            if type(entry["hudFitted"]) is not bool or "navigation" not in entry:
+                raise ValueError(f"HUD equipment needs a phone report and a boolean: {key}")
+            if not entry["hudFitted"] and any("hudGuidance" in s for s in entry["navigation"]):
+                raise ValueError(f"Cannot report guidance on a missing HUD: {key}")
         models = entry["models"]
         if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
             raise ValueError(f"Invalid model names: {key}")
@@ -148,7 +153,7 @@ def detail(*values):
     return f"<small>{escape(text)}</small>" if text else ""
 
 
-def phone_detail(setup):
+def phone_detail(setup, hud_fitted=None):
     system = setup.get("system", "")
     if "version" in setup:
         system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
@@ -162,6 +167,11 @@ def phone_detail(setup):
     if "hudGuidance" in setup:
         hud = ' data-hud="shown"' if setup["hudGuidance"] else ' data-hud="none"'
         text += " · HUD guidance" if setup["hudGuidance"] else " · No HUD guidance"
+    elif hud_fitted is False:
+        hud = ' data-hud="absent"'
+        text += " · No HUD fitted"
+    elif hud_fitted is True:
+        text += " · HUD fitted, guidance unknown"
     if "source" in setup:
         text = f'<a href="{escape(setup["source"])}">{text}</a>'
     return f'<small class="phone-setup"{hud}>{text}</small>'
@@ -219,7 +229,7 @@ def row(entry, index):
     software = (entry.get("train") or entry.get("version") or entry.get("release") or entry.get("part")
                 or entry.get("platform") or (period if "installed" in entry else "MMI unknown"))
     label = escape(f"{evidence} for {car}" + (f", {software}" if software else ""))
-    setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
+    setups = "".join(phone_detail(s, entry.get("hudFitted")) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>
         <th scope="row">{escape(car)}{context}</th>
         <td>{version}</td>

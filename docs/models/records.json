@@ -132,6 +132,69 @@
     "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699"
   },
   {
+    "id": "a5-4803",
+    "kind": "owner",
+    "models": ["A5"],
+    "variant": "40 TFSI",
+    "version": "4803",
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "hudGuidance": true,
+        "source": "https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73005221"
+      },
+      {
+        "system": "CarPlay",
+        "hudGuidance": true,
+        "source": "https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73005221"
+      }
+    ],
+    "summary": "After the update the driver saw route instructions in the cluster and head-up display with both phone systems. Previously only Audi navigation gave instructions there.",
+    "source": "https://www.motor-talk.de/forum/mib-problem-ausfall-navigation-in-hud-sowie-diverser-assistenten-mj-2024-t8391381.html#post73000099"
+  },
+  {
+    "id": "a5-4803-maps",
+    "kind": "owner",
+    "models": ["A5"],
+    "version": "4803",
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "version": "16.4.661014-release",
+        "app": "Google Maps",
+        "appVersion": "26.11.03.880475071",
+        "clusterArrows": false
+      }
+    ],
+    "summary": "The driver reported a blank turn area on the right of the cluster. The post gives no separate head-up display result.",
+    "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=416929461"
+  },
+  {
+    "id": "q8-etron-50-4803",
+    "kind": "owner",
+    "models": ["Q8 e-tron"],
+    "variant": "50",
+    "version": "4803",
+    "hudFitted": false,
+    "navigation": [{"system": "CarPlay"}],
+    "summary": "After moving from 4026 to 4803, the driver saw CarPlay directions in the cluster. Album covers also appeared there during CarPlay playback.",
+    "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=7#post74177938"
+  },
+  {
+    "id": "etron-gt-4430",
+    "kind": "owner",
+    "models": ["e-tron GT"],
+    "years": [2023],
+    "version": "4430",
+    "navigation": [
+      {"app": "Apple Maps", "hudGuidance": true},
+      {"app": "Google Maps", "hudGuidance": true},
+      {"app": "Waze", "hudGuidance": false}
+    ],
+    "summary": "The driver saw guidance on the head-up display with Apple Maps and Google Maps. Waze gave no guidance there. The cluster view and connection were unspecified.",
+    "source": "https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsrnepc/"
+  },
+  {
     "id": "s5-p4805",
     "kind": "owner",
     "models": ["S5"],
@@ -288,6 +351,17 @@
     "release": "06.02.01/C",
     "summary": "An SQ5 driver in Canada reported this version while discussing phone connectivity. The driver gave no navigation result.",
     "source": "https://www.reddit.com/r/AudiQ6/comments/1w5rzy5/comment/p7n415s/"
+  },
+  {
+    "id": "q8-etron-55-4803",
+    "kind": "version",
+    "models": ["Q8 e-tron"],
+    "variant": "55",
+    "years": [2024],
+    "region": "Germany",
+    "version": "4803",
+    "summary": "The owner confirmed 4803 after reporting a problem with saved shortcuts. The post gives no navigation result.",
+    "source": "https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsn8jwv/"
   },
   {
     "id": "s3-4143",
