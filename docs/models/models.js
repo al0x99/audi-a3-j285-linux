@@ -16,24 +16,31 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
   numbers: row.dataset.numbers.split(' '),
+  train: row.dataset.train,
+  mu: row.dataset.mu,
   packageVersion: row.dataset.package,
   software: normalise(row.cells[1].textContent),
   bulletins: row.dataset.bulletin ? [row.dataset.bulletin, row.dataset.bulletin.split('/')[0]] : [],
 }));
 
 const models = new Set(records.flatMap(record => record.models));
-const packages = new Set(records.map(record => record.packageVersion).filter(Boolean));
+const identifiers = new Set(records.flatMap(record => [
+  record.packageVersion, record.train, record.mu && 'MU' + record.mu,
+]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   model.add(new Option(name, name));
 }
 
 function shareable(value) {
-  return softwareNumber.test(value) || bulletinNumber.test(value) || packages.has(value);
+  return softwareNumber.test(value) || bulletinNumber.test(value) || identifiers.has(value.toUpperCase());
 }
 
 function comparisonNumber() {
-  return version.value.trim().replace(/^tsb\s*(?=[0-9]{7})/i, '').replace(/\s*\/\s*/, '/');
+  return version.value.trim()
+    .replace(/^tsb\s*(?=[0-9]{7})/i, '')
+    .replace(/^mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i, 'MU$1')
+    .replace(/\s*\/\s*/, '/');
 }
 
 function showRecords() {
@@ -42,11 +49,13 @@ function showRecords() {
   const query = normalise(number);
   const isBulletin = bulletinNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
+  const mu = /^MU([0-9]{4})$/.exec(number);
   const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
   for (const record of records) {
     const { row } = record;
     let found;
     if (exact) found = record.numbers.includes(query);
+    else if (mu) found = record.mu === mu[1];
     else if (isBulletin) found = record.bulletins.includes(number);
     else if (dotted && record.packageVersion) found = record.packageVersion === number;
     else found = record.software.includes(query);

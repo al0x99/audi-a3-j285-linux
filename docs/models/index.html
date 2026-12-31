@@ -68,7 +68,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat">To share your filters, leave the search box empty or enter four digits, a dotted version or a bulletin number. Copy the address. <strong>Installed</strong> lists the starting versions in a bulletin. An <strong>update target</strong> is the version Audi names for delivery. Try 2718 and 2873 to see the difference. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
+      <p class="caveat">Try <strong>MU 1177</strong>, a full train or a series like <strong>36xx</strong>. Copy the address to share a listed train, MU, version or bulletin. <strong>Installed</strong> is the starting version. <strong>Update target</strong> is the intended release. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -121,7 +121,7 @@
         <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup" data-cluster="shown" data-hud="shown">Google Maps 25.x · Cluster guidance · HUD guidance</small><small class="phone-setup" data-cluster="none" data-hud="shown">Google Maps 26.x · No cluster guidance · HUD guidance</small></td>
         <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411546344" aria-label="Owner report for SQ6 e-tron, MMI unknown">Owner report</a></td>
       </tr>
-      <tr id="q5-p4398" data-models="Q5" data-numbers="4398" data-kind="owner">
+      <tr id="q5-p4398" data-models="Q5" data-numbers="4398" data-kind="owner" data-train="MHI3_ER_AU_P4398">
         <th scope="row">Q5 FY<small>2021 · Europe</small></th>
         <td><a class="permalink" href="#q5-p4398">MHI3_ER_AU_<wbr>P4398</a></td>
         <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display.<small class="phone-setup" data-cluster="shown" data-hud="shown">CarPlay · App unknown · Arrows shown in cluster · HUD guidance</small></td>
@@ -133,7 +133,7 @@
         <td>The phone gave directions on the centre screen. The cluster kept Audi’s map without turn arrows or a route line.<small class="phone-setup" data-cluster="none"><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256953779">Android Auto 18.3.665024-release · App unknown · No arrows in cluster</a></small></td>
         <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343" aria-label="Owner report for A6 C8, 3617">Owner report</a></td>
       </tr>
-      <tr id="q4-p3812" data-models="Q4 e-tron" data-numbers="3812" data-kind="owner">
+      <tr id="q4-p3812" data-models="Q4 e-tron" data-numbers="3812" data-kind="owner" data-train="MHI3_ER_AUASUV_P3812">
         <th scope="row">Q4 e-tron<small>2023 · Europe · SW1131</small></th>
         <td><a class="permalink" href="#q4-p3812">MHI3_ER_AUASUV_<wbr>P3812</a></td>
         <td>The driver could still zoom Audi’s map with the steering wheel while the phone guided the route.<small class="phone-setup">CarPlay · Apple Maps</small></td>
@@ -169,7 +169,7 @@
         <td>The driver saw guidance on the head-up display with Apple Maps and Google Maps. Waze gave no guidance there. The cluster view and connection were unspecified.<small class="phone-setup" data-hud="shown">Apple Maps · HUD guidance</small><small class="phone-setup" data-hud="shown">Google Maps · HUD guidance</small><small class="phone-setup" data-hud="none">Waze · No HUD guidance</small></td>
         <td><a href="https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsrnepc/" aria-label="Owner report for e-tron GT, 4430">Owner report</a></td>
       </tr>
-      <tr id="s5-p4805" data-models="S5" data-numbers="4805" data-kind="owner">
+      <tr id="s5-p4805" data-models="S5" data-numbers="4805" data-kind="owner" data-train="MHI3_US_AU_P4805">
         <th scope="row">S5 B9.5<small>2024 · US</small></th>
         <td><a class="permalink" href="#s5-p4805">MHI3_US_AU_<wbr>P4805</a><small>MMI 3B.24-241618</small></td>
         <td>After a service visit the driver saw Apple Maps directions in the cluster for the first time. The report does not establish whether the cluster also showed a phone map.<small class="phone-setup" data-cluster="shown">CarPlay · Apple Maps · Cluster guidance</small></td>
@@ -181,7 +181,7 @@
         <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.<small class="phone-setup" data-cluster="shown">CarPlay · Apple Maps · Arrows shown in cluster</small></td>
         <td><a href="https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566" aria-label="Owner report for RS4, 4398">Owner report</a></td>
       </tr>
-      <tr id="rs5-p4430" data-models="RS5" data-numbers="4430" data-kind="owner">
+      <tr id="rs5-p4430" data-models="RS5" data-numbers="4430" data-kind="owner" data-train="MHI3_US_AU_P4430">
         <th scope="row">RS5 B9.5<small>2023 · US</small></th>
         <td><a class="permalink" href="#rs5-p4430">MHI3_US_AU_<wbr>P4430</a></td>
         <td>The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.<small class="phone-setup" data-cluster="shown" data-hud="shown">CarPlay · Apple Maps · Cluster guidance · HUD guidance</small></td>
@@ -259,6 +259,24 @@
         <td>The owner confirmed 4803 after reporting a problem with saved shortcuts. The post gives no navigation result.</td>
         <td><a href="https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsn8jwv/" aria-label="Version only for Q8 e-tron 55, 4803">Version only</a></td>
       </tr>
+      <tr id="a4-p4212" data-models="A4" data-numbers="4212 1177" data-kind="version" data-train="MHI2Q_ER_AUG22_P4212" data-mu="1177">
+        <th scope="row">A4 B9<small>2018 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a4-p4212">MHI2Q_ER_AUG22_<wbr>P4212</a><small>MU 1177</small></td>
+        <td>The driver listed the firmware and MU numbers separately on a 2018 A4.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/22#issuecomment-8100803780" aria-label="Version only for A4 B9, MHI2Q_ER_AUG22_P4212">Version only</a></td>
+      </tr>
+      <tr id="a5-p4212" data-models="A5" data-numbers="4212 1177" data-kind="version" data-train="MHI2Q_ER_AUG22_P4212" data-mu="1177">
+        <th scope="row">A5 B9 Sportback<small>2018 · UK · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a5-p4212">MHI2Q_ER_AUG22_<wbr>P4212</a><small>MU 1177</small></td>
+        <td>The owner used wired Android Auto and CarPlay. The report gives no route result for the cluster.</td>
+        <td><a href="https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/35" aria-label="Version only for A5 B9 Sportback, MHI2Q_ER_AUG22_P4212">Version only</a></td>
+      </tr>
+      <tr id="q5-p4212" data-models="Q5" data-numbers="4212 1177" data-kind="version" data-train="MHI2Q_ER_AUG22_P4212" data-mu="1177">
+        <th scope="row">Q5 FY<small>2019 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q5-p4212">MHI2Q_ER_AUG22_<wbr>P4212</a><small>MU 1177</small></td>
+        <td>The owner asked about Google Maps in the cluster and listed the software already in the car.</td>
+        <td><a href="https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80" aria-label="Version only for Q5 FY, MHI2Q_ER_AUG22_P4212">Version only</a></td>
+      </tr>
       <tr id="s3-4143" data-models="S3" data-numbers="4143" data-kind="version">
         <th scope="row">S3</th>
         <td><a class="permalink" href="#s3-4143">4143</a></td>
@@ -271,21 +289,21 @@
         <td>A driver saw 4318 on an A1 courtesy car during an S3 service visit. The full software train is unknown.</td>
         <td><a href="https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792" aria-label="Version only for A1, 4318">Version only</a></td>
       </tr>
-      <tr id="a3-p3853" data-models="A3" data-numbers="3853" data-kind="bench">
+      <tr id="a3-p3853" data-models="A3" data-numbers="3853" data-kind="bench" data-train="MHI3_ER_AU_P3853">
         <th scope="row">A3 8Y<small>Europe · J285 SW0088</small></th>
         <td><a class="permalink" href="#a3-p3853">MHI3_ER_AU_<wbr>P3853</a></td>
         <td>Original cluster software displayed a simulated map. No iPhone was connected. The CarPlay configuration examined targets the centre display.</td>
         <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/results.md#audis-own-smartphone-software" aria-label="Bench result for A3 8Y, MHI3_ER_AU_P3853">Bench result</a></td>
       </tr>
-      <tr id="mhi3-er-p3853" data-models="" data-numbers="3853" data-kind="package" data-package="1.0.11920">
+      <tr id="mhi3-er-p3853" data-models="" data-numbers="3853" data-kind="package" data-train="MHI3_ER_AU_P3853" data-mu="3853" data-package="1.0.11920">
         <th scope="row">Package only<small>Europe</small></th>
-        <td><a class="permalink" href="#mhi3-er-p3853">MHI3_ER_AU_<wbr>P3853</a><small>8W0 906 961 BA</small><small>Package 1.0.11920</small></td>
+        <td><a class="permalink" href="#mhi3-er-p3853">MHI3_ER_AU_<wbr>P3853</a><small>8W0 906 961 BA</small><small>Package 1.0.11920</small><small>MU 3853</small></td>
         <td>CarPlay route guidance and alternate screen settings are absent. Android Auto navigation status is disabled.</td>
         <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings" aria-label="Package settings for Package only, MHI3_ER_AU_P3853">Package settings</a></td>
       </tr>
-      <tr id="mhi3-er-p4398" data-models="" data-numbers="4398" data-kind="package" data-package="1.0.17208">
+      <tr id="mhi3-er-p4398" data-models="" data-numbers="4398" data-kind="package" data-train="MHI3_ER_AU_P4398" data-mu="4398" data-package="1.0.17208">
         <th scope="row">Package only<small>Europe</small></th>
-        <td><a class="permalink" href="#mhi3-er-p4398">MHI3_ER_AU_<wbr>P4398</a><small>8W0 906 961 DG</small><small>Package 1.0.17208</small></td>
+        <td><a class="permalink" href="#mhi3-er-p4398">MHI3_ER_AU_<wbr>P4398</a><small>8W0 906 961 DG</small><small>Package 1.0.17208</small><small>MU 4398</small></td>
         <td>CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.</td>
         <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings" aria-label="Package settings for Package only, MHI3_ER_AU_P4398">Package settings</a></td>
       </tr>
@@ -457,19 +475,19 @@
         <td>These versions refer to the information electronics module (005F) on the Q4 and Q4 Sportback. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe phone maps in the cluster.</td>
         <td><a href="https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1" aria-label="Audi bulletin 2079289/4 for Q4 e-tron, 2022–2025">Audi bulletin 2079289/4</a></td>
       </tr>
-      <tr id="a3-p3454" data-models="A3" data-numbers="3454" data-kind="question">
+      <tr id="a3-p3454" data-models="A3" data-numbers="3454" data-kind="question" data-train="MHI3_ER_AU_P3454">
         <th scope="row">A3 8Y<small>2021 · Europe</small></th>
         <td><a class="permalink" href="#a3-p3454">MHI3_ER_AU_<wbr>P3454</a></td>
         <td>Can a phone supply a separate map to the Virtual Cockpit Plus on this setup?</td>
         <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7" aria-label="Open question for A3 8Y, MHI3_ER_AU_P3454">Open question</a></td>
       </tr>
-      <tr id="q4-p3873" data-models="Q4 e-tron" data-numbers="3873 4373" data-kind="question">
+      <tr id="q4-p3873" data-models="Q4 e-tron" data-numbers="3873 4373" data-kind="question" data-train="MHI3_AS_AUASUV_P3873">
         <th scope="row">Q4 e-tron<small>China</small></th>
         <td><a class="permalink" href="#q4-p3873">MHI3_AS_AUASUV_<wbr>P3873</a><small>Also asked about P4373</small></td>
         <td>What appears during a CarPlay route on the Chinese unit? Both versions remain untested here.</td>
         <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8237586536" aria-label="Open question for Q4 e-tron, MHI3_AS_AUASUV_P3873">Open question</a></td>
       </tr>
-      <tr id="q5-p3696" data-models="Q5" data-numbers="3696" data-kind="question">
+      <tr id="q5-p3696" data-models="Q5" data-numbers="3696" data-kind="question" data-train="MHI3_US_AU_P3696">
         <th scope="row">Q5<small>2021 · US</small></th>
         <td><a class="permalink" href="#q5-p3696">MHI3_US_AU_<wbr>P3696</a></td>
         <td>Can the Bosch FPK2 cluster display a second CarPlay view? The A3 bench cannot answer this for the Q5.</td>
