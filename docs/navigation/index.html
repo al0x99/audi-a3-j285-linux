@@ -99,7 +99,7 @@
         <input type="search" placeholder="Q5, 4398, Apple Maps…" maxlength="64" autocomplete="off" spellcheck="false">
       </label>
     </div>
-    <p class="caveat">Each report covers one setup. So far, none confirms a separate CarPlay or Android Auto map on these cars. Open questions still need observations.</p>
+    <p class="caveat">These reports cover individual cars. None confirms a separate CarPlay or Android Auto map in the cluster. Search for Google Maps to compare app versions.</p>
     <p id="count" class="sr" role="status"></p>
     <p id="empty" hidden>No matching report. Try the model alone or the four digits of the MMI version. <button type="button">Clear search</button></p>
     <table aria-labelledby="reports-title">
@@ -122,6 +122,18 @@
         <td>4398</td>
         <td>Another driver compared two Google Maps versions on one A4 in February 2026. The driver reported a wired connection and gave no exact app builds.<small class="phone-setup">Google Maps 25.x · Arrows shown</small><small class="phone-setup">Google Maps 26.x · No arrows</small></td>
         <td><a href="https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1" aria-label="Owner report for A4, 4398">Owner report</a></td>
+      </tr>
+      <tr id="q7-2022-maps" data-models="Q7">
+        <th scope="row">Q7<small>2022 · US</small></th>
+        <td>MMI unknown</td>
+        <td>With wireless Android Auto and Maps 26.02, directions disappeared from both the cluster and the head-up display. The driver reported that the head-up display worked again with Maps 25.<small class="phone-setup">Google Maps 25.x</small><small class="phone-setup">Android Auto 16.1.660414-release · Google Maps 26.02.16.851972749</small></td>
+        <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411593190" aria-label="Owner report for Q7, MMI unknown">Owner report</a></td>
+      </tr>
+      <tr id="sq6-2025-maps" data-models="SQ6 e-tron">
+        <th scope="row">SQ6 e-tron<small>2025</small></th>
+        <td>MMI unknown</td>
+        <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup">Google Maps 25.x</small><small class="phone-setup">Google Maps 26.x</small></td>
+        <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411546344" aria-label="Owner report for SQ6 e-tron, MMI unknown">Owner report</a></td>
       </tr>
       <tr id="q5-p4398" data-models="Q5">
         <th scope="row">Q5 FY<small>2021 · Europe</small></th>
@@ -197,13 +209,14 @@
       </tr>
       </tbody>
     </table>
+    <p class="caveat">On 12 June 2026 <a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=441037908">Google reported a fix in Maps 26.23</a> for missing turns on Android Auto. The Q7 and SQ6 reports leave the result on that version open.</p>
   </section>
   </div>
 </main>
 <footer>
   <div>
     <h2>What did you see?</h2>
-    <p>With the car parked, note what both screens show during a route. Include your MMI version, app and connection type. Leave out personal details, locations and vehicle identifiers.</p>
+    <p>With the car parked, note what each screen shows during a route. Include your model year, app version, connection type and MMI version if known. Leave out personal details, locations and vehicle identifiers.</p>
     <a href="https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml">Share an observation on GitHub</a>
   </div>
   <p>Independent research. No affiliation with Audi or Apple. <a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/how-it-works.md#can-the-cluster-show-a-carplay-map">How the bench works</a></p>

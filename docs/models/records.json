@@ -34,6 +34,33 @@
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1"
   },
   {
+    "id": "q7-2022-maps",
+    "kind": "owner",
+    "models": ["Q7"],
+    "years": [2022],
+    "region": "US",
+    "version": null,
+    "navigation": [
+      {"app": "Google Maps", "appVersion": "25.x"},
+      {"system": "Android Auto", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749"}
+    ],
+    "summary": "With wireless Android Auto and Maps 26.02, directions disappeared from both the cluster and the head-up display. The driver reported that the head-up display worked again with Maps 25.",
+    "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190"
+  },
+  {
+    "id": "sq6-2025-maps",
+    "kind": "owner",
+    "models": ["SQ6 e-tron"],
+    "years": [2025],
+    "version": null,
+    "navigation": [
+      {"app": "Google Maps", "appVersion": "25.x"},
+      {"app": "Google Maps", "appVersion": "26.x"}
+    ],
+    "summary": "With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.",
+    "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
+  },
+  {
     "id": "q5-p4398",
     "kind": "owner",
     "models": ["Q5"],

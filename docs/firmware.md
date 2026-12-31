@@ -37,6 +37,10 @@ On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/),
 
 The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398-wired) illustrate why this matters. One driver saw guidance with wired Android Auto. In February 2026, [another driver](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1) saw arrows with Google Maps 25.x and lost them with 26.x. Both gave the MMI number 4398. The comparison leaves the exact builds and other variables open. Search the [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) for `A4 Google Maps` to compare them.
 
+The [2022 Q7](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190) and [2025 SQ6 e-tron](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344) drivers both lost cluster guidance. The SQ6 kept basic directions in the head-up display. The Q7 lost those as well. Neither driver gave the MMI version. I use `"version": null` at the top level for reports with a model year and a named app version. Search for `unknown` in the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/#q7-2022-maps) to see these cases.
+
+On 12 June 2026 the [Android Auto team](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=441037908) reported a fix in Google Maps 26.23 for missing turn guidance. The Q7 report names an earlier build, 26.02.16.851972749. The SQ6 report says only 26. Neither report confirms the result on 26.23. When comparing two drives, record the full app version and describe each display separately.
+
 ## Navigation settings
 
 | Setting | MHI3_ER_AU_P3853 | MHI3_ER_AU_P4398 |
