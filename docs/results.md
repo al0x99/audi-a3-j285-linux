@@ -1,6 +1,6 @@
 # Results
 
-As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 9 fail and 10 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
+As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 9 fail and 9 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
 
 The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
@@ -12,7 +12,7 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 | 100 cold starts in a row, cluster alone | Pass | 139 of 139 starts reached a verified image. In one of them a service failed, and the 100 after it were clean. Median time to the first image about 20 s |
 | Full image on the display plane | Pass | Dials, scales and memory checks |
 | Speed and engine speed | Pass | Five changes confirmed in the displayed frames |
-| 30 minutes without a stop | Pass | 7,650 of 7,650 frames verified over 1,901 s, no GPU reset |
+| 30 minutes without a stop | Pass | 7,650 of 7,650 frames verified over 1,901 s with two control rows and no GPU reset |
 | Date, time and language | Pass | Nine independent readings match to the minute |
 | Gears while driving | Partial | D3, D4 and back to D3, 492 of 493 frames agree |
 | Range | Partial | 257, 84 and 257 km shown. The values were imposed, not computed from fuel use |
@@ -26,11 +26,30 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 |---|---|---|
 | Two way link | Pass | 65 and 84 heartbeat pairs in two runs |
 | Music and radio on the cluster | Pass | Two USB titles. Three simulated FM stations with zero differences over 206,976 pixels each |
+| Full MMI video for 30 minutes | Partial | [Four of six runs](#thirty-minutes-of-full-video) crossed 30 minutes of full-frame transfer. All completed runs had display errors. |
 | Both displays respond together | Pass | Three track changes while both needles moved, in one session |
 | Switching between menus | Partial | 5 of 6 returns to the dials were exact. The first switch to Audio sometimes fails |
 | Ten cold starts in a row with the centre screen | Fail | [2 of 10 reached both dials](#ten-cold-starts-with-the-centre-screen). The longest streak was one. |
 
 In a [separate test of the P4398 interface](firmware.md#the-p4398-player-on-an-a3-cluster), I matched the player on the cluster to the image sent by the MMI. I also saw the MMI acknowledge Audio while the cluster stayed on the trip computer. An acknowledgement alone would have counted that as a successful switch.
+
+### Thirty minutes of full video
+
+The earlier 30-minute stability run carried two control rows. For this test I sent all **1920 × 720 visible pixels** as well. I restored the same P3853 services and ran the A3 cluster on SW0088. I changed the MMI interface between P3853 and P4398.
+
+I ran six sessions. In four, full frames passed through capture, transfer, decoding and texture upload for more than 30 minutes while the cluster kept presenting images. I required a gap of at most 2.5 seconds at each stage. The first two sessions stayed on 88.3 MHz, so the same radio image travelled through repeatedly. Among the four player sessions, one had a 6.86-second gap in decoding and another stopped when a display read timed out.
+
+I checked the player separately in the three completed recordings. Each row covers the same 30 minutes, starting two minutes after the interface launched. I matched the source by timing before [checking the player pixels](firmware.md#the-p4398-player-on-an-a3-cluster).
+
+| MMI interface | Player changes matched / checked | Minutes with a match | Longest gap between matches or a window edge |
+|---|---:|---:|---:|
+| P4398, first run | 1,853 / 1,856 | 30 / 30 | 19.47 s |
+| P3853 | 1,887 / 1,887 | 30 / 30 | 2.03 s |
+| P4398, second run | 1,779 / 1,783 | 29 / 30 | 87.13 s |
+
+The first P4398 window includes a switch to FM. In the second, the cluster stayed on the trip computer until I selected Audio again. In the completed P3853 run the first skip could also have been a natural track change, so I stopped that command sequence and let the player run. The three rows measure different screen activity. They cannot rank the firmware versions.
+
+Every completed run logged at least one display commit error. I kept the result **partial**, even when every player change in the window matched.
 
 ### Ten cold starts with the centre screen
 
@@ -149,7 +168,7 @@ Use `--source` with exactly two display frames and without `--tolerance`. Shared
 
 Compare titles and artwork separately. In two P3853 USB captures, a track change altered **1,446 of 22,950** pixels in the centre screen title and **0 of 43,442** in the artwork area. As a cross-check, switching from USB to radio changed 31,093 of 50,600 pixels in a slightly larger area. Both USB tracks used the same placeholder.
 
-The [music image in the gallery](media/music.webp) uses simulated phone artwork. A [separate A3 owner report on MMI 4398](https://community.spotify.com/forum/en/discussion/7559094/audi-a3-8y-le-copertine-degli-album-di-spotify-non-vengono-visualizzate-sul-virtual-cockpit) describes Spotify artwork appearing on the centre display only. I have not reproduced that CarPlay issue.
+The [music image in the gallery](media/music.webp) uses simulated phone artwork. In [an A3 8Y owner’s comparison on MMI 4398](https://community.spotify.com/forum/en/discussion/comment/7563610), Spotify 9.1.90.2269 artwork appeared on the centre display only with iOS 27.0.1. The owner saw the same problem with wired and wireless CarPlay, while SoundCloud showed covers on the cluster. An iPhone running iOS 26 also showed covers there in a later test. The report leaves the cause open. I have not reproduced it on the bench.
 
 ## Audi's own smartphone software
 

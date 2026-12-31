@@ -44,7 +44,7 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 - **Starting both units together.** Only [2 of 10 cold starts](docs/results.md#ten-cold-starts-with-the-centre-screen) reached both dials. On the other eight attempts the bench timed out waiting for the display service or the media players.
 - **A real phone.** No image from an iPhone has reached the bench. CarPlay tests use synthetic sources.
 
-Of 60 goals, 10 pass, 31 are partial, 9 fail and 10 are untested. The [results page](docs/results.md) has the details.
+Of 60 goals, 10 pass, 32 are partial, 9 fail and 9 are untested. The [full video test](docs/results.md#thirty-minutes-of-full-video) separates screen changes from display stability.
 
 ## Gallery
 
