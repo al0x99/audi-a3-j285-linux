@@ -15,6 +15,8 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 **What changed in MMI 4398?** I compared [CarPlay and Android Auto settings in P3853 and P4398](docs/firmware.md). The newer package enables turn guidance and leaves the CarPlay alternate screen disabled. The [local reader](tools/mmi_config.py) lets you compare settings without sharing your files.
 
+**Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services.
+
 ## What works
 
 | | Measured result |

@@ -1,8 +1,8 @@
 # Results
 
-As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 8 fail and 11 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 and an MMI running P3853.
+As of 31 December 2026 (Europe/Rome), **10 of 60 goals pass, 31 are partial, 8 fail and 11 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
 
-The [P3853 and P4398 comparison](firmware.md) moved from untested to partial. I checked the navigation settings and ran selected services in both releases. A full P4398 session with the cluster is still open.
+The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
 ## Cluster
 
@@ -29,6 +29,8 @@ The [P3853 and P4398 comparison](firmware.md) moved from untested to partial. I 
 | Music and radio on the cluster | Pass | Two USB titles. Three simulated FM stations with zero differences over 206,976 pixels each |
 | Both displays respond together | Pass | Three track changes while both needles moved, in one session |
 | Switching between menus | Partial | 5 of 6 returns to the dials were exact. The first switch to Audio sometimes fails |
+
+In a [separate test of the P4398 interface](firmware.md#the-p4398-player-on-an-a3-cluster), I matched the player on the cluster to the image sent by the MMI. I also saw the MMI acknowledge Audio while the cluster stayed on the trip computer. An acknowledgement alone would have counted that as a successful switch.
 
 ## Speed
 
@@ -65,6 +67,8 @@ uv run --with pillow tools/count_changes.py --box 0 0 1920 720 samples/transport
 ```
 
 The counter reads one directory in filename order or individual PNGs in the order supplied. Use zero-padded names and a fixed resolution. It counts any difference in decoded 8-bit RGB after compositing over black. The box takes left, top, right and bottom coordinates, excluding the right and bottom edges. A clock, cursor or compression artefact can change a pixel. Pick the area that answers your question.
+
+To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel counts once if any channel changes by **more than** the threshold (0–255, default 0). The [USB player comparison](firmware.md#the-p4398-player-on-an-a3-cluster) shows how much this changes a title count.
 
 ### Did the album cover change?
 
