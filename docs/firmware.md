@@ -109,6 +109,14 @@ The index shows the document number and revision next to each bulletin. Search f
 
 These are historical US references. The index omits individual vehicle ranges and repair instructions. It cannot determine eligibility or predict phone navigation behaviour.
 
+### TT, TT RS and R8 phone displays
+
+Why can a TT show a phone app between the dials? Audi describes [sending phone content to the TT virtual cockpit over USB](https://www.audi.com/en/the-audi-tt-and-audi-tts-until-2023-11105/infotainment-and-audi-connect-11114). On the [TT RS](https://www.audi.com/en/audi-tt-rs-coupe-and-tt-rs-roadster-until-2023-the-sporty-vanguard-of-the-model-series-6673/infotainment-and-audi-connect-6686), Audi specifically includes navigation apps on CarPlay and Android Auto. In the [R8](https://www.audi.com/en/the-audi-r8-until-2024-updated-dynamics-for-the-high-performance-sports-car-11734/the-operating-concept-the-audi-virtual-cockpit-and-the-mmi-11744), the virtual cockpit displays MMI navigation plus content. Seeing an app here does not establish that the phone can supply a second map while another screen shows CarPlay.
+
+[Compare the three US records](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2060264/3). Audi's [bulletin 2060264/3, page 1](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=1) shows a blank phone view between two visible dials. Audi describes this intermittent issue on 2019 and 2020 cars with factory software and on 2018 cars after an MMI update.
+
+The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2) lists **4M0 906 961 EK** for the TT and **4M0 906 961 EL** for the R8. It gives no separate row for the TT RS. I left its part number open. All three records have `version: null` because the bulletin gives no installed or target MMI version. You can find them by model or bulletin number.
+
 ### MIB2+ on the Q3 and Q7
 
 [Search for 2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) and the only match is the Q3. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.

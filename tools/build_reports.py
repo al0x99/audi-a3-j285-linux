@@ -147,7 +147,11 @@ def validate(records):
                 raise ValueError(f"Invalid additional software number: {key}")
         if "version" in entry:
             version = entry["version"]
-            if version is None:
+            if version is None and kind == "bulletin":
+                if not years or not all(isinstance(entry.get(k), str) and entry[k].strip()
+                                        for k in ("region", "family")):
+                    raise ValueError(f"A bulletin without an MMI version needs years, market and family: {key}")
+            elif version is None:
                 if (kind != "owner" or not years or "mmiBuild" in entry
                         or not any("appVersion" in setup for setup in entry.get("navigation", []))):
                     raise ValueError(f"Unknown MMI needs a dated vehicle and an app version: {key}")
@@ -215,6 +219,8 @@ def row(entry, index):
     elif "train" in entry:
         prefix, suffix = entry["train"].rsplit("_", 1)
         version = f"{prefix}_<wbr>{suffix}"
+    elif kind == "bulletin" and entry["version"] is None:
+        version = "Version not listed"
     else:
         version = escape(entry["version"] or "MMI unknown")
     # Keep four-digit searches independent of part numbers and phone or MMI builds.
@@ -251,7 +257,7 @@ def row(entry, index):
         attrs += f' data-bulletin="{escape(ref)}"'
         evidence += " " + ref
     software = (entry.get("train") or entry.get("version") or entry.get("release") or entry.get("part")
-                or entry.get("platform") or (period if "installed" in entry else "MMI unknown"))
+                or entry.get("platform") or (period if kind == "bulletin" else "MMI unknown"))
     label = escape(f"{evidence} for {car}" + (f", {software}" if software else ""))
     setups = "".join(phone_detail(s, entry.get("hudFitted")) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>

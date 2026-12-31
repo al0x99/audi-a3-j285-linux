@@ -492,6 +492,44 @@
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1"
   },
   {
+    "id": "us-tt-cluster-screen",
+    "kind": "bulletin",
+    "bulletin": "2060264/3",
+    "models": ["TT"],
+    "years": [2018, 2019, 2020],
+    "region": "US",
+    "family": "MIB2 High",
+    "version": null,
+    "part": "4M0 906 961 EK",
+    "summary": "The CarPlay or Android Auto view in the cluster could go blank intermittently. Page 2 lists a different media part for the R8.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2"
+  },
+  {
+    "id": "us-tt-rs-cluster-screen",
+    "kind": "bulletin",
+    "bulletin": "2060264/3",
+    "models": ["TT RS"],
+    "years": [2018, 2019, 2020],
+    "region": "US",
+    "family": "MIB2 High",
+    "version": null,
+    "summary": "Audi includes the TT RS in the report of a blank smartphone view in the cluster. The parts table has no separate TT RS row.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=1"
+  },
+  {
+    "id": "us-r8-cluster-screen",
+    "kind": "bulletin",
+    "bulletin": "2060264/3",
+    "models": ["R8"],
+    "years": [2018, 2019, 2020],
+    "region": "US",
+    "family": "MIB2 High",
+    "version": null,
+    "part": "4M0 906 961 EL",
+    "summary": "Audi describes intermittent loss of the CarPlay or Android Auto view in the cluster. The R8 media reference ends in EL.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2"
+  },
+  {
     "id": "us-mib2-plus-q3-i8t",
     "kind": "bulletin",
     "bulletin": "2068233/5",
