@@ -14,6 +14,7 @@ LABELS = {
     "bench": "Bench result",
     "package": "Package settings",
     "bulletin": "Audi bulletin",
+    "ota": "Audi OTA notice",
     "announcement": "Audi announcement",
     "question": "Open question",
 }
@@ -44,6 +45,27 @@ def check_setup(setup, key):
         check_source(setup["source"], key)
 
 
+def check_release(entry, key, kind):
+    if "release" in entry:
+        value = entry["release"]
+        if (kind not in {"owner", "version", "ota"} or not isinstance(value, str)
+                or not re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?", value)):
+            raise ValueError(f"Invalid combined software version: {key}")
+    if "releaseUncertain" in entry and (
+        "release" not in entry or kind == "ota" or type(entry["releaseUncertain"]) is not bool
+    ):
+        raise ValueError(f"Only a reported release can be uncertain: {key}")
+    if kind == "ota":
+        code = entry.get("campaign")
+        revision = entry.get("revision")
+        if ("release" not in entry or not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9]{4}", code)
+                or type(revision) is not int or revision < 1 or not entry.get("years")
+                or not isinstance(entry.get("region"), str) or not entry["region"].strip()):
+            raise ValueError(f"Missing OTA campaign, revision, release, years or market: {key}")
+    elif "campaign" in entry or "revision" in entry:
+        raise ValueError(f"Only OTA notices can use campaign fields: {key}")
+
+
 def validate(records):
     seen = set()
     for entry in records:
@@ -69,11 +91,12 @@ def validate(records):
         if kind == "version" and len(models) != 1:
             raise ValueError(f"Record the software seen on one model at a time: {key}")
         years = entry.get("years", [])
-        if years and (not all(type(y) is int and 1900 <= y <= 2100 for y in years)
-                      or years != sorted(set(years))):
+        if (not isinstance(years, list) or not all(type(y) is int and 1900 <= y <= 2100 for y in years)
+                or years != sorted(set(years))):
             raise ValueError(f"Use distinct model years in ascending order: {key}")
-        if sum(field in entry for field in ("train", "version", "installed", "platform")) != 1:
-            raise ValueError(f"Give one train, version, bulletin input list or platform: {key}")
+        if sum(field in entry for field in ("train", "version", "installed", "platform", "release")) != 1:
+            raise ValueError(f"Give one train, version, bulletin input list, platform or release: {key}")
+        check_release(entry, key, kind)
         if (kind == "announcement") != ("platform" in entry):
             raise ValueError(f"Use a platform for Audi announcements only: {key}")
         if kind == "announcement" and (
@@ -153,6 +176,8 @@ def row(entry, index):
         version = entry["platform"] + " platform"
     elif "installed" in entry:
         version = "Installed " + " / ".join(entry["installed"])
+    elif "release" in entry:
+        version = escape(entry["release"])
     elif "train" in entry:
         prefix, suffix = entry["train"].rsplit("_", 1)
         version = f"{prefix}_<wbr>{suffix}"
@@ -172,6 +197,10 @@ def row(entry, index):
         if "platform" in entry:
             note = "No MMI number"
         version += detail(entry.get("family"), note, entry.get("prCode"))
+    if kind == "ota":
+        version += detail("Update target", entry["campaign"], f'Revision {entry["revision"]}')
+    elif "release" in entry:
+        version += detail("Version uncertain" if entry.get("releaseUncertain") else "Reported in car")
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:
@@ -181,7 +210,7 @@ def row(entry, index):
         ref = entry["bulletin"]
         attrs += f' data-bulletin="{escape(ref)}"'
         evidence += " " + ref
-    software = (entry.get("train") or entry.get("version") or entry.get("part")
+    software = (entry.get("train") or entry.get("version") or entry.get("release") or entry.get("part")
                 or entry.get("platform") or (period if "installed" in entry else "MMI unknown"))
     label = escape(f"{evidence} for {car}" + (f", {software}" if software else ""))
     setups = "".join(phone_detail(s) for s in entry.get("navigation", []))

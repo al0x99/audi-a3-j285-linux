@@ -17,6 +17,7 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 | Bench result | What ran on the stated emulated hardware |
 | Package settings | Values in local files, including whether a field was missing |
 | Audi bulletin | Models, years, installed software or media references in one revision |
+| Audi OTA notice | A version Audi planned to deliver over the air for specific models and markets |
 | Audi announcement | Features Audi announced for a vehicle platform and market |
 | Open question | A setup someone asked about, with no confirmed outcome |
 
@@ -44,6 +45,16 @@ On 26 November 2025, [Audi announced a hardware and software update for five mod
 | [PPE](https://al0x99.github.io/audi-a3-j285-linux/models/#de-ppe) | [A6 e-tron](https://www.audi.com/en/media-releases/rethinking-the-upper-mid-size-segment-the-audi-a6-e-tron-sets-standards-in-design-and-range-16120) and [Q6 e-tron](https://www.audi.com/en/the-audi-q6-e-tron-electric-mobility-on-a-new-level-15929) |
 
 These are vehicle platforms. The announcement gives no MMI version or app-by-app description of the display. It cannot establish what an earlier A6 running 3617 or a Q5 running 4398 will show. Filter by **Audi announcement** to see both platform groups in the index.
+
+### Versions with dots and an optional suffix
+
+[Compare 06.02.01](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-06.02.01). This search includes reports with and without a suffix. [06.02.01/C](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-06.02.01/C) finds only reports that include `/C`. I keep the whole string in `release` in the JSON file.
+
+An [A6 e-tron owner](https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/) described a full-screen Waze map in the cluster over CarPlay. The owner was unsure of the software version, so I marked it with `releaseUncertain`. The report does not say what the centre screen showed. It leaves open whether the two displays could show different content.
+
+A [Q5 driver](https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/) still saw 06.02.01 after an unsuccessful attempt to install 06.11.01. The [OUT1 notice](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1) lists [06.11.01/C as the update target](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-06.11.01/C) for specific 2026 and 2027 models in the US and Canada. [Audi describes a phased rollout](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=2). A notice cannot establish which version a car was running during a route.
+
+[Bulletin 2083831/1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039295-0001.pdf#page=3) distinguishes the combined software already in the car from planned releases on PPC and PPE. These numbers belong to a different version system from four-digit MMI identifiers such as 4398.
 
 ### Reading a US bulletin
 

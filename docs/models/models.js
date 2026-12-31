@@ -5,7 +5,7 @@ const evidence = document.querySelector('#evidence');
 const table = document.querySelector('table');
 const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
-const comparison = /^#compare-([0-9]{4}|[0-9]{7}(?:\/[1-9][0-9]*)?)$/;
+const comparison = /^#compare-([0-9]{4}|[0-9]{7}(?:\/[1-9][0-9]*)?|[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\/[A-Z])?)$/i;
 
 function normalise(text) {
   return text.toLowerCase().replace(/[\s._-]+/g, '').replace(/^(\d\d)\*$/, '$1xx');
@@ -45,7 +45,7 @@ function showRecords() {
 
 function change() {
   const number = version.value.trim().replace(/^tsb\s*(?=[0-9]{7})/i, '').replace(/\s*\/\s*/, '/');
-  const target = '#compare-' + number;
+  const target = '#compare-' + number.toUpperCase();
   const hash = !model.value && !evidence.value && comparison.test(target) ? target : '';
   if (location.hash !== hash) history.replaceState(null, '', location.href.split('#')[0] + hash);
   showRecords();
