@@ -13,6 +13,8 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
+**What does a driver actually see?** Compare [owner reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=owner&version=4398) or [both RS3 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3&evidence=owner). You can share a filtered view by copying its address.
+
 **What changed in MMI 4398?** I compared [CarPlay and Android Auto settings in P3853 and P4398](docs/firmware.md). The newer package enables turn guidance and leaves the CarPlay alternate screen disabled. The [local reader](tools/mmi_config.py) lets you compare settings without sharing your files.
 
 **Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services. I also traced [two FM list frames](docs/firmware.md#two-fm-list-frames) to the cluster.

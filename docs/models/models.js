@@ -20,6 +20,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 }));
 
 const models = new Set(records.flatMap(record => record.models));
+const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   model.add(new Option(name, name));
 }
@@ -43,10 +44,21 @@ function showRecords() {
   matches.textContent = total + ' of ' + records.length;
 }
 
-function change() {
+function selectionHash() {
   const number = version.value.trim().replace(/^tsb\s*(?=[0-9]{7})/i, '').replace(/\s*\/\s*/, '/');
   const target = '#compare-' + number.toUpperCase();
-  const hash = !model.value && !evidence.value && comparison.test(target) ? target : '';
+  // Keep free text out of shared addresses. Preserve existing comparison links.
+  if (number && !comparison.test(target)) return '';
+  if (!model.value && !evidence.value) return number ? target : '';
+  const params = new URLSearchParams();
+  if (model.value) params.set('model', model.value);
+  if (evidence.value) params.set('evidence', evidence.value);
+  if (number) params.set('version', number.toUpperCase());
+  return '#' + params.toString();
+}
+
+function change() {
+  const hash = selectionHash();
   if (location.hash !== hash) history.replaceState(null, '', location.href.split('#')[0] + hash);
   showRecords();
 }
@@ -57,14 +69,27 @@ function reset() {
   version.value = '';
 }
 
-function followLink() {
+function readSelection() {
   const match = comparison.exec(location.hash);
-  if (match) {
-    reset();
-    version.value = match[1];
+  if (match) return ['', '', match[1]];
+  const params = new URLSearchParams(location.hash.slice(1));
+  const car = params.get('model') || '';
+  const source = params.get('evidence') || '';
+  const value = params.get('version') || '';
+  if (!car && !source) return;
+  if ((car && !models.has(car)) || !sources.has(source) || (value && !comparison.test('#compare-' + value))) return;
+  if (params.size !== [car, source, value].filter(Boolean).length) return;
+  return [car, source, value];
+}
+
+function followLink() {
+  const selection = readSelection();
+  if (selection) {
+    [model.value, evidence.value, version.value] = selection;
     showRecords();
     tools.scrollIntoView();
-    version.focus({ preventScroll: true });
+    const control = version.value ? version : model.value ? model : evidence;
+    control.focus({ preventScroll: true });
     return;
   }
   const target = records.find(record => '#' + record.row.id === location.hash);
