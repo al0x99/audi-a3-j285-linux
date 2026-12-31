@@ -1,7 +1,8 @@
-"""Count pixel changes in local PNGs and compare when two regions first change."""
+"""Count pixel changes in local PNGs or compare two recordings by visible state."""
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 
 try:
@@ -53,6 +54,55 @@ def read_regions(path, label, boxes, size):
             return source.size, [crop_rgb(source, box) for box in boxes]
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"Cannot read {label.lower()} as a PNG.") from error
+
+
+def png_files(folder):
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() == ".png")
+
+
+def index_views(folder, label, keys, box):
+    if not folder.is_dir():
+        raise ValueError("--match-box needs two directories of PNGs.")
+    paths = png_files(folder)
+    if not paths:
+        raise ValueError(f"Directory {label} has no PNGs.")
+    views: dict[tuple[bytes, ...], set[bytes]] = {}
+    size = None
+    for index, path in enumerate(paths, start=1):
+        size, regions = read_regions(path, f"{label} image {index}", [*keys, box], size)
+        # Count each distinct view once, even when one recording holds it longer.
+        *state, view = (sha256(region.tobytes()).digest() for region in regions)
+        views.setdefault(tuple(state), set()).add(view)
+    return views, len(paths), size
+
+
+def compare_recordings(folders, keys, box):
+    if len(folders) != 2:
+        raise ValueError("--match-box needs two directories of PNGs.")
+    a, na, size_a = index_views(folders[0], "A", keys, box)
+    b, nb, size_b = index_views(folders[1], "B", keys, box)
+    if box is None and size_a != size_b:
+        raise ValueError("Different image dimensions. Use --box to compare a shared rectangle.")
+    common = a.keys() & b.keys()
+    same = different = equal_sets = overlap = disjoint = 0
+    for key in common:
+        left, right = a[key], b[key]
+        if len(left) == len(right) == 1:
+            if left == right:
+                same += 1
+            else:
+                different += 1
+        elif left == right:
+            equal_sets += 1
+        elif left.isdisjoint(right):
+            disjoint += 1
+        else:
+            overlap += 1
+    print(f"A: {na} PNGs, {len(a)} states. B: {nb} PNGs, {len(b)} states.")
+    print(f"Shared states: {len(common)}. Only A: {len(a) - len(common)}. Only B: {len(b) - len(common)}.")
+    print(f"One distinct view per side: {same + different}. Identical: {same}. Different: {different}.")
+    print(f"Multiple views: {equal_sets + overlap + disjoint}. "
+          f"Identical sets: {equal_sets}. Partial overlap: {overlap}. Disjoint: {disjoint}.")
 
 
 def pairs(paths, boxes, size=None):
@@ -111,27 +161,39 @@ def compare(paths, box, tolerance=0, source_path=None, second_box=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("inputs", nargs="+", type=Path, help="PNG paths in order, or one directory sorted by filename")
+    parser.add_argument("inputs", nargs="+", type=Path,
+                        help="PNG paths, one directory sorted by filename, or two directories with --match-box")
     parser.add_argument("--box", nargs=4, type=int, action="append", default=[],
                         metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="Exclude right and bottom edges. Repeat once to compare boxes A and B in order.")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--tolerance", type=int, default=0, metavar="N",
+    mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
     mode.add_argument("--source", type=Path, metavar="PNG",
                       help="Count new exact RGB matches to a nonblack source over two display images")
+    mode.add_argument("--match-box", nargs=4, type=int, action="append", default=[],
+                      metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
+                      help="Match two directories by exact RGB in this region. Repeat once to require both regions.")
     args = parser.parse_args()
-    if not 0 <= args.tolerance <= 255:
+    # Older argparse versions treat an explicit 0 as absent when it is also the default.
+    tolerance = 0 if args.tolerance is None else args.tolerance
+    if not 0 <= tolerance <= 255:
         parser.error("--tolerance must be between 0 and 255.")
     if len(args.box) > 2:
         parser.error("Use --box at most twice.")
+    if len(args.match_box) > 2:
+        parser.error("Use --match-box at most twice.")
+    if args.match_box and len(args.box) > 1:
+        parser.error("--match-box accepts at most one --box to compare.")
     paths = args.inputs
     try:
-        if len(paths) == 1 and paths[0].is_dir():
-            paths = sorted(p for p in paths[0].iterdir() if p.suffix.lower() == ".png")
         first = args.box[0] if args.box else None
+        if args.match_box:
+            return compare_recordings(paths, args.match_box, first)
+        if len(paths) == 1 and paths[0].is_dir():
+            paths = png_files(paths[0])
         second = args.box[1] if len(args.box) == 2 else None
-        compare(paths, first, args.tolerance, args.source, second)
+        compare(paths, first, tolerance, args.source, second)
     except OSError:
         parser.error("Cannot read the input directory.")
     except ValueError as error:
