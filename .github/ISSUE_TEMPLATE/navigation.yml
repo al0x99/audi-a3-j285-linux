@@ -78,7 +78,8 @@ body:
       label: What appeared on the head-up display (HUD)?
       description: This is the display projected onto the windscreen. Select the result for this app and route.
       options:
-        - Navigation guidance
+        - Turn arrows or other route guidance
+        - Street name only
         - HUD fitted, no navigation guidance
         - No HUD fitted
         - Unsure or not checked
