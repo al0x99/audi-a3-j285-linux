@@ -10,6 +10,7 @@ function normalise(text) {
 
 const reports = Array.from(table.tBodies[0].rows, row => ({
   row,
+  badges: row.dataset.models.split('|').map(name => name.split(' ')[0].toLowerCase()),
   model: normalise('Audi ' + row.cells[0].textContent),
   version: normalise(row.cells[1].textContent),
   setups: Array.from(row.querySelectorAll('.phone-setup'), line => normalise(line.textContent)),
@@ -17,11 +18,14 @@ const reports = Array.from(table.tBodies[0].rows, row => ({
 
 function search() {
   const terms = input.value.trim().split(/\s+/).map(normalise);
+  // Match model codes separately so S5 cannot match RS5 or a phone app.
+  const codes = terms.filter(term => /^(?:a|q|s|sq|rs|rsq)\d{1,2}$/.test(term));
   let matches = 0;
-  for (const { row, model, version, setups } of reports) {
+  for (const { row, badges, model, version, setups } of reports) {
     const remaining = terms.filter(term => !model.includes(term) && !version.includes(term));
     // Keep the app and phone system together when an owner compared two setups.
-    row.hidden = remaining.length > 0 && !setups.some(setup => remaining.every(term => setup.includes(term)));
+    row.hidden = !codes.every(code => badges.includes(code)) ||
+      (remaining.length > 0 && !setups.some(setup => remaining.every(term => setup.includes(term))));
     if (!row.hidden) matches++;
   }
   table.hidden = matches === 0;

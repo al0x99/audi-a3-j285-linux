@@ -74,6 +74,19 @@
     "cluster": "SW1131"
   },
   {
+    "id": "s5-p4805",
+    "kind": "owner",
+    "models": ["S5"],
+    "variant": "B9.5",
+    "years": [2024],
+    "region": "US",
+    "train": "MHI3_US_AU_P4805",
+    "mmiBuild": "3B.24-241618",
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps"}],
+    "summary": "After a service visit the driver saw Apple Maps directions in the cluster for the first time. The report does not establish whether the cluster also showed a phone map.",
+    "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/"
+  },
+  {
     "id": "rs5-p4430",
     "kind": "owner",
     "models": ["RS5"],

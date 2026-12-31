@@ -19,7 +19,7 @@ body:
     id: software
     attributes:
       label: MMI software
-      description: Give the full software train if known, or the number as shown. Write “unknown” if unavailable.
+      description: Give the full software train if known, or the number as shown. If the screen lists a separate MMI software version, include that too. Write “unknown” if unavailable.
       placeholder: MHI3_ER_AU_P3853
     validations:
       required: true

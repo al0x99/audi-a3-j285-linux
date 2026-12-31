@@ -33,6 +33,8 @@ These are historical US references. The index omits individual vehicle ranges an
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. A missing `clusterArrows` field means the data has no separate verdict on arrows for that setup.
 
+On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-a3-j285-linux/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-a3-j285-linux/models/#rs5-p4430) has its own report on P4430.
+
 The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398-wired) illustrate why this matters. One driver saw guidance with wired Android Auto. In February 2026, [another driver](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1) saw arrows with Google Maps 25.x and lost them with 26.x. Both gave the MMI number 4398. The comparison leaves the exact builds and other variables open. Search the [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) for `A4 Google Maps` to compare them.
 
 ## Navigation settings
