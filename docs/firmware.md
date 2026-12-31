@@ -28,6 +28,12 @@ A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.aud
 
 [Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other result comes from a US bulletin covering specific A4, A5 and Q5 vehicles. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
 
+### What a Q4 driver saw on 4373
+
+A Q4 e-tron driver [reported 4373 at delivery](https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699). Five days later, the same driver [described a Google Maps route over CarPlay](https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357). The cluster showed turn instructions and an arrival time. The head-up display showed neither. The report leaves the map source and full software train open.
+
+[Compare the two Q4 entries for 4373](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4373). The other driver has a China-market unit running `MHI3_AS_AUASUV_P3873` and asked about P4373. The four digits alone cannot tell us whether the cars share the same software or support a second phone map.
+
 ### Smartphone navigation on newer Audi platforms
 
 On 26 November 2025, [Audi announced a hardware and software update for five model lines](https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916). It describes smartphone navigation, media and calls in the virtual cockpit on updated cars for Germany. Audi says availability and timing vary in other markets.

@@ -101,6 +101,21 @@
     "cluster": "SW1131"
   },
   {
+    "id": "q4-4373",
+    "kind": "owner",
+    "models": ["Q4 e-tron"],
+    "version": "4373",
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357"
+      }
+    ],
+    "summary": "The cluster showed turn instructions and an arrival time. Neither appeared on the head-up display. The driver did not say whether the cluster showed a map.",
+    "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699"
+  },
+  {
     "id": "s5-p4805",
     "kind": "owner",
     "models": ["S5"],
