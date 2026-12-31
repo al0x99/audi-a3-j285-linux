@@ -13,7 +13,7 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
-**Which screen shows the next turn?** Compare reports with [turns in the cluster but no HUD guidance](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&hud=none) and [the opposite result](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&hud=shown). The filters check both screens for the same app and version.
+**Which screen shows the next turn?** Compare reports with [turns in the cluster but no HUD guidance](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&hud=none) and [the opposite result](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&hud=shown). On an [S6 C8](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=S6&cluster=shown&hud=street) the cluster showed an arrow and distance while the windscreen showed only the next street name.
 
 **Can the app version matter?** [One A3 on 4853](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A3+4853) lost Google Maps turns with 26.x and showed them again with 25.x in February 2026. Another driver [tried Google Maps, Waze and TomTom GO on one RS3](docs/firmware.md#three-apps-on-one-rs3). You can also compare [reports on 4398](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=owner&version=4398) across models.
 

@@ -28,7 +28,7 @@ def check_source(url, key):
 
 def check_setup(setup, key):
     observations = {"clusterArrows", "clusterGuidance", "hudGuidance"}
-    fields = {"system", "app", "version", "appVersion", "source"} | observations
+    fields = {"system", "app", "version", "appVersion", "source", "hudView"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
     if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k not in observations):
@@ -42,6 +42,8 @@ def check_setup(setup, key):
         raise ValueError(f"Missing app name: {key}")
     if "clusterGuidance" in setup and "clusterArrows" in setup:
         raise ValueError(f"Use one cluster observation per setup: {key}")
+    if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows")):
+        raise ValueError(f"Expected a single HUD observation, with street or arrows for hudView: {key}")
     for field in observations & setup.keys():
         if type(setup[field]) is not bool:
             raise ValueError(f"Invalid {field} observation: {key}")
@@ -70,6 +72,17 @@ def check_release(entry, key, kind):
         raise ValueError(f"Only OTA notices can use campaign fields: {key}")
 
 
+def has_hud_comparison(setups):
+    observations = set()
+    for setup in setups:
+        if "app" not in setup:
+            continue
+        outcome = setup.get("hudGuidance", setup.get("hudView"))
+        if outcome is not None:
+            observations.add((setup["app"].strip().casefold(), True if outcome == "arrows" else outcome))
+    return len(observations) >= 2
+
+
 def validate(records):
     seen = set()
     for entry in records:
@@ -90,7 +103,7 @@ def validate(records):
         if "hudFitted" in entry:
             if type(entry["hudFitted"]) is not bool or "navigation" not in entry:
                 raise ValueError(f"HUD equipment needs a phone report and a boolean: {key}")
-            if not entry["hudFitted"] and any("hudGuidance" in s for s in entry["navigation"]):
+            if not entry["hudFitted"] and any("hudGuidance" in s or "hudView" in s for s in entry["navigation"]):
                 raise ValueError(f"Cannot report guidance on a missing HUD: {key}")
         models = entry["models"]
         if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
@@ -159,9 +172,11 @@ def validate(records):
                                         for k in ("region", "family")):
                     raise ValueError(f"A bulletin without an MMI version needs years, market and family: {key}")
             elif version is None:
+                setups = entry.get("navigation", [])
+                app_version = any("appVersion" in setup for setup in setups)
                 if (kind != "owner" or not years or "mmiBuild" in entry
-                        or not any("appVersion" in setup for setup in entry.get("navigation", []))):
-                    raise ValueError(f"Unknown MMI needs a dated vehicle and an app version: {key}")
+                        or not (app_version or has_hud_comparison(setups))):
+                    raise ValueError(f"Unknown MMI needs a dated vehicle and an app version or HUD comparison: {key}")
             elif not isinstance(version, str) or not re.fullmatch(r"[PK]?[0-9]{4}", version):
                 raise ValueError(f"Invalid version: {key}")
         if "mmiBuild" in entry:
@@ -193,7 +208,13 @@ def phone_detail(setup, hud_fitted=None):
     elif "clusterGuidance" in setup:
         text += " · Cluster guidance" if outcome else " · No cluster guidance"
     hud = ""
-    if "hudGuidance" in setup:
+    if setup.get("hudView") == "street":
+        hud = ' data-hud="street"'
+        text += " · Street name only on HUD"
+    elif setup.get("hudView") == "arrows":
+        hud = ' data-hud="shown"'
+        text += " · Arrows shown on HUD"
+    elif "hudGuidance" in setup:
         hud = ' data-hud="shown"' if setup["hudGuidance"] else ' data-hud="none"'
         text += " · HUD guidance" if setup["hudGuidance"] else " · No HUD guidance"
     elif hud_fitted is False:

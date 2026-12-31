@@ -138,6 +138,34 @@
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343"
   },
   {
+    "id": "s6-c8-hud",
+    "kind": "owner",
+    "models": ["S6"],
+    "variant": "C8",
+    "years": [2025],
+    "version": null,
+    "navigation": [
+      {"app": "Apple Maps", "clusterArrows": true, "hudView": "street"},
+      {"app": "Apple Maps", "hudView": "arrows"}
+    ],
+    "summary": "At delivery the cluster showed an arrow and distance. The head-up display gave only the next street name. After a January 2026 update the driver also saw arrows on the windscreen.",
+    "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73588185"
+  },
+  {
+    "id": "rs6-c8-hud",
+    "kind": "owner",
+    "models": ["RS6"],
+    "variant": "C8",
+    "years": [2023],
+    "version": null,
+    "navigation": [
+      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": false},
+      {"system": "CarPlay", "app": "Apple Maps", "hudGuidance": false}
+    ],
+    "summary": "The driver tried both apps through CarPlay and saw no directions on the head-up display. The post leaves the cluster result open.",
+    "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html"
+  },
+  {
     "id": "q4-p3812",
     "kind": "owner",
     "models": ["Q4 e-tron"],
