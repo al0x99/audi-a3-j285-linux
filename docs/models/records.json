@@ -466,6 +466,116 @@
     "source": "https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80"
   },
   {
+    "id": "a1-mh2p-p2711",
+    "kind": "version",
+    "models": ["A1"],
+    "variant": "Sportback",
+    "years": [2019],
+    "train": "MH2p_ER_AU_P2711",
+    "summary": "The A1 driver reported the AU train and a 10.25-inch cluster.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/50"
+  },
+  {
+    "id": "q3-mh2p-p2711",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "F3",
+    "years": [2020],
+    "train": "MH2p_ER_AU_P2711",
+    "summary": "The 2020 Q3 uses the same reported train as the A1. This driver listed a 12.3-inch cluster.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/72"
+  },
+  {
+    "id": "a7-mh2p-p2711",
+    "kind": "version",
+    "models": ["A7"],
+    "variant": "Sportback C8",
+    "years": [2019],
+    "region": "UK",
+    "train": "MH2p_ER_AUG35_P2711",
+    "summary": "The driver identified the UK Sportback and the full AUG35 train.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/77"
+  },
+  {
+    "id": "etron-mh2p-er-p2711",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "55 quattro",
+    "years": [2020],
+    "region": "UK",
+    "train": "MH2p_ER_AUG35_P2711",
+    "summary": "This right-hand drive e-tron shares the UK A7’s reported train.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/3"
+  },
+  {
+    "id": "etron-mh2p-us-p2711",
+    "kind": "version",
+    "models": ["e-tron"],
+    "years": [2019],
+    "region": "US",
+    "train": "MH2p_US_AUG35_P2711",
+    "summary": "This US e-tron has the same suffix as the UK car. The market segment of the train differs.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/54"
+  },
+  {
+    "id": "a6l-mh2p-p2711",
+    "kind": "version",
+    "models": ["A6L"],
+    "variant": "C8",
+    "region": "China",
+    "train": "MH2p_AS_AUG35_P2711",
+    "summary": "The driver identified a Chinese-market A6L. The AS train ends in the same four digits as the UK and US examples.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/70"
+  },
+  {
+    "id": "q3-mh2p-p2873",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "F3",
+    "years": [2019],
+    "train": "MH2p_ER_AU_P2873",
+    "summary": "This Q3 driver reported P2873 on the AU train. The 2020 Q3 report lists P2711.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/13"
+  },
+  {
+    "id": "a6-mh2p-p2873",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "C8 50 TFSI e",
+    "years": [2020],
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "The driver identified a 2020 A6 with a head-up display.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/47"
+  },
+  {
+    "id": "rs6-mh2p-p2873",
+    "kind": "version",
+    "models": ["RS6"],
+    "variant": "C8",
+    "years": [2020],
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "This RS6 has the same reported software train as the 2020 A6.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/60"
+  },
+  {
+    "id": "a7-mh2p-p2873",
+    "kind": "version",
+    "models": ["A7"],
+    "variant": "C8",
+    "train": "MH2p_AS_AUG35_P2873",
+    "summary": "This A7 report lists AS and P2873. The UK Sportback report lists ER and P2711.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/40"
+  },
+  {
+    "id": "q7-mh2p-p2873",
+    "kind": "version",
+    "models": ["Q7"],
+    "years": [2020],
+    "train": "MH2P_US_AUG35_P2873",
+    "summary": "The driver reported a 2020 Q7 with a head-up display and the US train.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/46"
+  },
+  {
     "id": "s3-4143",
     "kind": "version",
     "models": ["S3"],
