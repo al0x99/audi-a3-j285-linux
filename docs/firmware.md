@@ -68,7 +68,31 @@ I ran two tests per release using C3 index 9. In each test I started a subset of
 
 None of the four runs reached the normal system startup signal. The phone integration processes did not start in this test.
 
-The [paired A3 display results](results.md#cluster-and-centre-screen-together) use P3853. The P4398 service test did not drive a J285 or connect a phone. An independent phone map on P4398 remains unconfirmed.
+### The P4398 player on an A3 cluster
+
+I saw USB track titles, elapsed time and a moving progress bar between the dials of an emulated A3 8Y cluster. The **interface came from P4398**. The MMI services still ran P3853 and the J285 ran SW0088. I used a virtual USB drive. No phone or car was connected.
+
+I ran eight sessions, four with each interface. I checked the files the browser loaded against the original C3 application and resource images. With both interfaces I saw the MMI acknowledge Audio without a matching response from the cluster. I checked the [cluster image](results.md#cluster-and-centre-screen-together) separately from the command response.
+
+In the last four sessions I collected extra samples whenever both sides reported Audio. Two sessions let me verify changing titles and times on the cluster.
+
+| Interface and duration | Player changes matched / checked | Why the full video check stayed open |
+|---|---|---|
+| P4398, 254 s | 34 / 40 | Some decoded frames had no matching return from the renderer |
+| P3853, 254 s | Inconclusive | The cluster stayed on the trip computer |
+| P3853, 247 s | Inconclusive | A duplicate renderer record made the trace ambiguous |
+| P4398, 247 s | 118 / 121 | Two source frames could explain one display update |
+
+These counts cover selected changes in the 539 × 384 player area. I matched the source by timing, then compared the rendered pixels against a bilinear prediction with a tolerance of one level per RGB channel. Swapping the two titles in each check produced a mismatch. The test excludes the heading, sound and the rest of the video stream. The session timings differed, so I cannot rank the releases by reliability.
+
+For a simpler check on your own 1920 × 720 PNGs, compare just the title. In the 247-second P4398 run, 3,517 of 23,870 title pixels changed between *Space Echo* and *Urban*. Ignoring one level of rounding left 3,451. This [counter](results.md#try-the-frame-counter-check) compares two displayed images. It cannot identify their source.
+
+```sh
+uv run --with pillow tools/count_changes.py --box 725 240 1110 302 first.png second.png
+uv run --with pillow tools/count_changes.py --box 725 240 1110 302 --tolerance 1 first.png second.png
+```
+
+A full P4398 session and an independent phone map on the cluster remain open questions.
 
 ## Read your own configuration locally
 
