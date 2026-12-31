@@ -1,0 +1,203 @@
+[
+  {
+    "id": "a3-4398",
+    "kind": "owner",
+    "models": ["A3"],
+    "variant": "8Y",
+    "years": [2024],
+    "version": "4398",
+    "summary": "CarPlay gave turn arrows and distances in the cluster and head-up display. The owner saw no phone map.",
+    "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
+  },
+  {
+    "id": "q5-p4398",
+    "kind": "owner",
+    "models": ["Q5"],
+    "variant": "FY",
+    "years": [2021],
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P4398",
+    "summary": "The driver saw turn arrows and distances in the virtual cockpit and head-up display during phone navigation.",
+    "source": "https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/"
+  },
+  {
+    "id": "a6-3617",
+    "kind": "owner",
+    "models": ["A6"],
+    "variant": "C8",
+    "version": "3617",
+    "summary": "With Android Auto navigating on the centre screen, the cluster kept Audi’s map. The driver saw no turn arrows or route line between the dials.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343"
+  },
+  {
+    "id": "q4-p3812",
+    "kind": "owner",
+    "models": ["Q4 e-tron"],
+    "years": [2023],
+    "region": "Europe",
+    "train": "MHI3_ER_AUASUV_P3812",
+    "summary": "The driver could still zoom Audi’s map with the steering wheel while Apple Maps guided the route.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707",
+    "cluster": "SW1131"
+  },
+  {
+    "id": "rs5-p4430",
+    "kind": "owner",
+    "models": ["RS5"],
+    "variant": "B9.5",
+    "years": [2023],
+    "region": "US",
+    "train": "MHI3_US_AU_P4430",
+    "summary": "Apple Maps showed the next turn inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.",
+    "source": "https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/"
+  },
+  {
+    "id": "rs3-4430",
+    "kind": "owner",
+    "models": ["RS3"],
+    "variant": "8Y",
+    "years": [2023],
+    "version": "4430",
+    "summary": "The owner reported navigation information in the cluster and head-up display after an update. The report leaves the map source open.",
+    "source": "https://www.audizine.com/threads/mmi-update-available-for-8y-carplay-android-auto-nav-in-virtual-cockpit-and-hud.1006888/#post-15203029"
+  },
+  {
+    "id": "a6-4397",
+    "kind": "owner",
+    "models": ["A6"],
+    "version": "4397",
+    "summary": "An A6 owner described turn symbols in the cluster and head-up display with Apple Maps and Google Maps. The full software train is unknown.",
+    "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14"
+  },
+  {
+    "id": "a6-4014",
+    "kind": "owner",
+    "models": ["A6"],
+    "years": [2024],
+    "version": "4014",
+    "summary": "This driver did not see CarPlay turn symbols. The report leaves the navigation app and equipment unspecified.",
+    "source": "https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286"
+  },
+  {
+    "id": "a3-p3853",
+    "kind": "bench",
+    "models": ["A3"],
+    "variant": "8Y",
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P3853",
+    "cluster": "J285 SW0088",
+    "summary": "Original cluster software displayed a simulated map. No iPhone was connected. The CarPlay configuration examined targets the centre display.",
+    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/results.md#audis-own-smartphone-software"
+  },
+  {
+    "id": "mhi3-er-p3853",
+    "kind": "package",
+    "models": [],
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P3853",
+    "part": "8W0 906 961 BA",
+    "summary": "CarPlay route guidance and alternate screen settings are absent. Android Auto navigation status is disabled.",
+    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
+  },
+  {
+    "id": "mhi3-er-p4398",
+    "kind": "package",
+    "models": [],
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P4398",
+    "part": "8W0 906 961 DG",
+    "summary": "CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.",
+    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
+  },
+  {
+    "id": "us-a4-a5-p3853",
+    "kind": "bulletin",
+    "models": ["A4", "A5"],
+    "years": [2020, 2021, 2022],
+    "region": "US",
+    "family": "MHI3",
+    "version": "P3853",
+    "part": "8W0 906 961 BB",
+    "summary": "Audi lists this media number for MIB3 in the A4 and A5. The bulletin covers several body styles and model years.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "us-q3-p3853",
+    "kind": "bulletin",
+    "models": ["Q3"],
+    "years": [2022],
+    "region": "US",
+    "family": "MHI3",
+    "version": "P3853",
+    "part": "8W0 906 961 BB",
+    "summary": "The Q3 appears under model year 2022 in this bulletin. Its media reference is shared with the A4, A5 and Q5.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "us-q5-p3853",
+    "kind": "bulletin",
+    "models": ["Q5"],
+    "years": [2021, 2022],
+    "region": "US",
+    "family": "MHI3",
+    "version": "P3853",
+    "part": "8W0 906 961 BB",
+    "summary": "Audi lists the US Q5 with MHI3 media ending in BB. The European P3853 package examined here ends in BA.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "us-premium-p3853",
+    "kind": "bulletin",
+    "models": ["A6", "A7", "A8", "Q7", "Q8", "e-tron"],
+    "years": [2021, 2022],
+    "region": "US",
+    "family": "MPR3",
+    "version": "P3853",
+    "part": "8W0 906 961 AT",
+    "summary": "Audi groups these cars under MPR3. The e-tron entry covers the original SUV family. The Q4 e-tron is a separate model.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "us-etron-gt-p3853",
+    "kind": "bulletin",
+    "models": ["e-tron GT"],
+    "years": [2022],
+    "region": "US",
+    "family": "MPR3",
+    "version": "P3853",
+    "part": "8W0 906 961 AT",
+    "summary": "The 2022 e-tron GT shares the MPR3 media reference with the A6, A7 and A8.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "a3-p3454",
+    "kind": "question",
+    "models": ["A3"],
+    "variant": "8Y",
+    "years": [2021],
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P3454",
+    "summary": "Can a phone supply a separate map to the Virtual Cockpit Plus on this setup?",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7"
+  },
+  {
+    "id": "q4-p3873",
+    "kind": "question",
+    "models": ["Q4 e-tron"],
+    "region": "China",
+    "train": "MHI3_AS_AUASUV_P3873",
+    "alsoAsked": "P4373",
+    "summary": "What appears during a CarPlay route on the Chinese unit? Both versions remain untested here.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8237586536"
+  },
+  {
+    "id": "q5-p3696",
+    "kind": "question",
+    "models": ["Q5"],
+    "years": [2021],
+    "region": "US",
+    "train": "MHI3_US_AU_P3696",
+    "summary": "Can the Bosch FPK2 cluster display a second CarPlay view? The A3 bench cannot answer this for the Q5.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8111549258"
+  }
+]

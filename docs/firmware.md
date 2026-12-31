@@ -4,6 +4,22 @@
 
 This comparison covers two European MHI3 packages. It cannot tell you which software to install. A four-digit number alone does not identify a package.
 
+## Reading the model index
+
+The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) separates observations from software references. Select a model to see records that name that car. Choose **All models** to include package inspections with no confirmed vehicle assignment.
+
+For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package ending in BA. In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists BB for the MHI3 group and AT for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
+
+| Evidence | What it establishes |
+|---|---|
+| Owner report | What one driver saw with their hardware and apps |
+| Bench result | What ran on the stated emulated hardware |
+| Package settings | Values in local files, including whether a field was missing |
+| Audi bulletin | A model, year and media reference in that document |
+| Open question | A setup someone asked about, with no confirmed outcome |
+
+The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
+
 ## Navigation settings
 
 | Setting | MHI3_ER_AU_P3853 | MHI3_ER_AU_P4398 |

@@ -18,11 +18,11 @@ a:hover { text-decoration-thickness: 2px }
 :focus-visible, label:has(input[type=radio]:focus-visible) { outline: 3px solid var(--amber); outline-offset: 4px }
 .sr, input[type=radio] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 [hidden] { display: none !important }
-nav { display: flex; align-items: center; gap: 1.8rem; border-bottom: 1px solid #34393d; padding-block: 1.1rem }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1.8rem; border-bottom: 1px solid #34393d; padding-block: 1.1rem }
 nav a { font-weight: 500; text-decoration: none; padding-block: .4rem }
 nav a:hover { text-decoration: underline }
 .brand { font-size: 1.15rem; font-weight: 700; margin-right: auto; letter-spacing: -.03em }
-nav a:last-child { color: #a7bfff }
+nav a[aria-current] { color: #a7bfff }
 .intro { display: grid; grid-template-columns: 42fr 58fr; align-items: center; gap: 4%; padding-block: clamp(2.5rem,5vw,5rem) }
 h1 { font-size: clamp(2rem,3.8vw,3.2rem); line-height: 1.06; letter-spacing: -.052em; font-weight: 650; text-wrap: balance }
 fieldset { display: flex; padding: 0; gap: .25rem; border: 0; margin-block: 1.7rem 1rem; min-width: 0 }
@@ -54,7 +54,7 @@ thead th { border-bottom-color: #7e8993; font-size: .92rem; color: #4a5763; padd
 tbody th { width: 16% }
 small { display: block; font-size: .9rem; color: #51606e; font-weight: 400 }
 td:nth-child(2) { width: 24%; overflow-wrap: anywhere }
-td:last-child { white-space: nowrap; padding-right: 0 }
+td:last-child { padding-right: 0; width: 14% }
 td:nth-child(3) { padding-right: 2rem }
 .paper a, button { color: #204e9d; font-weight: 550 }
 button { font: inherit; background: transparent; padding: .5rem 0; cursor: pointer; border: 0; text-decoration: underline }
@@ -72,8 +72,8 @@ footer > p a { float: right }
   #filter { width: 100% }
   table, tbody { display: block }
   thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-  tr { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; border-top: 1px solid var(--line); padding-block: 1rem }
-  td, tbody th, td:nth-child(2), td:nth-child(3) { width: auto; padding: 0; border: 0 }
+  tr { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: .5rem 1rem; border-top: 1px solid var(--line); padding-block: 1rem }
+  td, tbody th, td:nth-child(2), td:nth-child(3), td:last-child { width: auto; padding: 0; border: 0; overflow-wrap: anywhere }
   td:nth-child(2) { text-align: right }
   td:nth-child(n+3) { grid-column: 1 / -1 }
   td a { display: inline-block; padding-block: .4rem }
@@ -99,7 +99,6 @@ footer > p a { float: right }
   tr { gap: .7rem }
 }
 @media (max-width: 23rem) {
-  nav { flex-wrap: wrap }
   fieldset label { font-size: .8rem }
   .notes { min-height: 7.5em }
 }

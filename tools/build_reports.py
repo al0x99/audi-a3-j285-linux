@@ -1,0 +1,112 @@
+"""Refresh the static Audi model index and the subset about cluster navigation."""
+
+import argparse
+import json
+import re
+from html import escape
+from pathlib import Path
+from urllib.parse import urlsplit
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+LABELS = {
+    "owner": "Owner report",
+    "bench": "Bench result",
+    "package": "Package settings",
+    "bulletin": "Audi bulletin",
+    "question": "Open question",
+}
+
+
+def validate(records):
+    seen = set()
+    for entry in records:
+        key = entry["id"]
+        if not re.fullmatch(r"[a-z0-9-]+", key) or key in seen:
+            raise ValueError(f"Invalid or duplicate record ID: {key}")
+        seen.add(key)
+        link = urlsplit(entry["source"])
+        if link.scheme != "https" or not link.hostname or link.username or link.password:
+            raise ValueError(f"Expected a public HTTPS source: {key}")
+        kind = entry["kind"]
+        if kind not in LABELS or not entry["summary"].strip():
+            raise ValueError(f"Missing evidence for {key}")
+        models = entry["models"]
+        if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
+            raise ValueError(f"Invalid model names: {key}")
+        if (kind == "package") != (models == []):
+            raise ValueError(f"Only package inspections omit vehicle models: {key}")
+        years = entry.get("years", [])
+        if years and (not all(type(y) is int and 1900 <= y <= 2100 for y in years)
+                      or years != sorted(set(years))):
+            raise ValueError(f"Use distinct model years in ascending order: {key}")
+        if ("train" in entry) == ("version" in entry):
+            raise ValueError(f"Give the reported train or version: {key}")
+        if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
+            raise ValueError(f"Incomplete software train: {key}")
+        if "version" in entry and not re.fullmatch(r"[PK]?[0-9]{4}", entry["version"]):
+            raise ValueError(f"Invalid version: {key}")
+
+
+def detail(*values):
+    text = " · ".join(str(value) for value in values if value)
+    return f"<small>{escape(text)}</small>" if text else ""
+
+
+def row(entry, index):
+    key, kind = entry["id"], entry["kind"]
+    models = entry["models"]
+    car = ", ".join(models) or "Package only"
+    if "variant" in entry:
+        car += " " + entry["variant"]
+    years = entry.get("years", [])
+    period = ", ".join(map(str, years))
+    if len(years) > 1 and years[-1] - years[0] == len(years) - 1:
+        period = f"{years[0]}–{years[-1]}"
+    context = detail(period, entry.get("region"), entry.get("cluster"))
+    if "train" in entry:
+        prefix, suffix = entry["train"].rsplit("_", 1)
+        version = f"{prefix}_<wbr>{suffix}"
+    else:
+        version = escape(entry["version"])
+    attrs = ""
+    if index:
+        attrs = f' data-models="{escape("|".join(models))}" data-kind="{kind}"'
+        version = f'<a class="permalink" href="#{key}">{version}</a>'
+        note = entry.get("part") or ("Number only" if "version" in entry else "")
+        version += detail(entry.get("family"), note)
+    if "alsoAsked" in entry:
+        version += detail("Also asked about " + entry["alsoAsked"])
+    label = escape(f"{LABELS[kind]} for {car}, {entry.get('train') or entry['version']}")
+    return f"""      <tr id="{key}"{attrs}>
+        <th scope="row">{escape(car)}{context}</th>
+        <td>{version}</td>
+        <td>{escape(entry["summary"], quote=False)}</td>
+        <td><a href="{escape(entry["source"])}" aria-label="{label}">{LABELS[kind]}</a></td>
+      </tr>"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Fail if the tables are out of date")
+    args = parser.parse_args()
+    records = json.loads((DOCS / "models/records.json").read_text(encoding="utf-8"))
+    validate(records)
+    for name in ("navigation", "models"):
+        index = name == "models"
+        rows = [row(r, index) for r in records if index or r["kind"] in {"owner", "bench", "question"}]
+        path = DOCS / name / "index.html"
+        page = path.read_text(encoding="utf-8")
+        if page.count("<tbody>") != 1 or page.count("</tbody>") != 1:
+            raise ValueError(f"Expected one table in {path}")
+        before, body = page.split("<tbody>")
+        after = body.split("</tbody>")[1]
+        updated = before + "<tbody>\n" + "\n".join(rows) + "\n      </tbody>" + after
+        if updated != page:
+            if args.check:
+                raise SystemExit(f"Run tools/build_reports.py to refresh {name}")
+            path.write_text(updated, encoding="utf-8")
+        print(f"{name}: {len(rows)} entries")
+
+
+if __name__ == "__main__":
+    main()
