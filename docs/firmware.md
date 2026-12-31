@@ -214,6 +214,8 @@ uv run --with pillow tools/count_changes.py --box 725 240 1110 302 first.png sec
 uv run --with pillow tools/count_changes.py --box 725 240 1110 302 --tolerance 1 first.png second.png
 ```
 
+I also [matched the title and timer across two P4398 recordings](results.md#how-can-i-compare-recordings-that-start-at-different-times) to compare the progress bar at the same displayed second.
+
 A full P4398 session and an independent phone map on the cluster remain open questions.
 
 ### Two FM list frames

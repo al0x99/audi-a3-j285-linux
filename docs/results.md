@@ -86,6 +86,34 @@ The counter reads one directory in filename order or individual PNGs in the orde
 
 To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel counts once if any channel changes by **more than** the threshold (0–255, default 0). The [USB player comparison](firmware.md#the-p4398-player-on-an-a3-cluster) shows how much this changes a title count.
 
+### How can I compare recordings that start at different times?
+
+In two A3 recordings the track *Moon* reached 0:01 at different frame numbers. The player matched exactly. A muted speaker in one header and a music note in the other accounted for all **458 changed pixels** on the full display.
+
+Use `--match-box` to identify a state by exact pixels. Then use `--box` to check a different area. The two directories can contain different numbers of PNGs. Try it with the [sample folders](#try-the-frame-counter-check).
+
+```sh
+uv run --with pillow tools/count_changes.py --match-box 464 344 496 376 --box 1424 344 1456 376 samples/visible samples/transport
+```
+
+The left box identifies two states, a square or an empty space. The right box matches in **2 of 2** states. Each directory has five frames. Repeated images count once per state.
+
+For the [P4398 player](firmware.md#the-p4398-player-on-an-a3-cluster) I used two match boxes, the title and the timer. Both must match. This example compares the progress bar on local 1920 × 720 captures.
+
+```sh
+uv run --with pillow tools/count_changes.py \
+  --match-box 725 240 1110 302 --match-box 970 508 1182 558 \
+  --box 726 560 1195 579 run-a run-b
+```
+
+I compared 65 and 76 verified player captures from two runs of the P4398 interface with P3853 services. They shared 62 title and timer combinations across ten tracks. For **61**, each recording had a single bar image and both sides agreed. The remaining combination had multiple bar images with only a partial overlap. The counter keeps that case separate. Across all 61 single matches the same 458 header pixels differed.
+
+- **Only A or B** counts states missing from the other recording.
+- **Multiple views** means at least one recording has different images for the same state. The sets can be identical, overlap partly or have no image in common.
+- Omit `--box` to check the whole image at the same resolution. With different frame sizes, specify a rectangle that fits both. Keep a fixed resolution within each folder.
+
+This mode compares exact RGB after compositing over black. It ignores order, duration and filenames. It cannot measure delay or read the text. Leave out `--source` and `--tolerance`.
+
 ### Which area changed first?
 
 To compare a gauge with a map, start with a still frame before the view changes. Use two fixed rectangles in the same sequence of PNGs. The first `--box` is A and the second is B. Keep clocks and unrelated labels outside both boxes.
