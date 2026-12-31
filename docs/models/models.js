@@ -5,7 +5,8 @@ const evidence = document.querySelector('#evidence');
 const table = document.querySelector('table');
 const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
-const comparison = /^#compare-([0-9]{4}|[0-9]{7}(?:\/[1-9][0-9]*)?|[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\/[A-Z])?)$/i;
+const bulletinNumber = /^[0-9]{7}(?:\/[1-9][0-9]*)?$/;
+const softwareNumber = /^(?:[0-9]{4}|[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\/[A-Z])?)$/i;
 
 function normalise(text) {
   return text.toLowerCase().replace(/[\s._-]+/g, '').replace(/^(\d\d)\*$/, '$1xx');
@@ -15,25 +16,40 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
   numbers: row.dataset.numbers.split(' '),
+  packageVersion: row.dataset.package,
   software: normalise(row.cells[1].textContent),
   bulletins: row.dataset.bulletin ? [row.dataset.bulletin, row.dataset.bulletin.split('/')[0]] : [],
 }));
 
 const models = new Set(records.flatMap(record => record.models));
+const packages = new Set(records.map(record => record.packageVersion).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   model.add(new Option(name, name));
 }
 
+function shareable(value) {
+  return softwareNumber.test(value) || bulletinNumber.test(value) || packages.has(value);
+}
+
+function comparisonNumber() {
+  return version.value.trim().replace(/^tsb\s*(?=[0-9]{7})/i, '').replace(/\s*\/\s*/, '/');
+}
+
 function showRecords() {
   let total = 0;
-  const query = normalise(version.value);
-  const bulletin = query.replace(/^tsb/, '');
-  const exact = /^[0-9]{4}$/.test(version.value.trim());
+  const number = comparisonNumber();
+  const query = normalise(number);
+  const isBulletin = bulletinNumber.test(number);
+  const exact = /^[0-9]{4}$/.test(number);
+  const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
   for (const record of records) {
     const { row } = record;
-    const found = exact ? record.numbers.includes(query) :
-      record.software.includes(query) || record.bulletins.includes(bulletin);
+    let found;
+    if (exact) found = record.numbers.includes(query);
+    else if (isBulletin) found = record.bulletins.includes(number);
+    else if (dotted && record.packageVersion) found = record.packageVersion === number;
+    else found = record.software.includes(query);
     row.hidden = (model.value && !record.models.includes(model.value)) ||
       (evidence.value && row.dataset.kind !== evidence.value) ||
       !found;
@@ -45,10 +61,10 @@ function showRecords() {
 }
 
 function selectionHash() {
-  const number = version.value.trim().replace(/^tsb\s*(?=[0-9]{7})/i, '').replace(/\s*\/\s*/, '/');
+  const number = comparisonNumber();
   const target = '#compare-' + number.toUpperCase();
   // Keep free text out of shared addresses. Preserve existing comparison links.
-  if (number && !comparison.test(target)) return '';
+  if (number && !shareable(number)) return '';
   if (!model.value && !evidence.value) return number ? target : '';
   const params = new URLSearchParams();
   if (model.value) params.set('model', model.value);
@@ -70,14 +86,14 @@ function reset() {
 }
 
 function readSelection() {
-  const match = comparison.exec(location.hash);
-  if (match) return ['', '', match[1]];
+  const match = /^#compare-(.+)$/i.exec(location.hash);
+  if (match && shareable(match[1])) return ['', '', match[1]];
   const params = new URLSearchParams(location.hash.slice(1));
   const car = params.get('model') || '';
   const source = params.get('evidence') || '';
   const value = params.get('version') || '';
   if (!car && !source) return;
-  if ((car && !models.has(car)) || !sources.has(source) || (value && !comparison.test('#compare-' + value))) return;
+  if ((car && !models.has(car)) || !sources.has(source) || (value && !shareable(value))) return;
   if (params.size !== [car, source, value].filter(Boolean).length) return;
   return [car, source, value];
 }

@@ -136,6 +136,11 @@ def validate(records):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
             raise ValueError(f"Incomplete software train: {key}")
+        if "packageVersion" in entry:
+            package = entry["packageVersion"]
+            if (kind != "package" or "train" not in entry or not isinstance(package, str)
+                    or not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,6}", package)):
+                raise ValueError(f"Expected a numeric manifest version on a package record: {key}")
         if "alsoAsked" in entry:
             other = entry["alsoAsked"]
             if kind != "question" or not isinstance(other, str) or not re.fullmatch(r"[PK]?[0-9]{4}", other):
@@ -229,6 +234,9 @@ def row(entry, index):
         if "platform" in entry:
             note = "No MMI number"
         version += detail(entry.get("family"), note, entry.get("prCode"))
+        if "packageVersion" in entry:
+            attrs += f' data-package="{entry["packageVersion"]}"'
+            version += detail("Package " + entry["packageVersion"])
     if kind == "ota":
         version += detail("Update target", entry["campaign"], f'Revision {entry["revision"]}')
     elif "release" in entry:

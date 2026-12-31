@@ -23,6 +23,18 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
 
+### Which number should I report?
+
+For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.
+
+| Where the number came from | Example | Where it belongs |
+|---|---|---|
+| Centre unit, J794 (005F) | `4398` or the full train `MHI3_ER_AU_P4398` if known | MMI version in the [route report](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml) |
+| Instrument cluster, J285 (0017) | `SW0088` on the [A3 bench](how-it-works.md) | Optional equipment details |
+| Package manifest, `main.mnf` | [`1.0.17208`](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.17208) | Package settings in the index, under `packageVersion` in JSON |
+
+Audi identifies [both units in an A3 bulletin](https://static.nhtsa.gov/odi/tsbs/2021/MC-10193254-0001.pdf#page=1) about a blank map after startup on 2017–2019 cars. A symptom on one screen alone can leave the source unclear. For example, on certain US 2019–2020 e-trons, [Audi traced an unavailable layout option in the MMI to the cluster](https://static.nhtsa.gov/odi/tsbs/2020/MC-10177410-0001.pdf#page=1).
+
 ### When two cars show the same number
 
 A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
@@ -153,8 +165,8 @@ For example, [an A3 owner with software 4398](https://www.reddit.com/r/Audi/comm
 
 | Package | Media part number | Manifest version field (`PackageVersion`) | Application images checked |
 |---|---|---|---|
-| `MHI3_ER_AU_P3853` | 8W0 906 961 BA | 1.0.11920 | C1 (5), C3 (9, 11, 12) |
-| `MHI3_ER_AU_P4398` | 8W0 906 961 DG | 1.0.17208 | C3 (9, 11, 12), C6 (13), C7 (14) |
+| `MHI3_ER_AU_P3853` | 8W0 906 961 BA | [1.0.11920](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.11920) | C1 (5), C3 (9, 11, 12) |
+| `MHI3_ER_AU_P4398` | 8W0 906 961 DG | [1.0.17208](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.17208) | C3 (9, 11, 12), C6 (13), C7 (14) |
 
 The numbers in parentheses are package indexes. Several can contain identical data. Within each release, all copies of the two navigation configuration files had the same SHA-256 digests. Both files changed between releases.
 
@@ -236,7 +248,15 @@ python3 tools/mmi_config.py --compare \
   --android-auto before/gal.json after/gal.json
 ```
 
-You can add `--manifest before/main.mnf after/main.mnf` to include the software identifiers. The report groups the selected fields by outcome.
+You can add `--manifest before/main.mnf after/main.mnf` to include the software train and MU version. To compare just the manifests and include their package versions, run
+
+```sh
+python3 tools/mmi_config.py --compare --package-version --manifest before/main.mnf after/main.mnf
+```
+
+In the two files I checked, `manifest.mu_version` changed from `3853` to `4398` and `manifest.package_version` from `1.0.11920` to `1.0.17208`. The latter field is optional. Use `--package-version` with a single manifest as well. The reader accepts three numeric components separated by dots and reports a missing field as `null`.
+
+The report groups the selected fields by outcome.
 
 | Group | How to read it |
 |---|---|
