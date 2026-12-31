@@ -41,6 +41,20 @@ Later tests with KVM on a PC with an RTX 5090 presented between 41.8 and 47.9 im
 
 Moving the rasteriser to CUDA cut the replay of recorded scenes from 33 to 46 ms per frame to about 2 ms. Across 3.6 million memory page comparisons there were no differences. Live runs did show a few wrong pixels, so the CPU version remains the default.
 
+### Try the frame counter check
+
+From the repository root, run `python3 tools/generate_frames.py samples` with a new output directory. The [generator](../tools/generate_frames.py) uses the Python standard library. It makes five PNGs per folder. Load one folder at a time in filename order, from `000.png` to `004.png`, and compare decoded pixels in consecutive pairs.
+
+The square starts on the left, stays there for two frames, moves to the right for two frames and returns to the left. Only the second and fourth pairs change visibly.
+
+| Folder | Raster | Whole image changes | Visible changes |
+|---|---|---|---|
+| `alt` | 1440 × 540 | 2 of 4 | 2 of 4 |
+| `visible` | 1920 × 720 | 2 of 4 | 2 of 4 |
+| `transport` | 1920 × 722 | 4 of 4 | 2 of 4 |
+
+In `transport`, the bottom two rows alternate colour on every frame. They stand in for the two control lines on this particular bench. Compare the first 720 rows with `visible` and every corresponding pixel should match. The rows contain no valid control data. This test measures change counts only. Timing and CarPlay support remain separate questions.
+
 ## Audi's own smartphone software
 
 | Part | State | Evidence and limit |
