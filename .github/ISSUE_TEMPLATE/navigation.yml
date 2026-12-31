@@ -19,7 +19,7 @@ body:
     id: software
     attributes:
       label: Software in the car during the route
-      description: Copy the installed version, including any dots or suffix. Include the full software train and separate MMI build if known. Leave out pending updates. Write “unknown” if unavailable.
+      description: Copy the installed MMI version, including any dots or suffix. Add the full software train and MMI build if known. Leave out pending updates and package versions. Write “unknown” if unavailable.
       placeholder: MHI3_ER_AU_P3853 or 06.02.01/C
     validations:
       required: true
@@ -94,4 +94,4 @@ body:
     id: hardware
     attributes:
       label: Equipment, if known
-      description: Include the head unit and cluster part numbers, cluster software and any aftermarket interface. Omit serial numbers.
+      description: Include the head unit and cluster part numbers, cluster software and any aftermarket interface. If you have these details, label the MMI as J794 (005F) and the cluster as J285 (0017). Omit serial numbers.

@@ -58,6 +58,13 @@ def manifest(obj):
     return {"train": train, "mu_version": mu}
 
 
+def package_version(obj):
+    value = field(obj, "PackageVersion", str)
+    if value is not None and not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,6}", value):
+        raise ValueError("Unrecognised package version")
+    return value
+
+
 def carplay(obj):
     route = "iap2.modules.routeGuidance"
     surface = field(obj, "screen.esogfx.displayableID", int)
@@ -114,6 +121,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--compare", action="store_true",
                         help="Give two files per option, before then after, to compare selected fields.")
+    parser.add_argument("--package-version", action="store_true",
+                        help="Include the numeric PackageVersion from each --manifest file.")
     readers = (
         ("manifest", manifest, "main.mnf"),
         ("carplay", carplay, "dio_manager.json"),
@@ -123,6 +132,8 @@ def main():
         parser.add_argument("--" + key.replace("_", "-"), type=Path, action="extend",
                             nargs="+", metavar="FILE", help=name)
     args = parser.parse_args()
+    if args.package_version and not args.manifest:
+        parser.error("--package-version requires --manifest.")
     reports: list[dict[str, object]] = [{}, {}] if args.compare else [{}]
     for key, reader, _ in readers:
         paths = getattr(args, key)
@@ -134,7 +145,11 @@ def main():
             parser.error(f"{option} expects {expected}.")
         for index, path in enumerate(paths):
             try:
-                reports[index][key] = reader(read_config(path))
+                config = read_config(path)
+                section = reader(config)
+                if key == "manifest" and args.package_version:
+                    section["package_version"] = package_version(config)
+                reports[index][key] = section
             except (OSError, TypeError, ValueError, RecursionError):
                 side = (" (before)", " (after)")[index] if args.compare else ""
                 parser.error(f"Cannot read {option}{side}. Check the file and its format.")

@@ -433,6 +433,7 @@
     "models": [],
     "region": "Europe",
     "train": "MHI3_ER_AU_P3853",
+    "packageVersion": "1.0.11920",
     "part": "8W0 906 961 BA",
     "summary": "CarPlay route guidance and alternate screen settings are absent. Android Auto navigation status is disabled.",
     "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
@@ -443,6 +444,7 @@
     "models": [],
     "region": "Europe",
     "train": "MHI3_ER_AU_P4398",
+    "packageVersion": "1.0.17208",
     "part": "8W0 906 961 DG",
     "summary": "CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.",
     "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
