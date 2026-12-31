@@ -70,6 +70,21 @@ The counter reads one directory in filename order or individual PNGs in the orde
 
 To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel counts once if any channel changes by **more than** the threshold (0–255, default 0). The [USB player comparison](firmware.md#the-p4398-player-on-an-a3-cluster) shows how much this changes a title count.
 
+### Which pixels match a source for the first time?
+
+Use three PNGs at the same resolution. Take a source image, a display capture from before the change and one from after it. The counter ignores black source pixels, then checks each remaining position. A new match needs the exact source colour in the second capture and a different colour in the first. Pixels that already matched count separately.
+
+Try the [sample sequence](#try-the-frame-counter-check) above. Keep the two captures fixed and swap the source.
+
+```sh
+uv run --with pillow tools/count_changes.py --source samples/visible/003.png samples/visible/001.png samples/visible/002.png
+uv run --with pillow tools/count_changes.py --source samples/visible/000.png samples/visible/001.png samples/visible/002.png
+```
+
+Both runs count 2,048 changed pixels. The first finds 2,048 new matches to the square on the right, including the background where the square used to be. The second finds zero new matches to the square on the left. Add `--box 1424 344 1456 376` to check only the new square. The counts become 1,024 and zero.
+
+Use `--source` with exactly two display frames and without `--tolerance`. Shared graphics can match by coincidence. The [FM list check](firmware.md#two-fm-list-frames) also used timing and alternative sources.
+
 ### Did the album cover change?
 
 Compare titles and artwork separately. In two P3853 USB captures, a track change altered **1,446 of 22,950** pixels in the centre screen title and **0 of 43,442** in the artwork area. As a cross-check, switching from USB to radio changed 31,093 of 50,600 pixels in a slightly larger area. Both USB tracks used the same placeholder.

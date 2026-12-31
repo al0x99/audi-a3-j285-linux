@@ -100,6 +100,19 @@ uv run --with pillow tools/count_changes.py --box 725 240 1110 302 --tolerance 1
 
 A full P4398 session and an independent phone map on the cluster remain open questions.
 
+### Two FM list frames
+
+In a later 247-second run I traced two frames of the P4398 radio list to the emulated A3 cluster. The services still ran P3853 and the cluster ran SW0088. I used simulated stations. The first frame shows the FM heading fading in. The second shows two station names and 88.3 MHz. Both arrived before I asked the tuner to change stations.
+
+I compared each 1920 × 720 source with the cluster image before opening Audio and with the corresponding image afterwards.
+
+| Source | Nonblack pixels | Already matched before | New exact matches | New matches with the other source |
+|---|---:|---:|---:|---:|
+| FM heading | 1,012 | 0 | 558 | 0 |
+| Station list | 42,932 | 30 | 32,559 | 0 |
+
+The [local PNG counter](results.md#which-pixels-match-a-source-for-the-first-time) reproduces these counts. On the bench I also checked frame order, the active display and 378 comparisons against other source and display pairs. A second pixel-by-pixel implementation produced the same report. This identifies two displayed frames. The check does not cover every frame or measure sound.
+
 ## Read your own configuration locally
 
 With Python 3 and local text files you are entitled to use, run any combination of these options. Keep all files in a single invocation from the same package and variant.

@@ -15,7 +15,7 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 **What changed in MMI 4398?** I compared [CarPlay and Android Auto settings in P3853 and P4398](docs/firmware.md). The newer package enables turn guidance and leaves the CarPlay alternate screen disabled. The [local reader](tools/mmi_config.py) lets you compare settings without sharing your files.
 
-**Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services.
+**Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services. I also traced [two FM list frames](docs/firmware.md#two-fm-list-frames) to the cluster.
 
 ## What works
 
@@ -81,7 +81,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
 | [`docs/models`](docs/models) | [Public records in JSON](docs/models/records.json), indexed by model, software and type of evidence |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
-| [`tools`](tools) | Read MMI navigation settings, generate example frames and [measure visible changes](docs/results.md#try-the-frame-counter-check) |
+| [`tools`](tools) | Read MMI settings, [measure visible changes](docs/results.md#try-the-frame-counter-check) and [compare a source image with two captures](docs/results.md#which-pixels-match-a-source-for-the-first-time) |
 | [`docs`](docs) | Architecture, results and dead ends |
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
