@@ -20,6 +20,8 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
 
+An owner report can list several phone setups under `navigation`. Each entry pairs CarPlay or Android Auto with the app the driver named. Missing app names stay unknown. A version inside this list refers to iOS or Android Auto. The [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) lets you search for a combination such as `A6 Android Auto Google Maps`.
+
 ## Navigation settings
 
 | Setting | MHI3_ER_AU_P3853 | MHI3_ER_AU_P4398 |
