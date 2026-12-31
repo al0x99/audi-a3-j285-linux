@@ -1,0 +1,61 @@
+name: Navigation on the instrument cluster
+description: Share what appeared on each screen during a CarPlay or Android Auto route.
+title: "[Navigation] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one setup per issue. Use what you have already observed or check while parked. No changes to the car are needed.
+
+        This report will be public. Use text only. Leave out VINs, serial numbers, addresses, routes, logs, keys and firmware.
+  - type: input
+    id: car
+    attributes:
+      label: Car, model year and market
+      placeholder: Audi A3 8Y, 2024, Europe
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: MMI software
+      description: Give the full software train if known, or the number as shown. Write “unknown” if unavailable.
+      placeholder: MHI3_ER_AU_P3853
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone connection and navigation app
+      placeholder: Wireless CarPlay, Apple Maps, iOS 18
+    validations:
+      required: true
+  - type: dropdown
+    id: cluster
+    attributes:
+      label: What appeared between the dials?
+      description: Choose all that applied. An arrow can appear alongside a map.
+      multiple: true
+      options:
+        - Turn instructions or distance
+        - Built-in Audi map
+        - Phone app map
+        - Map of uncertain origin
+        - Same picture as the centre screen
+        - No navigation information
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did each screen show at the same time?
+      description: How did you recognise the map? Mention any changes when switching the centre screen to music. Describe the head-up display separately if present.
+      placeholder: The centre screen showed music. The cluster kept the same Audi map as before I connected my phone, with a new turn arrow on the right.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Equipment, if known
+      description: Include the head unit and cluster part numbers, cluster software and any aftermarket interface. Omit serial numbers.

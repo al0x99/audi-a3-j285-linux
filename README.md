@@ -81,7 +81,9 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 
 ## Questions and contributions
 
-Open an [issue](https://github.com/al0x99/audi-a3-j285-linux/issues) for corrections, questions or results from other MHI3 cars. Unit part numbers and software versions help. Please do not attach firmware, keys or a VIN.
+**What does your cluster show during a phone route?** [Share a CarPlay or Android Auto observation](https://github.com/al0x99/audi-a3-j285-linux/issues/new/choose). Include your MMI version and what both screens showed at the same time. [How to tell turn arrows, Audi maps and phone maps apart](docs/how-it-works.md#can-the-cluster-show-a-carplay-map).
+
+For other questions or corrections, [open an issue](https://github.com/al0x99/audi-a3-j285-linux/issues). Please leave out firmware, keys, logs and vehicle identifiers.
 
 ## Credits and licence
 
