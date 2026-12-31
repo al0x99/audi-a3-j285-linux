@@ -80,8 +80,14 @@ def validate(records):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
             raise ValueError(f"Incomplete software train: {key}")
-        if "version" in entry and not re.fullmatch(r"[PK]?[0-9]{4}", entry["version"]):
-            raise ValueError(f"Invalid version: {key}")
+        if "version" in entry:
+            version = entry["version"]
+            if version is None:
+                if (kind != "owner" or not years or "mmiBuild" in entry
+                        or not any("appVersion" in setup for setup in entry.get("navigation", []))):
+                    raise ValueError(f"Unknown MMI needs a dated vehicle and an app version: {key}")
+            elif not isinstance(version, str) or not re.fullmatch(r"[PK]?[0-9]{4}", version):
+                raise ValueError(f"Invalid version: {key}")
         if "mmiBuild" in entry:
             build = entry["mmiBuild"]
             if (kind != "owner" or not isinstance(build, str)
@@ -126,18 +132,18 @@ def row(entry, index):
         prefix, suffix = entry["train"].rsplit("_", 1)
         version = f"{prefix}_<wbr>{suffix}"
     else:
-        version = escape(entry["version"])
+        version = escape(entry["version"] or "MMI unknown")
     attrs = f' data-models="{escape("|".join(models))}"'
     if index:
         attrs += f' data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
-        note = entry.get("part") or ("Number only" if "version" in entry and "mmiBuild" not in entry else "")
+        note = entry.get("part") or ("Number only" if entry.get("version") and "mmiBuild" not in entry else "")
         version += detail(entry.get("family"), note, entry.get("prCode"))
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
-    software = entry.get("train") or entry.get("version") or entry["part"]
+    software = entry.get("train") or entry.get("version") or entry.get("part") or "MMI unknown"
     label = escape(f"{LABELS[kind]} for {car}, {software}")
     setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>
