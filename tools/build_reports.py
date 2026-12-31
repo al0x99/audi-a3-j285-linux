@@ -23,6 +23,25 @@ def check_source(url, key):
         raise ValueError(f"Expected a public HTTPS source: {key}")
 
 
+def check_setup(setup, key):
+    fields = {"system", "app", "version", "appVersion", "clusterArrows", "source"}
+    if not isinstance(setup, dict) or setup.keys() - fields:
+        raise ValueError(f"Unknown phone setup fields: {key}")
+    if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k != "clusterArrows"):
+        raise ValueError(f"Invalid phone setup: {key}")
+    if "system" in setup:
+        if setup["system"] not in ("CarPlay", "Android Auto"):
+            raise ValueError(f"Unknown phone system: {key}")
+    elif "app" not in setup or "version" in setup:
+        raise ValueError(f"Missing phone system: {key}")
+    if "appVersion" in setup and "app" not in setup:
+        raise ValueError(f"Missing app name: {key}")
+    if "clusterArrows" in setup and type(setup["clusterArrows"]) is not bool:
+        raise ValueError(f"Invalid cluster observation: {key}")
+    if "source" in setup:
+        check_source(setup["source"], key)
+
+
 def validate(records):
     seen = set()
     for entry in records:
@@ -39,12 +58,7 @@ def validate(records):
             if kind != "owner" or not isinstance(setups, list) or not setups:
                 raise ValueError(f"Only owner reports can list phone setups: {key}")
             for setup in setups:
-                if (not isinstance(setup, dict) or setup.get("system") not in ("CarPlay", "Android Auto")
-                        or setup.keys() - {"system", "app", "version", "source"}
-                        or not all(isinstance(s, str) and s.strip() for s in setup.values())):
-                    raise ValueError(f"Invalid phone setup: {key}")
-                if "source" in setup:
-                    check_source(setup["source"], key)
+                check_setup(setup, key)
         models = entry["models"]
         if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
             raise ValueError(f"Invalid model names: {key}")
@@ -68,10 +82,15 @@ def detail(*values):
 
 
 def phone_detail(setup):
-    system = setup["system"]
+    system = setup.get("system", "")
     if "version" in setup:
         system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
-    text = escape(system + " · " + setup.get("app", "App unknown"))
+    app = setup.get("app", "App unknown")
+    if "appVersion" in setup:
+        app += " " + setup["appVersion"]
+    text = escape(" · ".join(filter(None, (system, app))))
+    if "clusterArrows" in setup:
+        text += " · Arrows shown" if setup["clusterArrows"] else " · No arrows"
     if "source" in setup:
         text = f'<a href="{escape(setup["source"])}">{text}</a>'
     return f'<small class="phone-setup">{text}</small>'
