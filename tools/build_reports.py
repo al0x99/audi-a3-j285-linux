@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 LABELS = {
     "owner": "Owner report",
+    "version": "Version only",
     "bench": "Bench result",
     "package": "Package settings",
     "bulletin": "Audi bulletin",
@@ -64,6 +65,8 @@ def validate(records):
             raise ValueError(f"Invalid model names: {key}")
         if (kind == "package") != (models == []):
             raise ValueError(f"Only package inspections omit vehicle models: {key}")
+        if kind == "version" and len(models) != 1:
+            raise ValueError(f"Record the software seen on one model at a time: {key}")
         years = entry.get("years", [])
         if years and (not all(type(y) is int and 1900 <= y <= 2100 for y in years)
                       or years != sorted(set(years))):
@@ -137,7 +140,8 @@ def row(entry, index):
     if index:
         attrs += f' data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
-        note = entry.get("part") or ("Number only" if entry.get("version") and "mmiBuild" not in entry else "")
+        number_only = kind != "version" and entry.get("version") and "mmiBuild" not in entry
+        note = entry.get("part") or ("Number only" if number_only else "")
         version += detail(entry.get("family"), note, entry.get("prCode"))
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])

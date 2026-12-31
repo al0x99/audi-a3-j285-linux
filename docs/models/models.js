@@ -37,7 +37,9 @@ function showRecords() {
 }
 
 function change() {
-  if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
+  const number = version.value.trim();
+  const hash = !model.value && !evidence.value && /^[0-9]{4}$/.test(number) ? '#compare-' + number : '';
+  if (location.hash !== hash) history.replaceState(null, '', location.href.split('#')[0] + hash);
   showRecords();
 }
 
@@ -48,9 +50,10 @@ function reset() {
 }
 
 function followLink() {
-  if (location.hash === '#compare-3853') {
+  const comparison = /^#compare-([0-9]{4})$/.exec(location.hash);
+  if (comparison) {
     reset();
-    version.value = '3853';
+    version.value = comparison[1];
     showRecords();
     tools.scrollIntoView();
     version.focus({ preventScroll: true });

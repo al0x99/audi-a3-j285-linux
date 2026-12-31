@@ -114,6 +114,15 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/"
   },
   {
+    "id": "rs4-4398",
+    "kind": "owner",
+    "models": ["RS4"],
+    "version": "4398",
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true}],
+    "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.",
+    "source": "https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566"
+  },
+  {
     "id": "rs5-p4430",
     "kind": "owner",
     "models": ["RS5"],
@@ -156,6 +165,22 @@
     "navigation": [{"system": "CarPlay"}],
     "summary": "This driver did not see turn symbols. The equipment is unknown.",
     "source": "https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286"
+  },
+  {
+    "id": "s3-4143",
+    "kind": "version",
+    "models": ["S3"],
+    "version": "4143",
+    "summary": "The driver checked the S3 after a service visit and reported that the MMI still showed 4143.",
+    "source": "https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792"
+  },
+  {
+    "id": "a1-4318",
+    "kind": "version",
+    "models": ["A1"],
+    "version": "4318",
+    "summary": "A driver saw 4318 on an A1 courtesy car during an S3 service visit. The full software train is unknown.",
+    "source": "https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792"
   },
   {
     "id": "a3-p3853",

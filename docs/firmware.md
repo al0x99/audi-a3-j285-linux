@@ -13,12 +13,19 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 | Evidence | What it establishes |
 |---|---|
 | Owner report | What one driver saw with their hardware and apps |
+| Version only | Software a driver identified on a particular model, with no cluster navigation result |
 | Bench result | What ran on the stated emulated hardware |
 | Package settings | Values in local files, including whether a field was missing |
 | Audi bulletin | A model, year and media reference in that document |
 | Open question | A setup someone asked about, with no confirmed outcome |
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
+
+### When two cars show the same number
+
+A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
+
+[Compare 4318 across models](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4318). The other result comes from a US bulletin covering specific A4, A5 and Q5 vehicles. That document provides no update reference for the A1. To share another comparison, leave the model and evidence filters on **All**, enter a four-digit version and copy the address.
 
 ### Reading a US bulletin
 
@@ -40,6 +47,8 @@ The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398
 The [2022 Q7](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190) and [2025 SQ6 e-tron](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344) drivers both lost cluster guidance. The SQ6 kept basic directions in the head-up display. The Q7 lost those as well. Neither driver gave the MMI version. I use `"version": null` at the top level for reports with a model year and a named app version. Search for `unknown` in the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/#q7-2022-maps) to see these cases.
 
 On 12 June 2026 the [Android Auto team](https://support.google.com/androidauto/thread/403111834?hl=en&msgid=441037908) reported a fix in Google Maps 26.23 for missing turn guidance. The Q7 report names an earlier build, 26.02.16.851972749. The SQ6 report says only 26. Neither report confirms the result on 26.23. When comparing two drives, record the full app version and describe each display separately.
+
+An [RS4 driver with 4398](https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566) reported Apple Maps arrows and lane guidance via CarPlay. The driver speculated about Android Auto, so the [RS4 entry](https://al0x99.github.io/audi-a3-j285-linux/models/#rs4-4398) only records CarPlay. In a [later post](https://www.audi-sport.net/xf/threads/446760/page-2#post-3871732), the same driver described guidance freezing or disappearing while charging via the armrest USB port. The post does not restate the MMI version or establish a cause.
 
 ## Navigation settings
 
