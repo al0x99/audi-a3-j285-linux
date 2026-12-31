@@ -1,6 +1,7 @@
-"""Count changed pixels in consecutive local PNGs, optionally within one rectangle."""
+"""Count pixel changes in local PNGs and compare when two regions first change."""
 
 import argparse
+from collections import Counter
 from pathlib import Path
 
 try:
@@ -31,54 +32,89 @@ def source_matches(source, before, after):
     return total, total - eligible.histogram()[255], added.histogram()[255]
 
 
-def read_png(path, label, box, size):
+def crop_rgb(source, box):
+    if box is not None:
+        left, top, right, bottom = box
+        if not (0 <= left < right <= source.width and 0 <= top < bottom <= source.height):
+            raise ValueError("The rectangle must be nonempty and inside the image.")
+    pixels = source.crop(box).convert("RGBA")
+    current = Image.new("RGB", pixels.size, "black")
+    current.paste(pixels, mask=pixels.getchannel("A"))
+    return current
+
+
+def read_regions(path, label, boxes, size):
     try:
         with Image.open(path, formats=["PNG"]) as source:
             if getattr(source, "is_animated", False):
                 raise ValueError(f"{label} is animated. Use one PNG per frame.")
             if size is not None and source.size != size:
                 raise ValueError(f"{label} has different dimensions.")
-            if box is not None:
-                left, top, right, bottom = box
-                if not (0 <= left < right <= source.width and 0 <= top < bottom <= source.height):
-                    raise ValueError("The rectangle must be nonempty and inside the image.")
-            pixels = source.crop(box).convert("RGBA")
-            current = Image.new("RGB", pixels.size, "black")
-            current.paste(pixels, mask=pixels.getchannel("A"))
-            return source.size, current
+            return source.size, [crop_rgb(source, box) for box in boxes]
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"Cannot read {label.lower()} as a PNG.") from error
 
 
-def compare(paths, box, tolerance=0, source_path=None):
+def pairs(paths, boxes, size=None):
+    previous = None
+    for index, path in enumerate(paths, start=1):
+        size, current = read_regions(path, f"Image {index}", boxes, size)
+        if previous is not None:
+            yield index, previous, current
+        previous = current
+
+
+def compare_boxes(paths, boxes, tolerance):
+    first: dict[str, int] = {}
+    totals: Counter[tuple[bool, bool]] = Counter()
+    for index, before, after in pairs(paths, boxes):
+        a, b = (changed_pixels(old, new, tolerance) for old, new in zip(before, after))
+        print(f"{index - 1} -> {index}: A {a}, B {b} pixels")
+        totals[a > 0, b > 0] += 1
+        if a:
+            first.setdefault("A", index)
+        if b:
+            first.setdefault("B", index)
+    print(f"Pair counts: A only {totals[True, False]}, B only {totals[False, True]}, "
+          f"both {totals[True, True]}, neither {totals[False, False]}")
+    if len(first) == 2:
+        offset = first["B"] - first["A"]
+        print(f"First change (B minus A): {offset:+d} {'frame' if abs(offset) == 1 else 'frames'}")
+    else:
+        print("First change (B minus A): unavailable, at least one box stayed unchanged")
+
+
+def compare(paths, box, tolerance=0, source_path=None, second_box=None):
     if source_path is not None and len(paths) != 2:
         raise ValueError("--source needs exactly two display images in before, after order.")
     if len(paths) < 2:
         raise ValueError("Provide at least two PNGs.")
-    size = previous = reference = None
+    if second_box is not None:
+        if source_path is not None:
+            raise ValueError("--source accepts at most one --box.")
+        return compare_boxes(paths, (box, second_box), tolerance)
+    size = reference = None
     if source_path is not None:
-        size, reference = read_png(source_path, "Source", box, None)
+        size, (reference,) = read_regions(source_path, "Source", [box], None)
     changes = 0
-    for index, path in enumerate(paths, start=1):
-        size, current = read_png(path, f"Image {index}", box, size)
-        if previous is not None:
-            count = changed_pixels(previous, current, tolerance)
-            print(f"{index - 1} -> {index}: {count} of {current.width * current.height} pixels")
-            if reference is not None:
-                total, prior, added = source_matches(reference, previous, current)
-                print(f"Nonblack source pixels: {total}")
-                print(f"Already matched before: {prior}")
-                print(f"New exact matches: {added}")
-            changes += int(count > 0)
-        previous = current
+    for index, (previous,), (current,) in pairs(paths, [box], size):
+        count = changed_pixels(previous, current, tolerance)
+        print(f"{index - 1} -> {index}: {count} of {current.width * current.height} pixels")
+        if reference is not None:
+            total, prior, added = source_matches(reference, previous, current)
+            print(f"Nonblack source pixels: {total}")
+            print(f"Already matched before: {prior}")
+            print(f"New exact matches: {added}")
+        changes += int(count > 0)
     print(f"Changed pairs: {changes} of {len(paths) - 1}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", nargs="+", type=Path, help="PNG paths in order, or one directory sorted by filename")
-    parser.add_argument("--box", nargs=4, type=int, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
-                        help="Pixel coordinates, excluding the right and bottom edges")
+    parser.add_argument("--box", nargs=4, type=int, action="append", default=[],
+                        metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
+                        help="Exclude right and bottom edges. Repeat once to compare boxes A and B in order.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, default=0, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -87,11 +123,15 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.tolerance <= 255:
         parser.error("--tolerance must be between 0 and 255.")
+    if len(args.box) > 2:
+        parser.error("Use --box at most twice.")
     paths = args.inputs
     try:
         if len(paths) == 1 and paths[0].is_dir():
             paths = sorted(p for p in paths[0].iterdir() if p.suffix.lower() == ".png")
-        compare(paths, args.box, args.tolerance, args.source)
+        first = args.box[0] if args.box else None
+        second = args.box[1] if len(args.box) == 2 else None
+        compare(paths, first, args.tolerance, args.source, second)
     except OSError:
         parser.error("Cannot read the input directory.")
     except ValueError as error:

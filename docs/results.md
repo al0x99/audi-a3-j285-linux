@@ -86,6 +86,22 @@ The counter reads one directory in filename order or individual PNGs in the orde
 
 To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel counts once if any channel changes by **more than** the threshold (0–255, default 0). The [USB player comparison](firmware.md#the-p4398-player-on-an-a3-cluster) shows how much this changes a title count.
 
+### Which area changed first?
+
+To compare a gauge with a map, start with a still frame before the view changes. Use two fixed rectangles in the same sequence of PNGs. The first `--box` is A and the second is B. Keep clocks and unrelated labels outside both boxes.
+
+Try this on the [sample sequence](#try-the-frame-counter-check). A covers the two extra rows. B covers the square’s destination.
+
+```sh
+uv run --with pillow tools/count_changes.py --box 0 720 1920 722 --box 1424 344 1456 376 samples/transport
+```
+
+A changes in all four pairs. B first changes one frame later and changes in two pairs overall. The counter reports **+1 frame** for B minus A. Swap the boxes for **−1 frame**. Zero means both first changed in the same pair. If either area stays still, the offset is unavailable.
+
+In two A3 runs I compared ten snapshots of the dials. At the first speed change, 414 pixels also changed near the rev counter. The `READY` label had disappeared while the needle stayed at zero. Excluding that label gave the same counts in both runs. The speedometer alone changed in six pairs, the rev counter alone in two and both in one.
+
+The offset counts input frames. In a clip with dropped frames or uneven sampling, use the original timestamps to measure elapsed time. A blur or a fade can change pixels before the new map is readable.
+
 ### Which pixels match a source for the first time?
 
 Use three PNGs at the same resolution. Take a source image, a display capture from before the change and one from after it. The counter ignores black source pixels, then checks each remaining position. A new match needs the exact source colour in the second capture and a different colour in the first. Pixels that already matched count separately.
