@@ -211,7 +211,7 @@ None of the four runs reached the normal system startup signal. The phone integr
 
 I saw USB track titles, elapsed time and a moving progress bar between the dials of an emulated A3 8Y cluster. The **interface came from P4398**. The MMI services still ran P3853 and the J285 ran SW0088. I used a virtual USB drive. No phone or car was connected.
 
-I ran eight sessions, four with each interface. I checked the files the browser loaded against the original C3 application and resource images. With both interfaces I saw the MMI acknowledge Audio without a matching response from the cluster. I checked the [cluster image](results.md#cluster-and-centre-screen-together) separately from the command response.
+I first ran eight short sessions, four with each interface. I checked the files the browser loaded against the original C3 application and resource images. With both interfaces I saw the MMI acknowledge Audio without a matching response from the cluster. I checked the [cluster image](results.md#cluster-and-centre-screen-together) separately from the command response.
 
 In the last four sessions I collected extra samples whenever both sides reported Audio. Two sessions let me verify changing titles and times on the cluster.
 
@@ -234,6 +234,20 @@ uv run --with pillow tools/count_changes.py --box 725 240 1110 302 --tolerance 1
 I also [matched the title and timer across two P4398 recordings](results.md#how-can-i-compare-recordings-that-start-at-different-times) to compare the progress bar at the same displayed second.
 
 A full P4398 session and an independent phone map on the cluster remain open questions.
+
+### Does the track title match the timer?
+
+Across the full duration of [three longer recordings](results.md#thirty-minutes-of-full-video), I matched **6,049 of 6,069** player changes. I could read the title, elapsed time and remaining time in 6,048 of those changes. One image was too dim. I compared elapsed plus remaining time with the whole seconds in each of ten USB tracks.
+
+At 44 track changes the timer had already reset for the next track while the old title was still on screen. For example, *Classic Phone* lasts about five seconds. One frame showed it with 0:00 elapsed and 0:15 remaining, then *Passion* appeared. The incoming image already contained that combination. I also saw the two times add up to one extra second once during *Voice*. This check can miss a change between tracks with the same whole-second duration.
+
+I used [two match boxes](results.md#how-can-i-compare-recordings-that-start-at-different-times) on smaller sets of verified PNGs. The 78 P3853 captures shared 70 title and timer combinations with the 76 captures from the first P4398 run. Repeating the comparison with 73 captures from the second P4398 run gave 69 shared combinations. For every shared combination, the whole 1920 × 720 image matched. Other moments can still differ.
+
+### Why does the USB timer start at 0:10?
+
+In five returns from simulated FM to USB, the service reported *Passion* playing at 0 and then 3 seconds. The cluster showed a track list with *Passion* selected. The first readable timer in each case showed **0:10 elapsed and 0:05 remaining**.
+
+I checked every cluster presentation from the accepted USB command through that timer, 177 in all. The list stayed unchanged for **8.10 to 9.77 seconds**, measured from its first presentation to the first different image. The time before the timer appeared includes that list view. I did not measure when sound began.
 
 ### Two FM list frames
 
