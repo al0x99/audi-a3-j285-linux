@@ -106,6 +106,8 @@ An [RS4 driver with 4398](https://www.audi-sport.net/xf/threads/447358/page-3#po
 
 “Unspecified” means the field is absent. The display capacities describe how many manoeuvres can be stored. Only an observation on the car can establish what the driver sees.
 
+I used the [local comparison command](#compare-two-packages) on the C3 files from both releases. It found five differences. Both video surfaces stayed at 93.
+
 For example, [an A3 owner with software 4398](https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/) saw arrows and distances in the cluster and head-up display. The owner did not report a separate phone map. [A Q5 FY test](https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/) names the full P4398 train and also describes turn guidance. The A3 report gives only the number.
 
 ## What I checked
@@ -164,9 +166,17 @@ I compared each 1920 × 720 source with the cluster image before opening Audio a
 
 The [local PNG counter](results.md#which-pixels-match-a-source-for-the-first-time) reproduces these counts. On the bench I also checked frame order, the active display and 378 comparisons against other source and display pairs. A second pixel-by-pixel implementation produced the same report. This identifies two displayed frames. The check does not cover every frame or measure sound.
 
+### Starting the two interfaces
+
+I compared the two interfaces twice with the same P3853 services and A3 cluster, reversing the launch order for the second pair. I restored the same saved MMI state each time. The [cold start test](results.md#ten-cold-starts-with-the-centre-screen) starts the services from scratch.
+
+I counted console errors mentioning WebSocket during the first 15 seconds. There were 14 in each P4398 run and zero in each P3853 run. The browser observed one local channel per run and recorded no socket errors or closures in that window. All four runs later confirmed the cluster display state.
+
+Three runs passed the 180-second continuity check. One P4398 run had a graphics error. The second P4398 run passed with the same 14 messages, so the console count alone cannot explain the graphics failure.
+
 ## Read your own configuration locally
 
-With Python 3 and local text files you are entitled to use, run any combination of these options. Keep all files in a single invocation from the same package and variant.
+With Python 3.8 or later and local text files you are entitled to use, run any combination of these options. For a single report, keep all files from the same package and variant.
 
 ```sh
 python3 tools/mmi_config.py \
@@ -176,5 +186,23 @@ python3 tools/mmi_config.py \
 ```
 
 The [reader](../tools/mmi_config.py) uses the Python standard library. It reads up to 1 MiB per file, makes no network requests and prints selected fields as JSON. A missing setting appears as `null`. Omit a file and its section is left out. It cannot check whether separately supplied files belong together.
+
+### Compare two packages
+
+Use `--compare` with two files per option. Give the earlier package first on every line. Omit an option if you only have one of its two files.
+
+```sh
+python3 tools/mmi_config.py --compare \
+  --carplay before/dio_manager.json after/dio_manager.json \
+  --android-auto before/gal.json after/gal.json
+```
+
+You can add `--manifest before/main.mnf after/main.mnf` to include the software identifiers. The report groups the selected fields by outcome.
+
+| Group | How to read it |
+|---|---|
+| `changed` | Each entry has a `before` and an `after` value. For P3853 to P4398, `carplay.alternate_screen` goes from `null` to `false`. Only the second package explicitly disables it. |
+| `unchanged` | Both files specify the same value. For example, `android_auto.video_surface` is 93 in both packages. |
+| `unspecified` | Neither file contains the setting. The reader leaves its value open. |
 
 If you only have the car, [identify the view on your cluster](https://al0x99.github.io/audi-a3-j285-linux/navigation/) and [share what you observed](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml). Leave out vehicle identifiers, files, logs and location data.

@@ -1,4 +1,4 @@
-"""Summarise an Audi MIB3 manifest and navigation settings from local text files."""
+"""Read or compare Audi MIB3 manifests and navigation settings from local text files."""
 
 import argparse
 import json
@@ -85,22 +85,62 @@ def android_auto(obj):
     }
 
 
+def fields(section, prefix=""):
+    for key, value in section.items():
+        name = prefix + key
+        if isinstance(value, dict):
+            yield from fields(value, name + ".")
+        else:
+            yield name, value
+
+
+def compare(before, after):
+    changed = {}
+    unchanged = {}
+    unspecified = []
+    current = dict(fields(after))
+    for name, old in fields(before):
+        new = current[name]
+        if old != new:
+            changed[name] = {"before": old, "after": new}
+        elif old is None:
+            unspecified.append(name)
+        else:
+            unchanged[name] = old
+    return {"changed": changed, "unchanged": unchanged, "unspecified": unspecified}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--manifest", type=Path, help="main.mnf from the same package")
-    parser.add_argument("--carplay", type=Path, help="dio_manager.json")
-    parser.add_argument("--android-auto", type=Path, help="gal.json")
+    parser.add_argument("--compare", action="store_true",
+                        help="Give two files per option, before then after, to compare selected fields.")
+    readers = (
+        ("manifest", manifest, "main.mnf"),
+        ("carplay", carplay, "dio_manager.json"),
+        ("android_auto", android_auto, "gal.json"),
+    )
+    for key, _, name in readers:
+        parser.add_argument("--" + key.replace("_", "-"), type=Path, action="extend",
+                            nargs="+", metavar="FILE", help=name)
     args = parser.parse_args()
-    result = {}
-    for key, reader in (("manifest", manifest), ("carplay", carplay), ("android_auto", android_auto)):
-        path = getattr(args, key)
-        if path is not None:
+    reports: list[dict[str, object]] = [{}, {}] if args.compare else [{}]
+    for key, reader, _ in readers:
+        paths = getattr(args, key)
+        if paths is None:
+            continue
+        option = "--" + key.replace("_", "-")
+        if len(paths) != len(reports):
+            expected = "two files in comparison mode" if args.compare else "one file without --compare"
+            parser.error(f"{option} expects {expected}.")
+        for index, path in enumerate(paths):
             try:
-                result[key] = reader(read_config(path))
+                reports[index][key] = reader(read_config(path))
             except (OSError, TypeError, ValueError, RecursionError):
-                parser.error(f"Cannot read --{key.replace('_', '-')}. Check the file and its format.")
-    if not result:
+                side = (" (before)", " (after)")[index] if args.compare else ""
+                parser.error(f"Cannot read {option}{side}. Check the file and its format.")
+    if not reports[0]:
         parser.error("Choose at least one local file.")
+    result = compare(*reports) if args.compare else reports[0]
     print(json.dumps(result, indent=2))
 
 
