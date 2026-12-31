@@ -1,8 +1,10 @@
 """Count pixel changes in local PNGs or compare two recordings by visible state."""
 
 import argparse
+import csv
 from collections import Counter
 from hashlib import sha256
+from itertools import chain
 from pathlib import Path
 
 try:
@@ -114,27 +116,76 @@ def pairs(paths, boxes, size=None):
         previous = current
 
 
-def compare_boxes(paths, boxes, tolerance):
-    first: dict[str, int] = {}
+def frame_times(path, paths):
+    """Keep the caller's image order and verify each timestamp against its filename."""
+    times: list[int] = []
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = csv.reader(stream, strict=True)
+            if next(rows, []) != ["file", "time_us"]:
+                raise ValueError("The CSV must start with file,time_us.")
+            for index, image in enumerate(paths, start=1):
+                row = next(rows, [])
+                if len(row) != 2 or row[0] != image.name:
+                    raise ValueError(f"Expected a matching filename and time for image {index}.")
+                value = row[1]
+                if not (1 <= len(value) <= 20 and value.isascii() and value.isdigit()):
+                    raise ValueError(f"Expected integer microseconds for image {index}.")
+                stamp = int(value)
+                if times and stamp <= times[-1]:
+                    raise ValueError(f"Time must increase at image {index}.")
+                times.append(stamp)
+            if next(rows, None) is not None:
+                raise ValueError("The CSV has extra rows.")
+    except (OSError, UnicodeError, csv.Error) as error:
+        raise ValueError("Cannot read the frame times as UTF-8 CSV.") from error
+    return times
+
+
+def report_times(times, changes):
+    gap = max(times[i] - times[i - 1] for i in range(1, len(times)))
+    print(f"Sample span: {times[-1] - times[0]} us. Largest gap: {gap} us.")
+    for label, starts in changes.items():
+        if starts:
+            first, last = starts[0], starts[-1]
+            print(f"{label} first change: frame {first + 1} (+{times[first] - times[0]} us). "
+                  f"Last: frame {last + 1} (+{times[last] - times[0]} us).")
+        # A change at index i ends the previous span at i - 1, even for irregular samples.
+        spans = zip(chain([0], starts), chain(starts, [len(times)]))
+        begin, end = max(spans, key=lambda span: times[span[1] - 1] - times[span[0]])
+        if end - begin > 1:
+            print(f"{label} longest span without a counted change: frames {begin + 1} to {end}, "
+                  f"{times[end - 1] - times[begin]} us.")
+            if end < len(times):
+                print(f"{label} next change: {times[end] - times[begin]} us from frame {begin + 1}.")
+    if changes.get("A") and changes.get("B"):
+        for event, pos in (("First", 0), ("Last", -1)):
+            offset = times[changes["B"][pos]] - times[changes["A"][pos]]
+            print(f"{event} change (B minus A): {offset:+d} us")
+
+
+def compare_boxes(paths, boxes, tolerance, times=None):
+    changes: dict[str, list[int]] = {"A": [], "B": []}
     totals: Counter[tuple[bool, bool]] = Counter()
     for index, before, after in pairs(paths, boxes):
         a, b = (changed_pixels(old, new, tolerance) for old, new in zip(before, after))
         print(f"{index - 1} -> {index}: A {a}, B {b} pixels")
         totals[a > 0, b > 0] += 1
-        if a:
-            first.setdefault("A", index)
-        if b:
-            first.setdefault("B", index)
+        for label, count in (("A", a), ("B", b)):
+            if count and (times is not None or not changes[label]):
+                changes[label].append(index - 1)
     print(f"Pair counts: A only {totals[True, False]}, B only {totals[False, True]}, "
           f"both {totals[True, True]}, neither {totals[False, False]}")
-    if len(first) == 2:
-        offset = first["B"] - first["A"]
+    if changes["A"] and changes["B"]:
+        offset = changes["B"][0] - changes["A"][0]
         print(f"First change (B minus A): {offset:+d} {'frame' if abs(offset) == 1 else 'frames'}")
     else:
         print("First change (B minus A): unavailable, at least one box stayed unchanged")
+    if times is not None:
+        report_times(times, changes)
 
 
-def compare(paths, box, tolerance=0, source_path=None, second_box=None):
+def compare(paths, box, tolerance=0, source_path=None, second_box=None, times=None):
     if source_path is not None and len(paths) != 2:
         raise ValueError("--source needs exactly two display images in before, after order.")
     if len(paths) < 2:
@@ -142,11 +193,12 @@ def compare(paths, box, tolerance=0, source_path=None, second_box=None):
     if second_box is not None:
         if source_path is not None:
             raise ValueError("--source accepts at most one --box.")
-        return compare_boxes(paths, (box, second_box), tolerance)
+        return compare_boxes(paths, (box, second_box), tolerance, times)
     size = reference = None
     if source_path is not None:
         size, (reference,) = read_regions(source_path, "Source", [box], None)
     changes = 0
+    starts = []
     for index, (previous,), (current,) in pairs(paths, [box], size):
         count = changed_pixels(previous, current, tolerance)
         print(f"{index - 1} -> {index}: {count} of {current.width * current.height} pixels")
@@ -156,7 +208,11 @@ def compare(paths, box, tolerance=0, source_path=None, second_box=None):
             print(f"Already matched before: {prior}")
             print(f"New exact matches: {added}")
         changes += int(count > 0)
+        if count and times is not None:
+            starts.append(index - 1)
     print(f"Changed pairs: {changes} of {len(paths) - 1}")
+    if times is not None:
+        report_times(times, {"Region": starts})
 
 
 def main():
@@ -166,6 +222,8 @@ def main():
     parser.add_argument("--box", nargs=4, type=int, action="append", default=[],
                         metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="Exclude right and bottom edges. Repeat once to compare boxes A and B in order.")
+    parser.add_argument("--frame-times", type=Path, metavar="CSV",
+                        help="Measure changes using file,time_us rows in PNG order for one recording")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -185,6 +243,8 @@ def main():
         parser.error("Use --match-box at most twice.")
     if args.match_box and len(args.box) > 1:
         parser.error("--match-box accepts at most one --box to compare.")
+    if args.frame_times and (args.source or args.match_box):
+        parser.error("--frame-times cannot be combined with --source or --match-box.")
     paths = args.inputs
     try:
         first = args.box[0] if args.box else None
@@ -193,7 +253,8 @@ def main():
         if len(paths) == 1 and paths[0].is_dir():
             paths = png_files(paths[0])
         second = args.box[1] if len(args.box) == 2 else None
-        compare(paths, first, tolerance, args.source, second)
+        times = frame_times(args.frame_times, paths) if args.frame_times else None
+        compare(paths, first, tolerance, args.source, second, times)
     except OSError:
         parser.error("Cannot read the input directory.")
     except ValueError as error:

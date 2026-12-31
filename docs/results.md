@@ -149,6 +149,32 @@ In two A3 runs I compared ten snapshots of the dials. At the first speed change,
 
 The offset counts input frames. In a clip with dropped frames or uneven sampling, use the original timestamps to measure elapsed time. A blur or a fade can change pixels before the new map is readable.
 
+### How much time passed between changes?
+
+If you have the capture times, pass `--frame-times` with a UTF-8 CSV. Use the header below and one row per PNG. Match the filename, including case, in the same order as the images. Give strictly increasing times in microseconds on a single clock. Each time is a nonnegative integer of up to 20 digits. The first can be zero. The counter subtracts it before printing times.
+
+Try these example times with the five [sample frames](#try-the-frame-counter-check). Save the following as `times.csv`.
+
+```csv
+file,time_us
+000.png,1000000
+001.png,1040000
+002.png,1140000
+003.png,1180000
+004.png,1260000
+```
+
+```sh
+uv run --with pillow tools/count_changes.py --frame-times times.csv \
+  --box 0 720 1920 722 --box 1424 344 1456 376 samples/transport
+```
+
+A first changes at frame 2, B at frame 3. The first offset is **+100,000 µs** (100 ms). Both last change at frame 5, so the last offset is zero. Frame numbers in the output start at 1. The files in this example start at `000.png`.
+
+For one region, supply one `--box` or leave it out for the whole frame. The counter reports the longest span of adjacent pairs without a counted change. The span ends at the last matching sample. When another change follows, the counter also measures to that first different sample. For one [return to USB](firmware.md#why-does-the-usb-timer-start-at-010), I saw the same list in 28 frames spanning 9.37 s. The next frame was different at 9.77 s from the start of the list.
+
+The largest gap tells you how far apart two samples were. Changes can happen between them. With `--tolerance`, small differences can accumulate across pairs. Use the original capture times, since export and file modification times can change. Leave out `--source` and `--match-box` for this check.
+
 ### Which pixels match a source for the first time?
 
 Use three PNGs at the same resolution. Take a source image, a display capture from before the change and one from after it. The counter ignores black source pixels, then checks each remaining position. A new match needs the exact source colour in the second capture and a different colour in the first. Pixels that already matched count separately.
