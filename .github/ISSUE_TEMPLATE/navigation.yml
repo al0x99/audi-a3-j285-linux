@@ -50,6 +50,12 @@ body:
       placeholder: Apple Maps, Google Maps or Waze
     validations:
       required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: Navigation app version, if known
+      description: Leave this blank if the app has no separate version number.
+      placeholder: Google Maps 26.04
   - type: dropdown
     id: cluster
     attributes:

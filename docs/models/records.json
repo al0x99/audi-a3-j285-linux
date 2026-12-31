@@ -11,6 +11,29 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
   },
   {
+    "id": "a4-4398-wired",
+    "kind": "owner",
+    "models": ["A4"],
+    "variant": "B9",
+    "years": [2020],
+    "version": "4398",
+    "navigation": [{"system": "Android Auto", "app": "Google Maps"}],
+    "summary": "The driver connected by cable. The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.",
+    "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html"
+  },
+  {
+    "id": "a4-4398-maps",
+    "kind": "owner",
+    "models": ["A4"],
+    "version": "4398",
+    "navigation": [
+      {"app": "Google Maps", "appVersion": "25.x", "clusterArrows": true},
+      {"app": "Google Maps", "appVersion": "26.x", "clusterArrows": false}
+    ],
+    "summary": "Another driver compared two Google Maps versions on one A4 in February 2026. The driver reported a wired connection and gave no exact app builds.",
+    "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1"
+  },
+  {
     "id": "q5-p4398",
     "kind": "owner",
     "models": ["Q5"],

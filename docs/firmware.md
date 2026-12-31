@@ -20,7 +20,9 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
 
-An owner report can list several phone setups under `navigation`. Each entry pairs CarPlay or Android Auto with the app the driver named. Missing app names stay unknown. A version inside this list refers to iOS or Android Auto. The [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) lets you search for a combination such as `A6 Android Auto Google Maps`.
+An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. A missing `clusterArrows` field means the data has no separate verdict on arrows for that setup.
+
+The [two A4 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#a4-4398-wired) illustrate why this matters. One driver saw guidance with wired Android Auto. In February 2026, [another driver](https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1) saw arrows with Google Maps 25.x and lost them with 26.x. Both gave the MMI number 4398. The comparison leaves the exact builds and other variables open. Search the [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) for `A4 Google Maps` to compare them.
 
 ## Navigation settings
 
