@@ -49,6 +49,7 @@
           <select id="evidence">
             <option value="">All sources</option>
             <option value="owner">Owner report</option>
+            <option value="version">Version only</option>
             <option value="bench">Bench result</option>
             <option value="package">Package settings</option>
             <option value="bulletin">Audi bulletin</option>
@@ -65,7 +66,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat"><strong>Installed</strong> means the software already in the car. Search for <strong>36xx</strong> or <strong>38xx</strong> to find a series. A PR code identifies equipment. These records can’t confirm which update fits.</p>
+      <p class="caveat">To share a comparison, keep both filters on All, enter four digits and copy the address. <strong>Installed</strong> means software already in the car. Use <strong>36xx</strong> or <strong>38xx</strong> for a series. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">MMI software</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -124,6 +125,12 @@
         <td>After a service visit the driver saw Apple Maps directions in the cluster for the first time. The report does not establish whether the cluster also showed a phone map.<small class="phone-setup">CarPlay · Apple Maps</small></td>
         <td><a href="https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/" aria-label="Owner report for S5 B9.5, MHI3_US_AU_P4805">Owner report</a></td>
       </tr>
+      <tr id="rs4-4398" data-models="RS4" data-kind="owner">
+        <th scope="row">RS4</th>
+        <td><a class="permalink" href="#rs4-4398">4398</a><small>Number only</small></td>
+        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.<small class="phone-setup">CarPlay · Apple Maps · Arrows shown</small></td>
+        <td><a href="https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566" aria-label="Owner report for RS4, 4398">Owner report</a></td>
+      </tr>
       <tr id="rs5-p4430" data-models="RS5" data-kind="owner">
         <th scope="row">RS5 B9.5<small>2023 · US</small></th>
         <td><a class="permalink" href="#rs5-p4430">MHI3_US_AU_<wbr>P4430</a></td>
@@ -147,6 +154,18 @@
         <td><a class="permalink" href="#a6-4014">4014</a><small>Number only</small></td>
         <td>This driver did not see turn symbols. The equipment is unknown.<small class="phone-setup">CarPlay · App unknown</small></td>
         <td><a href="https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286" aria-label="Owner report for A6, 4014">Owner report</a></td>
+      </tr>
+      <tr id="s3-4143" data-models="S3" data-kind="version">
+        <th scope="row">S3</th>
+        <td><a class="permalink" href="#s3-4143">4143</a></td>
+        <td>The driver checked the S3 after a service visit and reported that the MMI still showed 4143.</td>
+        <td><a href="https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792" aria-label="Version only for S3, 4143">Version only</a></td>
+      </tr>
+      <tr id="a1-4318" data-models="A1" data-kind="version">
+        <th scope="row">A1</th>
+        <td><a class="permalink" href="#a1-4318">4318</a></td>
+        <td>A driver saw 4318 on an A1 courtesy car during an S3 service visit. The full software train is unknown.</td>
+        <td><a href="https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792" aria-label="Version only for A1, 4318">Version only</a></td>
       </tr>
       <tr id="a3-p3853" data-models="A3" data-kind="bench">
         <th scope="row">A3 8Y<small>Europe · J285 SW0088</small></th>
