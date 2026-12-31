@@ -33,6 +33,8 @@ Menu changes use a separate serial link. Both sides must agree on who owns the m
 
 I have yet to see a map from a real iPhone on this bench. The [navigation clip](media/hero.webp) uses a simulated source. An arrow and a distance show that turn instructions reached the cluster. A map that stays visible during CarPlay could still be Audi's own map. [Apple documents a separate instrument cluster scene](https://developer.apple.com/documentation/carplay/navigation-apps) for navigation apps.
 
+On the [TT RS](https://www.audi.com/en/audi-tt-rs-coupe-and-tt-rs-roadster-until-2023-the-sporty-vanguard-of-the-model-series-6673/infotainment-and-audi-connect-6686), Audi describes sending selected phone apps, including navigation, to the cluster over USB. That answers where the phone app appears. On the A3 I am looking for a map in the cluster while CarPlay also runs on the centre screen. [Compare the TT, TT RS and R8 layouts](firmware.md#tt-tt-rs-and-r8-phone-displays).
+
 Two cars with MIB3 can send the factory map from the head unit (J794) to the cluster (J285) in different ways.
 
 | Car | What Audi documents | Source |
