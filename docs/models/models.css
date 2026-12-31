@@ -53,6 +53,7 @@ figcaption { margin-top: 0; text-align: left; font-size: 1rem; color: var(--text
 .caveat { margin-top: .6rem; max-width: 84ch }
 #none { padding: 1.5rem 0; border-top: 1px solid var(--line); font-weight: 550 }
 tbody tr:target { background: #e3ecff; box-shadow: -.45rem 0 0 #2555ba; scroll-margin-block: 5rem }
+tbody th { text-wrap: balance }
 td:nth-child(2) { font-variant-numeric: tabular-nums }
 td .permalink { color: inherit; text-decoration-color: #9ca8b4; font-weight: 500 }
 td .permalink:hover { color: #204e9d; text-decoration-color: currentColor }

@@ -14,6 +14,7 @@ LABELS = {
     "bench": "Bench result",
     "package": "Package settings",
     "bulletin": "Audi bulletin",
+    "announcement": "Audi announcement",
     "question": "Open question",
 }
 
@@ -71,8 +72,15 @@ def validate(records):
         if years and (not all(type(y) is int and 1900 <= y <= 2100 for y in years)
                       or years != sorted(set(years))):
             raise ValueError(f"Use distinct model years in ascending order: {key}")
-        if sum(field in entry for field in ("train", "version", "installed")) != 1:
-            raise ValueError(f"Give one train, version or bulletin input list: {key}")
+        if sum(field in entry for field in ("train", "version", "installed", "platform")) != 1:
+            raise ValueError(f"Give one train, version, bulletin input list or platform: {key}")
+        if (kind == "announcement") != ("platform" in entry):
+            raise ValueError(f"Use a platform for Audi announcements only: {key}")
+        if kind == "announcement" and (
+            entry["platform"] not in ("PPC", "PPE") or not isinstance(entry.get("region"), str)
+            or not entry["region"].strip() or "part" in entry or "family" in entry
+        ):
+            raise ValueError(f"Expected a vehicle platform and market: {key}")
         if "installed" in entry:
             versions = entry["installed"]
             if (kind != "bulletin" or not isinstance(versions, list) or not versions or not entry.get("part")
@@ -133,7 +141,9 @@ def row(entry, index):
     if len(years) > 1 and years[-1] - years[0] == len(years) - 1:
         period = f"{years[0]}–{years[-1]}"
     context = detail(period, entry.get("region"), entry.get("cluster"))
-    if "installed" in entry:
+    if "platform" in entry:
+        version = entry["platform"] + " platform"
+    elif "installed" in entry:
         version = "Installed " + " / ".join(entry["installed"])
     elif "train" in entry:
         prefix, suffix = entry["train"].rsplit("_", 1)
@@ -151,12 +161,15 @@ def row(entry, index):
         version = f'<a class="permalink" href="#{key}">{version}</a>'
         number_only = kind != "version" and entry.get("version") and "mmiBuild" not in entry
         note = entry.get("part") or ("Number only" if number_only else "")
+        if "platform" in entry:
+            note = "No MMI number"
         version += detail(entry.get("family"), note, entry.get("prCode"))
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
-    software = entry.get("train") or entry.get("version") or entry.get("part") or "MMI unknown"
+    software = (entry.get("train") or entry.get("version") or entry.get("part")
+                or entry.get("platform") or "MMI unknown")
     label = escape(f"{LABELS[kind]} for {car}, {software}")
     setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>

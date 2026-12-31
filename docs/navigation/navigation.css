@@ -46,7 +46,7 @@ h2 { line-height: 1.15; font-weight: 650; letter-spacing: -.04em; font-size: cla
 #filter svg { position: absolute; left: .85rem; color: #5a6671; pointer-events: none }
 input[type=search] { width: 100%; color: var(--ink); background: white; font: inherit; padding: .72rem .8rem .72rem 2.6rem; border: 1px solid #828b95; border-radius: .3rem }
 input::placeholder { opacity: 1; color: #56616e }
-.caveat { max-width: 69ch; margin: .85rem 0 1.65rem; color: #465563 }
+.caveat { max-width: 69ch; margin: .85rem 0 1.65rem; color: #465563; text-wrap: balance }
 table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums }
 td, th { vertical-align: top; border-bottom: 1px solid var(--line); padding: 1.2rem 1rem 1.2rem 0 }
 th { font-weight: 650 }
