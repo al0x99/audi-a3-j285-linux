@@ -249,6 +249,7 @@
   {
     "id": "us-a4-a5-p3853",
     "kind": "bulletin",
+    "bulletin": "2069112/1",
     "models": ["A4", "A5"],
     "years": [2020, 2021, 2022],
     "region": "US",
@@ -261,6 +262,7 @@
   {
     "id": "us-q3-p3853",
     "kind": "bulletin",
+    "bulletin": "2069112/1",
     "models": ["Q3"],
     "years": [2022],
     "region": "US",
@@ -273,6 +275,7 @@
   {
     "id": "us-q5-p3853",
     "kind": "bulletin",
+    "bulletin": "2069112/1",
     "models": ["Q5"],
     "years": [2021, 2022],
     "region": "US",
@@ -285,6 +288,7 @@
   {
     "id": "us-premium-p3853",
     "kind": "bulletin",
+    "bulletin": "2069112/1",
     "models": ["A6", "A7", "A8", "Q7", "Q8", "e-tron"],
     "years": [2021, 2022],
     "region": "US",
@@ -297,6 +301,7 @@
   {
     "id": "us-etron-gt-p3853",
     "kind": "bulletin",
+    "bulletin": "2069112/1",
     "models": ["e-tron GT"],
     "years": [2022],
     "region": "US",
@@ -309,6 +314,7 @@
   {
     "id": "us-a3-qv0",
     "kind": "bulletin",
+    "bulletin": "2079134/2",
     "models": ["A3"],
     "variant": "8Y",
     "years": [2022, 2023],
@@ -322,6 +328,7 @@
   {
     "id": "us-a3-qv3",
     "kind": "bulletin",
+    "bulletin": "2079134/2",
     "models": ["A3"],
     "variant": "8Y",
     "years": [2022, 2023],
@@ -335,6 +342,7 @@
   {
     "id": "us-etron-gt-qv0",
     "kind": "bulletin",
+    "bulletin": "2079134/2",
     "models": ["e-tron GT"],
     "variant": "F8",
     "years": [2022, 2023],
@@ -348,6 +356,7 @@
   {
     "id": "us-etron-gt-qv3",
     "kind": "bulletin",
+    "bulletin": "2079134/2",
     "models": ["e-tron GT"],
     "variant": "F8",
     "years": [2022, 2023],
@@ -361,36 +370,72 @@
   {
     "id": "us-q5-4014",
     "kind": "bulletin",
+    "bulletin": "2079671/2",
     "models": ["Q5"],
     "variant": "FY",
     "years": [2024],
     "region": "US",
     "installed": ["4014"],
     "part": "8W0 906 961 GC",
-    "summary": "The parts table groups three models together. Page 2 limits the 4014 entry to the Q5 and specifies equipment conditions.",
-    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8"
+    "summary": "The October 2025 vehicle table listed 4014 only for the Q5. The June 2026 table covers more models.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2"
   },
   {
     "id": "us-2024-4026-4404",
     "kind": "bulletin",
+    "bulletin": "2079671/5",
     "models": ["A4", "A5", "Q5"],
     "years": [2024],
     "region": "US",
-    "installed": ["4026", "4404"],
+    "installed": ["4014", "4026", "4404"],
     "part": "8W0 906 961 GC",
-    "summary": "These two installed versions share a media reference. Pages 1 and 2 give the model year and equipment conditions.",
-    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8"
+    "summary": "The June 2026 vehicle table groups all three versions for MIB3 with AED. Page 6 lists one media reference for these models.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
   },
   {
     "id": "us-2025-4318",
     "kind": "bulletin",
+    "bulletin": "2079671/5",
     "models": ["A4", "A5", "Q5"],
     "years": [2025],
     "region": "US",
     "installed": ["4318"],
     "part": "8W0 906 961 GG",
-    "summary": "The bulletin gives a separate reference for cars already running 4318. Page 2 restricts this group by equipment and production range.",
-    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=8"
+    "summary": "Page 1 limits this entry by production range and equipment, including AED 0621. Page 6 lists the media reference for 4318.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
+  },
+  {
+    "id": "us-2024-s-models",
+    "kind": "bulletin",
+    "bulletin": "2079671/5",
+    "models": ["S4", "S5", "RS5", "SQ5"],
+    "years": [2024],
+    "region": "US",
+    "installed": ["4014", "4026", "4404"],
+    "summary": "Audi names these models in the vehicle table for MIB3 with AED. The media table does not name them individually.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
+  },
+  {
+    "id": "us-2025-s-models",
+    "kind": "bulletin",
+    "bulletin": "2079671/5",
+    "models": ["S4", "S5", "RS5", "SQ5"],
+    "years": [2025],
+    "region": "US",
+    "installed": ["4318"],
+    "summary": "Audi specifies production ranges and AED 0621. For the S5 and RS5, the table covers the Sportback only. No separate media number is listed for these models.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
+  },
+  {
+    "id": "us-q4-ids382",
+    "kind": "bulletin",
+    "bulletin": "2079289/4",
+    "models": ["Q4 e-tron"],
+    "years": [2022, 2023, 2024, 2025],
+    "region": "US",
+    "installed": ["3604", "3608", "3610", "3616", "3623", "3667", "3669", "3812", "3842", "3847"],
+    "summary": "These versions refer to the information electronics module (005F) on the Q4 and Q4 Sportback. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe phone maps in the cluster.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1"
   },
   {
     "id": "a3-p3454",
