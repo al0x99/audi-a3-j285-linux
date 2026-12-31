@@ -68,8 +68,16 @@ def validate(records):
         if years and (not all(type(y) is int and 1900 <= y <= 2100 for y in years)
                       or years != sorted(set(years))):
             raise ValueError(f"Use distinct model years in ascending order: {key}")
-        if ("train" in entry) == ("version" in entry):
-            raise ValueError(f"Give the reported train or version: {key}")
+        if sum(field in entry for field in ("train", "version", "installed")) != 1:
+            raise ValueError(f"Give one train, version or bulletin input list: {key}")
+        if "installed" in entry:
+            versions = entry["installed"]
+            if (kind != "bulletin" or not isinstance(versions, list) or not versions or not entry.get("part")
+                    or not all(isinstance(v, str) and re.fullmatch(r"[0-9]{2}(?:[0-9]{2}|xx)", v) for v in versions)
+                    or len(set(versions)) != len(versions)):
+                raise ValueError(f"Invalid installed versions: {key}")
+        if "prCode" in entry and (kind != "bulletin" or not re.fullmatch(r"[A-Z0-9]{3}", entry["prCode"])):
+            raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry and not re.fullmatch(r"[A-Z0-9]+(?:_[A-Z0-9]+)+_[PK][0-9]{4}", entry["train"]):
             raise ValueError(f"Incomplete software train: {key}")
         if "version" in entry and not re.fullmatch(r"[PK]?[0-9]{4}", entry["version"]):
@@ -107,7 +115,9 @@ def row(entry, index):
     if len(years) > 1 and years[-1] - years[0] == len(years) - 1:
         period = f"{years[0]}–{years[-1]}"
     context = detail(period, entry.get("region"), entry.get("cluster"))
-    if "train" in entry:
+    if "installed" in entry:
+        version = "Installed " + " / ".join(entry["installed"])
+    elif "train" in entry:
         prefix, suffix = entry["train"].rsplit("_", 1)
         version = f"{prefix}_<wbr>{suffix}"
     else:
@@ -117,10 +127,11 @@ def row(entry, index):
         attrs = f' data-models="{escape("|".join(models))}" data-kind="{kind}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
         note = entry.get("part") or ("Number only" if "version" in entry else "")
-        version += detail(entry.get("family"), note)
+        version += detail(entry.get("family"), note, entry.get("prCode"))
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
-    label = escape(f"{LABELS[kind]} for {car}, {entry.get('train') or entry['version']}")
+    software = entry.get("train") or entry.get("version") or entry["part"]
+    label = escape(f"{LABELS[kind]} for {car}, {software}")
     setups = "".join(phone_detail(s) for s in entry.get("navigation", []))
     return f"""      <tr id="{key}"{attrs}>
         <th scope="row">{escape(car)}{context}</th>
