@@ -225,7 +225,7 @@
     "years": [2024],
     "version": "4383",
     "mmiBuild": "3B.24-241618",
-    "navigation": [{"clusterGuidance":true,"hudGuidance":false,"source":"https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/"}],
+    "navigation": [{"clusterGuidance":true,"clusterMap":"no-phone","hudGuidance":false,"source":"https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/"}],
     "summary": "After ID.S 5.6.3 the driver saw phone directions in the cluster, without the phone map or HUD guidance. The owner grouped CarPlay and Android Auto together. The follow-up gives both versions.",
     "source": "https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/phhch8o/"
   },
@@ -312,8 +312,8 @@
     "kind": "owner",
     "models": ["RS4"],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "none", "clusterArrows": true}],
-    "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.",
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "no-phone", "clusterArrows": true}],
+    "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.",
     "source": "https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566"
   },
   {
@@ -1989,6 +1989,16 @@
     "alsoAsked": "P4373",
     "summary": "What appears during a CarPlay route on the Chinese unit? Both versions remain untested here.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8237586536"
+  },
+  {
+    "id": "q5-4014",
+    "kind": "question",
+    "models": ["Q5"],
+    "variant": "Premium Plus",
+    "years": [2024],
+    "version": "4014",
+    "summary": "The driver saw no Apple Maps view in a Q5 without the navigation package. The post leaves open whether a route was active and what the cluster showed instead.",
+    "source": "https://www.reddit.com/r/AudiQ5/comments/1cf97i2/apple_map_shown_in_2024_q5_virtual_cockpit/"
   },
   {
     "id": "q5-p3696",

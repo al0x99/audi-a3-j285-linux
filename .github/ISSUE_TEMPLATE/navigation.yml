@@ -61,7 +61,7 @@ body:
     id: cluster
     attributes:
       label: What appeared between the dials during guidance?
-      description: Choose everything you saw once guidance started. If a map appeared only in the preview, mention it below.
+      description: Choose everything you saw once guidance started. If the phone map was missing, say what stayed between the dials. Mention any preview below.
       multiple: true
       options:
         - Turn instructions or distance
@@ -70,6 +70,7 @@ body:
         - Map of uncertain origin
         - Same picture as the centre screen
         - Message directing me to the MMI screen
+        - No map at all
         - No navigation information
         - Other or unsure
     validations:

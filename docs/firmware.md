@@ -349,7 +349,13 @@ On a [2026 Q5](https://www.reddit.com/r/Audi/comments/1t8snpu/comment/ol10rsk/),
 
 The [cluster map filter](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=phone) records what the driver saw between the dials. A [full-screen Waze map without turn instructions](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&map=phone) and [turn arrows without a map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&map=none) are separate results. Select [Audi map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=audi) for reports where the car kept its own map during phone navigation.
 
-I set `clusterMap` to `phone`, `audi` or `none` only when the driver identifies the map or explicitly says it was absent. **All reports** includes cases where the driver mentioned only the next turn or did not identify the map.
+### What if I can see directions but no phone map?
+
+[No phone map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=no-phone) includes three kinds of report. The driver saw Audi’s own map (`audi`), saw no map at all (`none`), or ruled out the phone map without describing the background (`no-phone`). Each value describes one view during guidance. I leave `clusterMap` out if the driver reported only turns or did not say what happened during a route.
+
+On [4398](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=4398&map=no-phone), an [RS4 driver](https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566) saw Apple Maps arrows and lane guidance without the Apple map. The report leaves the background unspecified. An [A3 driver](https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/) and an [RS3 driver](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299) explicitly reported [no map at all](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=4398&map=none).
+
+A [2024 Q5 Premium Plus owner](https://www.reddit.com/r/AudiQ5/comments/1cf97i2/apple_map_shown_in_2024_q5_virtual_cockpit/) saw no Apple Maps view in a car without the navigation package. The post does not confirm the phone version or whether a route was active. I indexed [4014 on the Q5](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q5&year=2024&version=4014) and left the map result open.
 
 ### Why ask about the dials on an A6?
 
