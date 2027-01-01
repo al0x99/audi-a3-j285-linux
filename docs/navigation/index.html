@@ -110,6 +110,13 @@
             <option value="none">No turns</option>
           </select>
         </label>
+        <label>Cluster lanes
+          <select id="lanes">
+            <option value="">All reports</option>
+            <option value="shown">Lanes shown</option>
+            <option value="none">None shown</option>
+          </select>
+        </label>
         <label>Cluster map
           <select id="map">
             <option value="">All reports</option>
@@ -164,7 +171,7 @@
       <tr id="a4-4398-wired" data-models="A4" data-numbers="4398 2020">
         <th scope="row">A4 B9<small>2020</small></th>
         <td>4398</td>
-        <td>The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.<small class="phone-setup" data-cluster="shown" data-hud="shown">Wired Android Auto · Google Maps · Cluster guidance · HUD guidance</small></td>
+        <td>The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.<small class="phone-setup" data-cluster="shown" data-lanes="shown" data-hud="shown">Wired Android Auto · Google Maps · Cluster guidance · Lane guidance in cluster · HUD guidance</small></td>
         <td><a href="https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html#post72992589" aria-label="Owner report for A4 B9, 4398">Owner report</a></td>
       </tr>
       <tr id="a4-4398-maps" data-models="A4" data-numbers="4398">
@@ -188,7 +195,7 @@
       <tr id="sq6-2025-maps" data-models="SQ6 e-tron" data-numbers="2025">
         <th scope="row">SQ6 e-tron<small>2025</small></th>
         <td>MMI unknown</td>
-        <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup" data-cluster="shown" data-hud="shown">Google Maps 25.x · Cluster guidance · HUD guidance</small><small class="phone-setup" data-cluster="none" data-hud="shown">Google Maps 26.x · No cluster guidance · HUD guidance</small></td>
+        <td>With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.<small class="phone-setup" data-cluster="shown" data-lanes="shown" data-hud="shown">Google Maps 25.x · Cluster guidance · Lane guidance in cluster · HUD guidance</small><small class="phone-setup" data-cluster="none" data-lanes="none" data-hud="shown">Google Maps 26.x · No cluster guidance · No lane guidance in cluster · HUD guidance</small></td>
         <td><a href="https://support.google.com/androidauto/thread/403111834?hl=en&amp;msgid=411546344" aria-label="Owner report for SQ6 e-tron, MMI unknown">Owner report</a></td>
       </tr>
       <tr id="q5-031000" data-models="Q5" data-numbers="2025">
@@ -284,7 +291,7 @@
       <tr id="rs4-4398" data-models="RS4" data-numbers="4398">
         <th scope="row">RS4</th>
         <td>4398</td>
-        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.<small class="phone-setup" data-cluster="shown" data-map="no-phone">CarPlay · Apple Maps · Arrows shown in cluster · No phone map in cluster</small></td>
+        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.<small class="phone-setup" data-cluster="shown" data-lanes="shown" data-map="no-phone">CarPlay · Apple Maps · Arrows shown in cluster · Lane guidance in cluster · No phone map in cluster</small></td>
         <td><a href="https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566" aria-label="Owner report for RS4, 4398">Owner report</a></td>
       </tr>
       <tr id="rs5-p4430" data-models="RS5" data-numbers="4430 2023">
@@ -308,7 +315,7 @@
       <tr id="rs3-4853" data-models="RS3" data-numbers="4853 2025">
         <th scope="row">RS3 8Y.5<small>2025 · Australia</small></th>
         <td>4853</td>
-        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Google Maps · Arrows shown in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Waze · Arrows shown in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · TomTom GO · Arrows shown in cluster · Arrows shown on HUD</small></td>
+        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup" data-cluster="shown" data-lanes="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Google Maps · Arrows shown in cluster · Lane guidance in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Waze · Arrows shown in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · TomTom GO · Arrows shown in cluster · Arrows shown on HUD</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252" aria-label="Owner report for RS3 8Y.5, 4853">Owner report</a></td>
       </tr>
       <tr id="rs3-4580-uk" data-models="RS3" data-numbers="4580">
@@ -326,7 +333,7 @@
       <tr id="a6-4397-analogue" data-models="A6" data-numbers="4397 2022">
         <th scope="row">A6 C8<small>2022 · Analogue dials</small></th>
         <td>4397</td>
-        <td>With Google Maps over Android Auto, the screen between the dials showed lane arrows. The windscreen showed route text without a turn symbol. The symbol was also missing with both CarPlay apps.<small class="phone-setup" data-cluster="none" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749">Android Auto · Google Maps · No turn arrows in cluster · No turn symbol on HUD</a></small><small class="phone-setup" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2">CarPlay · Apple Maps · No turn symbol on HUD</a></small><small class="phone-setup" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2">CarPlay · Google Maps · No turn symbol on HUD</a></small></td>
+        <td>With Google Maps over Android Auto, the screen between the dials showed lane arrows. The windscreen showed route text without a turn symbol. The symbol was also missing with both CarPlay apps.<small class="phone-setup" data-cluster="none" data-lanes="shown" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749">Android Auto · Google Maps · No turn arrows in cluster · Lane guidance in cluster · No turn symbol on HUD</a></small><small class="phone-setup" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2">CarPlay · Apple Maps · No turn symbol on HUD</a></small><small class="phone-setup" data-hud="no-arrow"><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2">CarPlay · Google Maps · No turn symbol on HUD</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1" aria-label="Owner report for A6 C8, 4397">Owner report</a></td>
       </tr>
       <tr id="a6-4397" data-models="A6" data-numbers="4397">
@@ -356,7 +363,7 @@
       <tr id="a6-etron-waze" data-models="A6 e-tron" data-numbers="">
         <th scope="row">A6 e-tron</th>
         <td>06.02.01<small>Screen unspecified · Version uncertain</small></td>
-        <td>The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.<small class="phone-setup" data-cluster="none" data-map="phone">CarPlay · Waze · No cluster guidance · Phone map in cluster</small></td>
+        <td>The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.<small class="phone-setup" data-cluster="none" data-lanes="none" data-map="phone">CarPlay · Waze · No cluster guidance · No lane guidance in cluster · Phone map in cluster</small></td>
         <td><a href="https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/" aria-label="Owner report for A6 e-tron, 06.02.01">Owner report</a></td>
       </tr>
       <tr id="a3-p3853" data-models="A3" data-numbers="3853">

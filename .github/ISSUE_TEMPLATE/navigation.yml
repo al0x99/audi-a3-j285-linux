@@ -61,10 +61,12 @@ body:
     id: cluster
     attributes:
       label: What appeared between the dials during guidance?
-      description: Choose everything you saw once guidance started. If the phone map was missing, say what stayed between the dials. Mention any preview below.
+      description: Choose everything you saw once guidance started. A row of arrows for choosing a lane is separate from the next turn. Leave either answer out if you are unsure.
       multiple: true
       options:
         - Turn instructions or distance
+        - Lane guidance shown
+        - Lane guidance missing at a junction with multiple lanes
         - Built-in Audi map
         - Phone app map
         - Map of uncertain origin
