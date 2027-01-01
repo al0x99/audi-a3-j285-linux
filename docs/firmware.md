@@ -19,9 +19,9 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 ## Reading the model index
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **180 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **194 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
 
-Selecting a year hides the 45 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
+Selecting a year hides the 47 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
 
 For A3, Q3, RS3 and S5, the model selector also lists the codes that drivers used. [A3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3+8Y) includes “8Y facelift”. [RS3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y) and [RS3 8Y.5](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y.5) stay separate. I use the label as reported and leave records without a code under the broader model.
 
@@ -444,18 +444,18 @@ On a [2019 A6 in China](https://github.com/CrEaK/mh2p-cluster/issues/79) the dri
 
 Yes, on [one e-tron GE](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649). The driver saw the arrows in both the Virtual Cockpit and the head-up display, then [checked the version again the next day](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73246025) and corrected it to 4397. The post gives neither the full software train nor the navigation app.
 
-The [two e-tron S posts](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MPR3_ER_AU_P4397) identify the same train, `MPR3_ER_AU_P4397`. Neither confirms CarPlay arrows on the windscreen.
+The [two e-tron S posts](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MPR3_ER_AU_P4397) identify the same train, `MPR3_ER_AU_P4397`. One of them reports CarPlay guidance on the windscreen, without describing the symbol.
 
 | Car | What the owner reported |
 | --- | --- |
 | [e-tron S](https://github.com/slzn/ScreenOnAuto-releases/issues/136#issuecomment-7998836895) | MMI build `38.24-241618`. In an Android Auto discussion the owner described turns and distances in the cluster without the Google Maps view. No HUD result. |
-| [2022 e-tron S Sportback](https://github.com/Squallman/mpr3-carplay-vc/issues/6) | Cluster software `0115` and HUD software `6051`. The owner asked whether CarPlay guidance could appear on the HUD. |
+| [2022 e-tron S Sportback](https://github.com/Squallman/mpr3-carplay-vc/issues/6#issuecomment-8286902017) | Cluster software `0115` and HUD software `6051`. CarPlay navigation instructions appeared in the Virtual Cockpit and on the HUD. No app named and no full map in the cluster. |
 
-[Compare the 4397 reports](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=4397). If you have tried CarPlay on an e-tron S, the [navigation form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml) lets you record what the cluster and windscreen showed for the same turn. Include the app name and any text that appeared without an arrow.
+[Compare the 4397 reports](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=4397). If you have another reading from an e-tron S, the [navigation form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml) lets you record what the cluster and windscreen showed for the same turn. Include the app name and any text that appeared without an arrow.
 
 ### Reading a phone report
 
-The [navigation table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports) has **44 rows**. It counts 38 owner reports, five open questions and one A3 bench result. Of the 38 owner reports, 37 describe 55 setups across 22 model names. The remaining [RS3 report on 4430](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4430) has a written observation only. A driver trying three apps can contribute three setups in one row.
+The [navigation table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports) has **44 rows**. It counts 39 owner reports, four open questions and one A3 bench result. Of the 39 owner reports, 38 describe 56 setups across 22 model names. The remaining [RS3 report on 4430](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4430) has a written observation only. A driver trying three apps can contribute three setups in one row.
 
 Each setup in `navigation` describes one combination of phone, app and observed displays. I leave a field out when the driver did not specify it.
 

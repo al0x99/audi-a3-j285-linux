@@ -2067,15 +2067,16 @@
   },
   {
     "id": "etron-s-sportback-p4397",
-    "kind": "question",
+    "kind": "owner",
     "models": ["e-tron S"],
     "variant": "Sportback",
     "years": [2022],
     "region": "Germany",
     "cluster": "Virtual Cockpit",
     "train": "MPR3_ER_AU_P4397",
-    "summary": "Can CarPlay show turn instructions on the head-up display? The owner listed cluster software 0115 and HUD software 6051. The question includes no navigation result.",
-    "source": "https://github.com/Squallman/mpr3-carplay-vc/issues/6"
+    "navigation": [{"system": "CarPlay", "clusterGuidance": true, "hudGuidance": true}],
+    "summary": "CarPlay navigation instructions appeared between the dials and on the windscreen. The owner listed cluster software 0115 and HUD software 6051, and was still looking for a full navigation map in the cluster. No app was named.",
+    "source": "https://github.com/Squallman/mpr3-carplay-vc/issues/6#issuecomment-8286902017"
   },
   {
     "id": "a3-p3454",
@@ -2117,5 +2118,165 @@
     "train": "MHI3_US_AU_P3696",
     "summary": "Can the Bosch FPK2 cluster display a second CarPlay view? The A3 bench cannot answer this for the Q5.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8111549258"
+  },
+  {
+    "id": "s3-8v-us-p4219",
+    "kind": "version",
+    "models": ["S3"],
+    "variant": "8V",
+    "years": [2018],
+    "region": "North America",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_US_AU37x_P4219",
+    "muVersion": "1196",
+    "summary": "The owner listed the train and MU number while asking about a third-party cockpit map.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/355"
+  },
+  {
+    "id": "s3-8v-sedan-p5089",
+    "kind": "version",
+    "models": ["S3"],
+    "variant": "8V Sedan",
+    "years": [2018],
+    "train": "MHI2_ER_AU37x_P5089",
+    "muVersion": "1326",
+    "summary": "The owner of a facelift sedan gave the full train with the MU number.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/6"
+  },
+  {
+    "id": "a3-8v-etron-us-p3319",
+    "kind": "version",
+    "models": ["A3"],
+    "variant": "8V e-tron",
+    "years": [2016],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_US_AU37x_P3319",
+    "muVersion": "0906",
+    "summary": "The owner of a plug-in hybrid asked for support of this train in a third-party cockpit map.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/353"
+  },
+  {
+    "id": "rs3-8v-sedan-p4203",
+    "kind": "version",
+    "models": ["RS3"],
+    "variant": "8V Sedan",
+    "years": [2018],
+    "train": "MHI2_ER_AU37x_P4203",
+    "muVersion": "1168",
+    "summary": "The owner of a facelift sedan gave the full train with the MU number.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/7"
+  },
+  {
+    "id": "rs3-8v-us-k5512",
+    "kind": "version",
+    "models": ["RS3"],
+    "variant": "8V",
+    "years": [2018],
+    "region": "US",
+    "train": "MHI2_US_AU37x_K5512",
+    "muVersion": "1484",
+    "summary": "The owner listed the train and MU number with a backup log.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/4"
+  },
+  {
+    "id": "a4l-b9-cn-p0618",
+    "kind": "version",
+    "models": ["A4L"],
+    "variant": "B9",
+    "years": [2017],
+    "region": "China",
+    "cluster": "Colour DIS",
+    "train": "MHI2_CN_AUG22_P0618",
+    "muVersion": "0618",
+    "summary": "This China car has analogue dials with a 7-inch colour display, without Virtual Cockpit.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/346"
+  },
+  {
+    "id": "s4-b9-jp-p1017",
+    "kind": "version",
+    "models": ["S4"],
+    "variant": "B9",
+    "years": [2018],
+    "region": "Japan",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_JP_AUG22_P1017",
+    "muVersion": "1017",
+    "summary": "The owner listed this Japanese train while reporting a television fault with a third-party modification installed.",
+    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/138"
+  },
+  {
+    "id": "s5-cabriolet-p5092",
+    "kind": "version",
+    "models": ["S5"],
+    "variant": "B9 Cabriolet",
+    "years": [2018],
+    "train": "MHI2Q_ER_AUG22_P5092",
+    "muVersion": "1329",
+    "summary": "The owner updated the car from P3638, MU0917, before installing a third-party modification.",
+    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/136"
+  },
+  {
+    "id": "q5-fy-p5152",
+    "kind": "version",
+    "models": ["Q5"],
+    "variant": "FY",
+    "train": "MHI2Q_ER_AUG22_P5152",
+    "muVersion": "1329",
+    "summary": "The owner gave the train and MU number while comparing system files for a third-party modification.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/62"
+  },
+  {
+    "id": "q3-us-mh2p-p2873",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "F3",
+    "years": [2021],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_US_AU_P2873",
+    "summary": "A US Q3 with the 12.3-inch Virtual Cockpit Plus. The owner then installed a third-party cockpit map.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/6#issuecomment-8253421214"
+  },
+  {
+    "id": "q3-sg-mh2p-p2711",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "F3",
+    "years": [2021],
+    "region": "Singapore",
+    "train": "MH2p_ER_AU_P2711",
+    "summary": "A right-hand drive Q3 in Singapore. The owner was unsure which cockpit size it has.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/61"
+  },
+  {
+    "id": "a6-us-p2711",
+    "kind": "version",
+    "models": ["A6"],
+    "years": [2019],
+    "region": "US",
+    "version": "P2711",
+    "summary": "The owner gave only the number while reporting an empty centre screen with a third-party cockpit map installed.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/74"
+  },
+  {
+    "id": "s6-mh2p-p2647",
+    "kind": "version",
+    "models": ["S6"],
+    "variant": "C8",
+    "years": [2019],
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_ER_AUG35_P2647",
+    "summary": "The owner asked whether a third-party cockpit map supports this train.",
+    "source": "https://github.com/fifthBro/mh2p-cluster/issues/85"
+  },
+  {
+    "id": "etron-sportback-50-p2873",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "Sportback 50",
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "The owner dated the car to February 2020 and reported the train with a third-party cockpit map installed.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/75"
   }
 ]
