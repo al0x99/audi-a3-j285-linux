@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import sys
 from collections import Counter
 from hashlib import sha256
 from itertools import chain
@@ -47,6 +48,8 @@ def crop_rgb(source, box):
         left, top, right, bottom = box
         if not (0 <= left < right <= source.width and 0 <= top < bottom <= source.height):
             raise ValueError("The rectangle must be nonempty and inside the image.")
+    if source.mode == "RGB" and "transparency" not in source.info:
+        return source.crop(box)
     pixels = source.crop(box).convert("RGBA")
     current = Image.new("RGB", pixels.size, "black")
     current.paste(pixels, mask=pixels.getchannel("A"))
@@ -229,27 +232,59 @@ def report_times(times, changes):
             print(f"{event} change (B minus A): {offset:+d} us")
 
 
-def find_frame(paths, reference, box, tolerance, times):
-    """Compare every sample to the same image, including its black pixels."""
+def frame_matches(target, current, tolerance):
+    """Test the RGB differences without counting every changed pixel."""
+    delta = ImageChops.difference(target, current)
+    if tolerance == 0:
+        return delta.getbbox() is None
+    return all(high <= tolerance for _, high in delta.getextrema())
+
+
+def matching_runs(paths, reference, box, tolerance):
+    """Yield inclusive sample ranges that match the fixed reference, including black pixels."""
     if not paths:
         raise ValueError("Provide at least one PNG to search.")
     reference_size, (target,) = read_regions(reference, "Reference", [box], None)
     size = None if box else reference_size
-    hits = runs = 0
-    first = last = None
-    previous_match = False
+    start = None
     for index, path in enumerate(paths):
         size, (current,) = read_regions(path, f"Image {index + 1}", [box], size)
-        matches = changed_pixels(target, current, tolerance) == 0
-        if matches:
-            hits += 1
-            if not previous_match:
-                runs += 1
-            if first is None:
-                first = index
-            if runs == 1:
-                last = index
-        previous_match = matches
+        if frame_matches(target, current, tolerance):
+            if start is None:
+                start = index
+        elif start is not None:
+            yield start, index - 1
+            start = None
+    if start is not None:
+        yield start, len(paths) - 1
+
+
+def write_runs(spans, times):
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    columns = ["first_frame", "last_frame", "samples"]
+    if times is not None:
+        columns.extend(["previous_us", "first_us", "last_us", "next_us"])
+    writer.writerow(columns)
+    for first, last in spans:
+        row = [first + 1, last + 1, last - first + 1]
+        if times is not None:
+            row.extend(times[i] - times[0] if 0 <= i < len(times) else None
+                       for i in (first - 1, first, last, last + 1))
+        writer.writerow(row)
+
+
+def find_frame(paths, reference, box, tolerance, times, *, runs_csv=False):
+    spans = matching_runs(paths, reference, box, tolerance)
+    if runs_csv:
+        # Validate even the last PNG before emitting a usable CSV header.
+        return write_runs(list(spans), times)
+    hits = runs = 0
+    first = last = None
+    for start, end in spans:
+        hits += end - start + 1
+        runs += 1
+        if first is None:
+            first, last = start, end
 
     def label(index):
         stamp = "" if times is None else f" (+{times[index] - times[0]} us)"
@@ -327,6 +362,8 @@ def main():
                         help="With --pair-by-name, locate pixels that differ in every pair or in at least one pair")
     parser.add_argument("--find-frame", type=Path, metavar="PNG",
                         help="Find the first match to a reference image and count separate runs of matching frames")
+    parser.add_argument("--runs-csv", action="store_true",
+                        help="With --find-frame, write one CSV row per match interval, including times when available")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -346,6 +383,8 @@ def main():
         parser.error("Use --match-box at most twice.")
     if args.locate and not args.pair_by_name:
         parser.error("--locate requires --pair-by-name.")
+    if args.runs_csv and not args.find_frame:
+        parser.error("--runs-csv requires --find-frame.")
     if args.find_frame and (args.source or args.match_box or args.pair_by_name or len(args.box) > 1):
         parser.error("--find-frame accepts one recording, at most one --box, --tolerance and --frame-times.")
     if args.pair_by_name and (args.source or args.match_box or args.frame_times):
@@ -366,7 +405,7 @@ def main():
         second = args.box[1] if len(args.box) == 2 else None
         times = frame_times(args.frame_times, paths) if args.frame_times else None
         if args.find_frame:
-            return find_frame(paths, args.find_frame, first, tolerance, times)
+            return find_frame(paths, args.find_frame, first, tolerance, times, runs_csv=args.runs_csv)
         compare(paths, first, tolerance, args.source, second, times)
     except OSError:
         parser.error("Cannot read the input directory.")
