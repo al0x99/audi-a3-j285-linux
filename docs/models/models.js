@@ -21,6 +21,14 @@ function trainPairs({ train, mu }) {
   return [train, train.match(trainEnd)[1]].map(name => name.toUpperCase() + '/MU' + mu);
 }
 
+function trainGroups(train) {
+  if (!train) return [];
+  const prefix = train.replace(trainEnd, '').toUpperCase();
+  // AU37x spans multiple markets. A bare AU would group unrelated trains.
+  const code = prefix.match(/_(AU[A-Z0-9]+)$/)?.[1];
+  return code ? [prefix, code] : [prefix];
+}
+
 const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
@@ -28,7 +36,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
   build: row.dataset.build?.toUpperCase(),
-  prefix: row.dataset.train?.replace(trainEnd, '').toUpperCase(),
+  groups: trainGroups(row.dataset.train),
   codes: [row.dataset.train?.match(trainEnd)?.[1], ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
   cluster: row.dataset.j285,
@@ -41,11 +49,11 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 
 const models = new Set(records.flatMap(record => record.models));
 const years = new Set(records.flatMap(record => record.years));
-const prefixes = new Set(records.map(record => record.prefix).filter(Boolean));
+const groups = new Set(records.flatMap(record => record.groups));
 const builds = new Set(records.map(record => record.build).filter(Boolean));
 const shortCodes = new Set(records.flatMap(record => record.codes));
 const identifiers = new Set(records.flatMap(record => [
-  record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(), record.build,
+  record.part, record.packageVersion, ...record.groups, record.train?.toUpperCase(), record.build,
   record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
   record.cluster && 'J285', record.cluster && 'J285-' + record.cluster,
 ]).filter(Boolean));
@@ -85,7 +93,7 @@ function showRecords() {
   const exact = /^[0-9]{4}$/.test(number);
   const code = shortCodes.has(number.toUpperCase()) || /^[PKS][0-9]{4}(?:_[0-9])?$/i.test(number);
   const train = trainEnd.test(number);
-  const prefix = prefixes.has(number.toUpperCase());
+  const group = groups.has(number.toUpperCase());
   const build = builds.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
   const cluster = /^J285(?:-([0-9]{4}))?$/.exec(number);
@@ -98,7 +106,7 @@ function showRecords() {
     else if (exact) found = record.numbers.includes(query);
     else if (isMedia) found = record.part === number;
     else if (code) found = record.codes.includes(number.toUpperCase());
-    else if (prefix) found = record.prefix === number.toUpperCase();
+    else if (group) found = record.groups.includes(number.toUpperCase());
     else if (build) found = record.build === number.toUpperCase();
     else if (train) found = record.train?.toUpperCase() === number.toUpperCase();
     else if (mu) found = record.mu === mu[1];

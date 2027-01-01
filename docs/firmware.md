@@ -75,6 +75,12 @@ You can also search by the part before the last underscore. Compare [Q2 and SQ2 
 
 Some owners used third-party software or adapters. I recorded the versions only. These reports cannot establish factory display behaviour or which update fits a car.
 
+### Are P0901 and P0902 from the same MMI train?
+
+The [Q2 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/104#issuecomment-7846075145) reported `MHI2_TW_AU276_P0901`. The [2018 A3 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/126) initially knew only MU 0902, then [confirmed the full train](https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8280052317) as `MHI2_JP_AU37x_P0902`. Both the market and the code before the last underscore differ.
+
+Search [AU276](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-AU276) for the Q2 and SQ2 readings across markets. Search [AU37x](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-AU37X) for the A3 and RS3. To narrow that down, compare [two 2018 A3s](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3+8V&year=2018&version=AU37X). The [other A3](https://github.com/chefranov/mhi2-au37x-carplay/issues/127) shows P4203 and MU 1168. The train suffix alone cannot tell you the MU reading.
+
 ### Which number should I report?
 
 **Only have the version?** [Send the installed MMI reading](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) and the car model. Keep the letters and leading zeros. Add the separate MU field if you can see it. There is no need to test a route or change the software.

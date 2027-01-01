@@ -845,6 +845,27 @@
     "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/73"
   },
   {
+    "id": "q2-tw-p0901",
+    "kind": "version",
+    "models": ["Q2"],
+    "train": "MHI2_TW_AU276_P0901",
+    "summary": "The Q2 owner gave the full TW train. The report does not list a separate MU reading.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/104#issuecomment-7846075145"
+  },
+  {
+    "id": "a3-8v-jp-p0902",
+    "kind": "version",
+    "models": ["A3"],
+    "variant": "8V Sedan",
+    "years": [2018],
+    "region": "Japan",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_JP_AU37x_P0902",
+    "muVersion": "0902",
+    "summary": "The owner first reported MU 0902, then confirmed the full train on the car. Both end in 0902.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8280052317"
+  },
+  {
     "id": "a3-8v-p4203",
     "kind": "version",
     "models": ["A3"],
