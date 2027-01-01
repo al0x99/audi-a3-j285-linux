@@ -252,7 +252,7 @@ def row(entry, index):
         prefix, suffix = entry["train"].rsplit("_", 1)
         version = f"{prefix}_<wbr>{suffix}"
     elif kind == "bulletin" and entry["version"] is None:
-        version = "Version not listed"
+        version = "MMI version not listed"
     else:
         version = escape(entry["version"] or "MMI unknown")
     # Keep four-digit searches independent of part numbers and phone or MMI builds.

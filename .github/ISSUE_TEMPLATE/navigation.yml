@@ -77,10 +77,12 @@ body:
     id: hud
     attributes:
       label: What appeared on the head-up display (HUD)?
-      description: This is the display projected onto the windscreen. Select the result for this app and route.
+      description: This is the display projected onto the windscreen. Compare the same turn on both displays.
       options:
+        - Turn direction disagreed with the cluster or centre screen
         - Turn arrows or other route guidance
         - Street name only
+        - Turn arrow missing, other details unknown
         - HUD fitted, no navigation guidance
         - No HUD fitted
         - Unsure or not checked
@@ -88,7 +90,7 @@ body:
     id: observation
     attributes:
       label: What did each screen show at the same time?
-      description: How did you recognise the map? Mention any changes when switching the centre screen to music. If the HUD showed guidance, include which details you saw.
+      description: How did you recognise the map? Did it change when the centre screen switched to music? If the arrows disagreed, give the direction on each screen.
       placeholder: The centre screen showed music. The cluster kept the same Audi map as before I connected my phone, with a new turn arrow on the right.
     validations:
       required: true
