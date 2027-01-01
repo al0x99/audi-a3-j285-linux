@@ -164,7 +164,7 @@ uv run --with pillow tools/count_changes.py --pair-by-name \
 
 With the P4398 and P3853 interfaces, the result was `Changed pairs: 0 of 8` across both dials. The eight matches included two zero readings and speeds up to 130 km/h. Each dial covers 102,396 pixels. These are individual samples. I didn’t compare the motion between them.
 
-Without the boxes, all eight pairs differed at the **same 458 pixels**. The rectangle `--box 922 93 959 133` contains every difference. P4398 showed a crossed-out speaker at the top of the display. P3853 showed a musical note. I didn’t measure audio output.
+Without the boxes, all eight pairs differed at the [same 458 positions](#do-the-same-pixels-differ-in-every-pair). In these recordings P4398 showed a crossed-out speaker and P3853 showed a musical note. I also saw both icons with P4398 alone.
 
 As a check, I paired each image with the **next** command within each run. Six of seven pairs changed in both runs. The only match was the repeated zero reading. Here are three examples.
 
@@ -175,6 +175,30 @@ As a check, I paired each image with the **next** command within each run. Six o
 | 118 to 120 km/h at 3,300 rpm | 0 | 4,321 |
 
 Only the `READY` label disappeared on the left in the first row. The needle stayed at zero. A count for the whole dial includes the text inside it.
+
+### Do the same pixels differ in every pair?
+
+Equal counts can hide a moving difference. Try this with the [sample folders](#try-the-frame-counter-check).
+
+```sh
+uv run --with pillow tools/count_changes.py --pair-by-name --locate \
+  --box 300 240 1200 300 samples/alt samples/visible
+```
+
+Each of the five pairs differs at **576 pixels**. The box contains the small recording's marker on the left or the right. The larger recording's marker sits below the box. Across the five pairs, the differences move between two separate squares.
+
+```text
+Different in every pair: 0 pixels
+Different in at least one pair: 1152 pixels (--box 348 258 1092 282)
+```
+
+The first count includes only positions that differ every time. The second counts each position once, even if it differs repeatedly. The rectangle uses the original image coordinates and can include unchanged pixels. Copy it into another comparison to inspect the area. With two boxes each gets its own summary. Both counts respect `--tolerance`.
+
+On the eight matched A3 commands, both counts were **458**, with the same bounds, `--box 922 93 959 133`. The two counts together establish that the differing positions stayed fixed. The colours at those positions can still vary.
+
+I then ran three sessions on one boot with the same 17 P4398 interface files and P3853 services. The first showed a musical note. The other two showed a crossed-out speaker. For each of the five commands, the final image in the second session matched the one in the third exactly. Compared with the first session, the same 458 positions differed in every pair. The icon alone cannot identify the firmware. I didn’t measure audio output.
+
+The third session had a 2.534 s gap between presentations before the first command. It failed the 2.5 s continuity check, so I stopped the four-run speed comparison after three runs.
 
 ### How can I compare recordings that start at different times?
 
