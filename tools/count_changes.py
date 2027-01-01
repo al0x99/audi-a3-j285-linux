@@ -229,6 +229,38 @@ def report_times(times, changes):
             print(f"{event} change (B minus A): {offset:+d} us")
 
 
+def find_frame(paths, reference, box, tolerance, times):
+    """Compare every sample to the same image, including its black pixels."""
+    if not paths:
+        raise ValueError("Provide at least one PNG to search.")
+    reference_size, (target,) = read_regions(reference, "Reference", [box], None)
+    size = None if box else reference_size
+    hits = runs = 0
+    first = last = None
+    previous_match = False
+    for index, path in enumerate(paths):
+        size, (current,) = read_regions(path, f"Image {index + 1}", [box], size)
+        matches = changed_pixels(target, current, tolerance) == 0
+        if matches:
+            hits += 1
+            if not previous_match:
+                runs += 1
+            if first is None:
+                first = index
+            if runs == 1:
+                last = index
+        previous_match = matches
+
+    def label(index):
+        stamp = "" if times is None else f" (+{times[index] - times[0]} us)"
+        return f"frame {index + 1}{stamp}"
+
+    print(f"Matching frames: {hits} of {len(paths)}. Matching runs: {runs}.")
+    if first is not None:
+        print(f"Previous sample: {label(first - 1) if first else 'none'}.")
+        print(f"First match: {label(first)}. Last match in that run: {label(last)}.")
+
+
 def compare_boxes(paths, boxes, tolerance, times=None):
     changes: dict[str, list[int]] = {"A": [], "B": []}
     totals: Counter[tuple[bool, bool]] = Counter()
@@ -293,6 +325,8 @@ def main():
                         help="Compare PNGs with identical filenames in two directories, keeping repeated states")
     parser.add_argument("--locate", action="store_true",
                         help="With --pair-by-name, locate pixels that differ in every pair or in at least one pair")
+    parser.add_argument("--find-frame", type=Path, metavar="PNG",
+                        help="Find the first match to a reference image and count separate runs of matching frames")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -312,6 +346,8 @@ def main():
         parser.error("Use --match-box at most twice.")
     if args.locate and not args.pair_by_name:
         parser.error("--locate requires --pair-by-name.")
+    if args.find_frame and (args.source or args.match_box or args.pair_by_name or len(args.box) > 1):
+        parser.error("--find-frame accepts one recording, at most one --box, --tolerance and --frame-times.")
     if args.pair_by_name and (args.source or args.match_box or args.frame_times):
         parser.error("--pair-by-name cannot be combined with --source, --match-box or --frame-times.")
     if args.match_box and len(args.box) > 1:
@@ -329,6 +365,8 @@ def main():
             paths = png_files(paths[0])
         second = args.box[1] if len(args.box) == 2 else None
         times = frame_times(args.frame_times, paths) if args.frame_times else None
+        if args.find_frame:
+            return find_frame(paths, args.find_frame, first, tolerance, times)
         compare(paths, first, tolerance, args.source, second, times)
     except OSError:
         parser.error("Cannot read the input directory.")
