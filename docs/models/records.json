@@ -418,6 +418,15 @@
     "source": "https://www.reddit.com/r/AudiQ6/comments/1w5rzy5/comment/p7n415s/"
   },
   {
+    "id": "q6-061101",
+    "kind": "version",
+    "models": ["Q6 e-tron"],
+    "years": [2026],
+    "release": "06.11.01",
+    "summary": "The owner reported receiving 06.11.01 over the air. The comment gives no suffix, market or navigation result.",
+    "source": "https://www.reddit.com/r/AudiQ6/comments/1xhizes/comment/19rscepmhd4o4/"
+  },
+  {
     "id": "q8-etron-55-4803",
     "kind": "version",
     "models": ["Q8 e-tron"],
@@ -795,6 +804,42 @@
     "platform": "PPE",
     "summary": "Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.",
     "source": "https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916"
+  },
+  {
+    "id": "kd2s-ppc-2025",
+    "kind": "bulletin",
+    "bulletin": "2082223/4",
+    "models": ["A5", "S5", "Q5", "SQ5"],
+    "years": [2025],
+    "region": "US",
+    "family": "PPC · KD2*",
+    "release": "03.11.00/C",
+    "summary": "Audi lists the A5 and S5 (FU) and the Q5 and SQ5 (GU), including the Q5 and SQ5 Sportbacks. The four-digit versions in the equipment column refer to the front sensor.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11038102-0001.pdf#page=1"
+  },
+  {
+    "id": "kd2s-ppe-2025",
+    "kind": "bulletin",
+    "bulletin": "2082223/4",
+    "models": ["A6 e-tron", "S6 e-tron", "Q6 e-tron", "SQ6 e-tron"],
+    "years": [2025],
+    "region": "US",
+    "family": "PPE · KD2*",
+    "release": "03.11.00/C",
+    "summary": "This US bulletin covers the A6 and S6 e-tron Sportbacks and the Q6 and SQ6 e-tron, including Sportbacks. It identifies a service update for the 03 software family.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11038102-0001.pdf#page=1"
+  },
+  {
+    "id": "kd2s-a6-2026",
+    "kind": "bulletin",
+    "bulletin": "2082223/4",
+    "models": ["A6"],
+    "years": [2026],
+    "region": "US",
+    "family": "PPC · KD2*",
+    "release": "03.11.00/C",
+    "summary": "This row covers the A6 with 03 software. Audi also lists a 2026 A6 sedan under the OUT1 campaign for the 06 software family. The year alone cannot identify the release.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11038102-0001.pdf#page=1"
   },
   {
     "id": "out1-2026",

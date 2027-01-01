@@ -1,5 +1,6 @@
 const tools = document.querySelector('.tools');
 const model = document.querySelector('#model');
+const year = document.querySelector('#year');
 const version = document.querySelector('#version');
 const evidence = document.querySelector('#evidence');
 const table = document.querySelector('table');
@@ -21,6 +22,7 @@ function trainPairs({ train, mu }) {
 const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
+  years: row.dataset.years?.split(' ') || [],
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
   mu: row.dataset.mu,
@@ -31,12 +33,16 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 }));
 
 const models = new Set(records.flatMap(record => record.models));
+const years = new Set(records.flatMap(record => record.years));
 const identifiers = new Set(records.flatMap(record => [
   record.packageVersion, record.train?.toUpperCase(), record.mu && 'MU' + record.mu, ...record.pairs,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   model.add(new Option(name, name));
+}
+for (const value of [...years].sort().reverse()) {
+  year.add(new Option(value, value));
 }
 
 function shareable(value) {
@@ -73,6 +79,7 @@ function showRecords() {
     else if (dotted && record.packageVersion) found = record.packageVersion === number;
     else found = record.software.includes(query);
     row.hidden = (model.value && !record.models.includes(model.value)) ||
+      (year.value && !record.years.includes(year.value)) ||
       (evidence.value && row.dataset.kind !== evidence.value) ||
       !found;
     if (!row.hidden) total++;
@@ -87,9 +94,10 @@ function selectionHash() {
   const target = '#compare-' + number.toUpperCase();
   // Keep free text out of shared addresses. Preserve existing comparison links.
   if (number && !shareable(number)) return '';
-  if (!model.value && !evidence.value) return number ? target : '';
+  if (!model.value && !year.value && !evidence.value) return number ? target : '';
   const params = new URLSearchParams();
   if (model.value) params.set('model', model.value);
+  if (year.value) params.set('year', year.value);
   if (evidence.value) params.set('evidence', evidence.value);
   if (number) params.set('version', number.toUpperCase());
   return '#' + params.toString();
@@ -103,35 +111,40 @@ function change() {
 
 function reset() {
   model.value = '';
+  year.value = '';
   evidence.value = '';
   version.value = '';
 }
 
 function readSelection() {
   const match = /^#compare-(.+)$/i.exec(location.hash);
-  if (match && shareable(match[1])) return ['', '', match[1]];
+  if (match && shareable(match[1])) return ['', '', '', match[1]];
   const params = new URLSearchParams(location.hash.slice(1));
   const car = params.get('model') || '';
+  const modelYear = params.get('year') || '';
   const source = params.get('evidence') || '';
   const value = params.get('version') || '';
-  if (!car && !source) return;
-  if ((car && !models.has(car)) || !sources.has(source) || (value && !shareable(value))) return;
-  if (params.size !== [car, source, value].filter(Boolean).length) return;
-  return [car, source, value];
+  if (!car && !modelYear && !source) return;
+  if ((car && !models.has(car)) || (modelYear && !years.has(modelYear)) ||
+      !sources.has(source) || (value && !shareable(value))) return;
+  const selection = [car, modelYear, source, value];
+  if (params.size !== selection.filter(Boolean).length) return;
+  return selection;
 }
 
 function followLink() {
   const selection = readSelection();
   if (selection) {
-    [model.value, evidence.value, version.value] = selection;
+    [model.value, year.value, evidence.value, version.value] = selection;
     showRecords();
     tools.scrollIntoView();
-    const control = version.value ? version : model.value ? model : evidence;
+    const control = [version, model, year, evidence].find(field => field.value);
     control.focus({ preventScroll: true });
     return;
   }
   const target = records.find(record => '#' + record.row.id === location.hash);
-  if (target?.row.hidden || !location.hash) {
+  // An invalid comparison must not leave the previous car's results on screen.
+  if (target?.row.hidden || !location.hash || location.hash.includes('=') || /^#compare-/i.test(location.hash)) {
     reset();
     showRecords();
     target?.row.scrollIntoView();
