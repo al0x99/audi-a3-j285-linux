@@ -770,8 +770,22 @@
     "source": "https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792"
   },
   {
+    "id": "a3-p4398-player",
+    "kind": "bench",
+    "benchTopic": "media",
+    "models": ["A3"],
+    "variant": "8Y",
+    "region": "Europe",
+    "train": "MHI3_ER_AU_P4398",
+    "family": "MMI interface only",
+    "cluster": "J285 SW0088",
+    "summary": "I ran the P4398 player with P3853 services on an emulated A3 cluster. The USB title, timer and progress bar appeared between the dials. No phone was connected.",
+    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#the-p4398-player-on-an-a3-cluster"
+  },
+  {
     "id": "a3-p3853",
     "kind": "bench",
+    "benchTopic": "navigation",
     "models": ["A3"],
     "variant": "8Y",
     "region": "Europe",

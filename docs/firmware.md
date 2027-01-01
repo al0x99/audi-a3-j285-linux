@@ -8,7 +8,9 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) separates observations from software references. Select a model to see records that name that car. Choose **All models** to include package inspections with no confirmed vehicle assignment.
 
-For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package ending in BA. In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists BB for the MHI3 group and AT for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
+**Keep the prefix if you have it.** [P4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4398) finds the Q5 owner's full train, the A3 player test and the package I inspected. [4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4398) also finds a 2024 A3 whose owner supplied only the number. That owner saw turn arrows and distances in the cluster and head-up display. My [A3 bench test](#the-p4398-player-on-an-a3-cluster) used a virtual USB drive and measured the music player.
+
+[Searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package ending in BA. In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists BB for the MHI3 group and AT for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
 
 | Evidence | What it establishes |
 |---|---|
@@ -22,6 +24,8 @@ For example, [searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/mo
 | Open question | A setup someone asked about, with no confirmed outcome |
 
 The [JSON data](models/records.json) keeps these records separate. `region` refers to the software or market in the source. When missing, the market is unknown. A package-only record has an empty `models` list. A shorter software number stays in `version` even if another car with that number has a known `train`.
+
+For bench results, `benchTopic` records whether I tested navigation or media. Only navigation tests appear in the [route table](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports).
 
 **Why does P4212 also show up as 1177?** Drivers of a [2018 A4 B9](https://github.com/luka-dev/mib2q-carplay-rgi/issues/22#issuecomment-8100803780), [2018 A5 Sportback](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/35) and [2019 Q5 FY](https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80) each gave the full train [`MHI2Q_ER_AUG22_P4212`](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_ER_AUG22_P4212) and the separate software number [`MU 1177`](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MU1177). These three reports identify software only. I have no cluster route result for these cars.
 
@@ -310,6 +314,8 @@ In five returns from simulated FM to USB, the service reported *Passion* playing
 I checked every cluster presentation from the accepted USB command through that timer, 177 in all. The list stayed unchanged for **8.10 to 9.77 seconds**, measured from its first presentation to the first different image. The time before the timer appeared includes that list view. I did not measure when sound began.
 
 ### Two FM list frames
+
+I count an image only when I can link it to the cluster output. In a separate test, the cluster was already showing the same pixels [1.52 seconds before the upload](results.md#did-the-cluster-display-a-new-image) I was checking.
 
 In a later 247-second run I traced two frames of the P4398 radio list to the emulated A3 cluster. The services still ran P3853 and the cluster ran SW0088. I used simulated stations. The first frame shows the FM heading fading in. The second shows two station names and 88.3 MHz. Both arrived before I asked the tuner to change stations.
 

@@ -96,6 +96,11 @@ def validate(records):
         kind = entry["kind"]
         if kind not in LABELS or not entry["summary"].strip():
             raise ValueError(f"Missing evidence for {key}")
+        if kind == "bench":
+            if entry.get("benchTopic") not in ("navigation", "media"):
+                raise ValueError(f"Specify what the bench test measured: {key}")
+        elif "benchTopic" in entry:
+            raise ValueError(f"Only bench results have a test topic: {key}")
         if "navigation" in entry:
             setups = entry["navigation"]
             if kind != "owner" or not isinstance(setups, list) or not setups:
@@ -277,6 +282,10 @@ def row(entry, index):
             attrs += f' data-years="{" ".join(map(str, years))}"'
         if "train" in entry:
             attrs += f' data-train="{entry["train"]}"'
+        codes = [v for v in (entry.get("version"), entry.get("alsoAsked"))
+                 if v and re.fullmatch(r"[PK][0-9]{4}", v)]
+        if codes:
+            attrs += f' data-codes="{" ".join(codes)}"'
         if "muVersion" in entry:
             attrs += f' data-mu="{entry["muVersion"]}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
@@ -327,7 +336,8 @@ def main():
     validate(records)
     for name in ("navigation", "models"):
         index = name == "models"
-        rows = [row(r, index) for r in records if index or r["kind"] in {"owner", "bench", "question"}]
+        rows = [row(r, index) for r in records
+                if index or r["kind"] in {"owner", "question"} or r.get("benchTopic") == "navigation"]
         path = DOCS / name / "index.html"
         page = path.read_text(encoding="utf-8")
         if page.count("<tbody>") != 1 or page.count("</tbody>") != 1:

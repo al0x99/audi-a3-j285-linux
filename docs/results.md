@@ -51,6 +51,23 @@ The first P4398 window includes a switch to FM. In the second, the cluster staye
 
 Every completed run logged at least one display commit error. I kept the result **partial**, even when every player change in the window matched.
 
+### Did the cluster display a new image?
+
+The browser can receive a successful response even when the cluster gets only the two control rows. I ran the same menu sequence with each interface, using P3853 services and the SW0088 cluster. In two runs I sent the full image. In two more I sent only the control rows.
+
+| Interface | What I sent to the cluster | Full video transfers received by the cluster |
+|---|---|---:|
+| P3853 | Control rows and image | 251 |
+| P4398 | Control rows and image | 219 |
+| P3853 | Control rows only | 0 |
+| P4398 | Control rows only | 0 |
+
+In each control run the browser received **33 HTTP 204 responses**. Three requests carried full images and 30 were empty refreshes. Counting responses would give the wrong answer for both runs.
+
+I checked for repeats on the display in a separate P4398 run. Over 647.48 seconds at 88.3 MHz, the cluster presented the same radio image 1,750 times. In the 539 × 384 player area, 206,527 pixels matched the scaled source exactly. The other 449 differed by at most one level per colour channel.
+
+Timing matters too. During the earlier station list, one image was already on screen at 92.540 seconds. The upload I was checking finished at 94.064 seconds. I excluded that match because it could not explain the first appearance. I could still verify [two different list frames in another recording](firmware.md#two-fm-list-frames).
+
 ### Ten cold starts with the centre screen
 
 I started P3853 from scratch ten times in QEMU, without restoring a saved session. The launcher waits up to 600 seconds for the MMI services before it starts the cluster. I counted every attempt, including the eight that stopped at this step.
