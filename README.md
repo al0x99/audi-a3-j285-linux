@@ -99,7 +99,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
 | [`docs/models`](docs/models) | [Public records in JSON](docs/models/records.json), indexed by model, software and type of evidence |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
-| [`tools`](tools) | Read MMI settings, [count pixel changes](docs/results.md#try-the-frame-counter-check), [match two recordings](docs/results.md#how-can-i-compare-recordings-that-start-at-different-times), [compare two screen areas](docs/results.md#which-area-changed-first), [time changes in a recording](docs/results.md#how-much-time-passed-between-changes) and [check a source against two captures](docs/results.md#which-pixels-match-a-source-for-the-first-time) |
+| [`tools`](tools) | Read MMI settings, [count pixel changes](docs/results.md#try-the-frame-counter-check), [locate recurring differences](docs/results.md#do-the-same-pixels-differ-in-every-pair), [match two recordings](docs/results.md#how-can-i-compare-recordings-that-start-at-different-times), [compare two screen areas](docs/results.md#which-area-changed-first), [time changes in a recording](docs/results.md#how-much-time-passed-between-changes) and [check a source against two captures](docs/results.md#which-pixels-match-a-source-for-the-first-time) |
 | [`docs`](docs) | Architecture, results and dead ends |
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.

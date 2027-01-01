@@ -18,9 +18,16 @@ def peak_channel(image):
     return ImageChops.lighter(ImageChops.lighter(red, green), blue)
 
 
-def changed_pixels(before, after, tolerance=0):
-    peak = peak_channel(ImageChops.difference(before, after))
+def pixel_deltas(before, after):
+    return peak_channel(ImageChops.difference(before, after))
+
+
+def count_above(peak, tolerance):
     return sum(peak.histogram()[tolerance + 1:])
+
+
+def changed_pixels(before, after, tolerance=0):
+    return count_above(pixel_deltas(before, after), tolerance)
 
 
 def source_matches(source, before, after):
@@ -107,7 +114,19 @@ def compare_recordings(folders, keys, box):
           f"Identical sets: {equal_sets}. Partial overlap: {overlap}. Disjoint: {disjoint}.")
 
 
-def compare_by_name(folders, boxes, tolerance):
+def describe_locations(peak, tolerance, box):
+    mask = peak.point(lambda value: 255 if value > tolerance else 0)
+    bounds = mask.getbbox()
+    if bounds is None:
+        return "0 pixels"
+    x, y = box[:2] if box else (0, 0)
+    left, top, right, bottom = bounds
+    count = mask.histogram()[255]
+    unit = "pixel" if count == 1 else "pixels"
+    return f"{count} {unit} (--box {x + left} {y + top} {x + right} {y + bottom})"
+
+
+def compare_by_name(folders, boxes, tolerance, *, locate=False):
     """Keep repeated states and reject missing frames before comparing two ordered captures."""
     if len(folders) != 2 or not all(folder.is_dir() for folder in folders):
         raise ValueError("--pair-by-name needs two directories of PNGs.")
@@ -122,17 +141,35 @@ def compare_by_name(folders, boxes, tolerance):
 
     size_a = size_b = None
     results = []
+    extrema = []
     for index, name in enumerate(sorted(a), start=1):
         size_a, first = read_regions(a[name], f"A image {index}", boxes or [None], size_a)
         size_b, second = read_regions(b[name], f"B image {index}", boxes or [None], size_b)
         if not boxes and size_a != size_b:
             raise ValueError("Different image dimensions. Use --box to compare a shared rectangle.")
-        results.append([changed_pixels(old, new, tolerance) for old, new in zip(first, second)])
+        counts = []
+        for region, (old, new) in enumerate(zip(first, second)):
+            delta = pixel_deltas(old, new)
+            counts.append(count_above(delta, tolerance))
+            if not locate:
+                continue
+            # Compare positions even when different colour channels change in each pair.
+            if index == 1:
+                extrema.append((delta, delta))
+            else:
+                low, high = extrema[region]
+                extrema[region] = ImageChops.darker(low, delta), ImageChops.lighter(high, delta)
+        results.append(counts)
 
     for index, counts in enumerate(results, start=1):
         values = str(counts[0]) if len(counts) == 1 else f"box A {counts[0]}, box B {counts[1]}"
         print(f"Pair {index}: {values} pixels")
     print(f"Changed pairs: {sum(any(row) for row in results)} of {len(results)}")
+    for region, (low, high) in enumerate(extrema):
+        prefix = ("Box A. ", "Box B. ")[region] if len(extrema) == 2 else ""
+        box = boxes[region] if boxes else None
+        print(f"{prefix}Different in every pair: {describe_locations(low, tolerance, box)}")
+        print(f"{prefix}Different in at least one pair: {describe_locations(high, tolerance, box)}")
 
 
 def pairs(paths, boxes, size=None):
@@ -254,6 +291,8 @@ def main():
                         help="Measure changes using file,time_us rows in PNG order for one recording")
     parser.add_argument("--pair-by-name", action="store_true",
                         help="Compare PNGs with identical filenames in two directories, keeping repeated states")
+    parser.add_argument("--locate", action="store_true",
+                        help="With --pair-by-name, locate pixels that differ in every pair or in at least one pair")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -271,6 +310,8 @@ def main():
         parser.error("Use --box at most twice.")
     if len(args.match_box) > 2:
         parser.error("Use --match-box at most twice.")
+    if args.locate and not args.pair_by_name:
+        parser.error("--locate requires --pair-by-name.")
     if args.pair_by_name and (args.source or args.match_box or args.frame_times):
         parser.error("--pair-by-name cannot be combined with --source, --match-box or --frame-times.")
     if args.match_box and len(args.box) > 1:
@@ -280,7 +321,7 @@ def main():
     paths = args.inputs
     try:
         if args.pair_by_name:
-            return compare_by_name(paths, args.box, tolerance)
+            return compare_by_name(paths, args.box, tolerance, locate=args.locate)
         first = args.box[0] if args.box else None
         if args.match_box:
             return compare_recordings(paths, args.match_box, first)
