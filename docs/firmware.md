@@ -380,6 +380,30 @@ The numbers in parentheses are package indexes. Several can contain identical da
 
 I read `dio_manager.json` and `gal.json` from the regular smartphone integration settings in each image. I left out the separate test configurations. On C3 index 9, I checked the display assignments against `displaymanager.json` and `layerconfig.json`. Both versions distinguish the phone video surface from the cluster map and guidance surfaces.
 
+### Which components changed in 4398?
+
+[An A3 owner asked for a 4398 change list](https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=16#post72546429). I compared five entries in the `Includes` lists of the two European packages above. These labels describe the packages. They cannot establish which bugs Audi fixed or which features a car will display.
+
+| Component in `main.mnf` | P3853 | P4398 |
+|---|---|---|
+| `MMX3` | 35990022.18000011.0 | 42990025.9040111.0 |
+| `SpeechApp` | 305.2051.0 | 311.2437.0 |
+| `SpeechResources-EUROW-AU` | 305.2051.0 | 311.2407.0 |
+| `SpeechResources-NAR-AU` | 305.2051.0 | 311.2407.0 |
+| `HmiRes` | 1.0.0 | 1.0.0 |
+
+**The same label can cover different files.** I matched regular files in the two `hmi_ui_res.img` images by relative path, then compared their SHA-256 digests. Of 6,941 shared paths, 6,663 matched byte for byte and 278 changed. One changed file even kept the same size.
+
+| Directory | Same contents | Changed contents | Only in P3853 | Only in P4398 |
+|---|---:|---:|---:|---:|
+| `icons` | 5,791 | 12 | 5 | 641 |
+| `decorators` | 773 | 156 | 14 | 325 |
+| `esel` | 99 | 25 | 0 | 25 |
+| `i18n` | 0 | 85 | 0 | 0 |
+| **Total** | **6,663** | **278** | **19** | **991** |
+
+The image totals are 6,960 files on P3853 and 7,932 on P4398. A rename counts once on each side. [Compare your own manifest entries](#compare-two-packages) or see [which navigation settings changed](#navigation-settings).
+
 ### Running the services
 
 I ran two tests per release using C3 index 9. In each test I started a subset of the original system and infotainment services in two isolated ARM64 guests. The system broker listened and the infotainment service manager ran in all four tests. All 13 file hashes checked inside each guest matched the inputs.
@@ -492,13 +516,16 @@ python3 tools/mmi_config.py --compare \
 
 For C3 index 9 I get **nine changed fields** and 27 unchanged. Five changes come from the smartphone settings. The other four are the native guidance surface and the three layer lists described above.
 
-You can add `--manifest before/main.mnf after/main.mnf` to include the software train and MU version. To compare just the manifests and include their package versions, run
+Add `--manifest before/main.mnf after/main.mnf` to include the software train and MU version. If you have only the two manifests, you can still compare their package and component versions.
 
 ```sh
-python3 tools/mmi_config.py --compare --package-version --manifest before/main.mnf after/main.mnf
+python3 tools/mmi_config.py --compare --package-version --components \
+  --manifest before/main.mnf after/main.mnf
 ```
 
-In the two files I checked, `manifest.mu_version` changed from `3853` to `4398` and `manifest.package_version` from `1.0.11920` to `1.0.17208`. The latter field is optional. Use `--package-version` with a single manifest as well. The reader accepts three numeric components separated by dots and reports a missing field as `null`.
+In the two files I checked, `manifest.mu_version` changed from `3853` to `4398` and `manifest.package_version` from `1.0.11920` to `1.0.17208`. Both flags are optional and also work with a single manifest.
+
+`--components` reads only the [five names above](#which-components-changed-in-4398). Look for `manifest.components.SpeechApp` under `changed` and `manifest.components.HmiRes` under `unchanged`. An absent component reads as `null`. The reader rejects duplicate entries for a selected name or a version without three numeric parts. It reads no image files.
 
 The report groups the selected fields by outcome.
 
