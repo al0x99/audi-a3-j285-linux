@@ -12,7 +12,7 @@ CPU_IDS.update({"j285-rcs": {10}, "j285-gen9": GEN9})
 MAIN = {8}
 
 
-def hp_environment(env, root, movie):
+def cuda_environment(env, root, movie):
     """Resolve the same offline CUDA assets for the standalone and P3853 paths."""
     image = root / CUDA_IMAGE
     if hashlib.sha256(image.read_bytes()).hexdigest() != CUDA_SHA:
@@ -22,8 +22,9 @@ def hp_environment(env, root, movie):
     web = Path(env["A3_DATA"]) / "p31web"
     if not (web / "fonts.conf").is_file() or not (web / "libs").is_dir():
         raise ValueError("Incomplete p31web")
+    lib_path = f"{web}/libs:/usr/lib/wsl/lib" if Path("/usr/lib/wsl/lib").is_dir() else f"{web}/libs"
     env.update(PLAYWRIGHT_BROWSERS_PATH=str(web), FONTCONFIG_FILE=str(web / "fonts.conf"),
-               LD_LIBRARY_PATH=f"{web}/libs:/usr/lib/wsl/lib", OPENBLAS_NUM_THREADS="1")
+               LD_LIBRARY_PATH=lib_path, OPENBLAS_NUM_THREADS="1")
     if movie:
         ffmpeg = Path(env["A3_DATA"]) / "ffmpeg"
         if not (ffmpeg / "lib").is_dir() or not all(os.access(ffmpeg / name, os.X_OK)

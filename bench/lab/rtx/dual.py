@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from adapter import CUDA_IMAGE, hp_environment
+from adapter import CUDA_IMAGE, cuda_environment
 from join import join, read, require
 
 
@@ -47,8 +47,8 @@ def plan(args, run):
     phone = [step for step in scenario if ":drive=" not in step]
     shots = [5, 15, 26, 30, 37, 47, args.drive_seconds + 20]
     extra, parking = [], []
-    full = args.target == "h12-full"
-    rtx = args.target == "rtx"
+    full = args.target == "cpu-full"
+    cuda = args.target == "cuda"
     if full and not args.movie:
         phone = ["2:content=music", "9:act=next", "18:content=map", "38:act=call", "45:act=answer",
                  "54:act=hangup", "66:content=music", "72:act=next", "92:content=map"]
@@ -61,14 +61,14 @@ def plan(args, run):
         shots = [5, 12, 21, 30, args.park_seconds - 1] + [offset + t for t in (15, 26, 30, 37, 47, args.drive_seconds + 20)]
     mode = ["--accel", "tcg", "--cpu", "default", "--clock-divisor", "1",
             "--pin-host-threads", "--rcs-thread", "--raster", "cuda", "--raster-image", CUDA_IMAGE,
-            "--raster-check", "0"] if rtx else ["--capture-ms", "100"]
+            "--raster-check", "0"] if cuda else ["--capture-ms", "100"]
     if full:
         mode += ["--instrument-ms", "1000"]
     if args.instrument_cadence_ms != 100:
         mode += ["--instrument-cadence-ms", str(args.instrument_cadence_ms)]
     if args.road_publish_ms != 80:
         mode += ["--road-publish-ms", str(args.road_publish_ms)]
-    preset = {"rtx": "kvm", "h12": "tcg-kss", "h12-full": "tcg"}[args.target]
+    preset = {"cuda": "kvm", "cpu": "tcg-kss", "cpu-full": "tcg"}[args.target]
     timeout = "95" if full else "65"
     home = run / "dual"
     # Keep road rendering off the cores used by the four vCPUs, main loop and RCS.
@@ -78,7 +78,7 @@ def plan(args, run):
     return {
         "runner": ["lab/quick", args.name, preset, str(args.seconds),
                    "Measure simultaneous A1 and phone browser acknowledgements during a simulated drive",
-                   "L8109" if rtx else "CPU control", "Shared A1 and CSI rings with road-owned SPI",
+                   "L8109" if cuda else "CPU control", "Shared A1 and CSI rings with road-owned SPI",
                    *mode, "--phone", ",".join(phone), "--phone-road", "--live-bus", "--csi-ring", *extra],
         "road": [*road_prefix, PY, "-B", "lab/road_driver.py", str(home / "road"), "--port", "3861",
                  "--data-dir", str(run / "drives"), "--seconds", str(args.drive_seconds),
@@ -95,8 +95,8 @@ def environment(args):
     for key in ("A3_CLUSTER_HZ", "A3_ULTRA_HZ", "A3_MOVIE_FPS"):
         env.pop(key, None)
     env.update(surface(args), PYTHONDONTWRITEBYTECODE="1", OPENBLAS_NUM_THREADS="1")
-    if args.target == "rtx":
-        hp_environment(env, ROOT, args.movie)
+    if args.target == "cuda":
+        cuda_environment(env, ROOT, args.movie)
     if args.movie:
         clip = (ROOT / args.movie).resolve(strict=True)
         require(clip.is_relative_to(ROOT / "lab") and clip.is_file() and all(shutil.which(name, path=env["PATH"])
@@ -116,7 +116,7 @@ def capabilities(target, instrument_cadence_ms):
     fields = ["x-lab-bus", "x-csi-ring", "x-rcs-thread"]
     if instrument_cadence_ms != 100:
         fields.append("x-instrument-cadence-ms")
-    if target == "rtx":
+    if target == "cuda":
         fields.extend(("x-raster", "x-raster-image", "x-raster-check"))
     with binary.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as executable:
         missing = [k for k in fields if executable.find(k.encode() + b"\0") < 0]
@@ -270,18 +270,18 @@ def verify(args, run):
     require(effective["profile"] == session["engine"]["profile"] and effective["accel"] == "tcg"
             and all(effective[k] == "True" for k in ("phone_road", "live_bus", "csi_ring", "input")),
             "Unexpected effective runner options")
-    if args.target == "rtx":
+    if args.target == "cuda":
         from adapter import CPU_IDS, MAIN
         assignments = read(run / "affinity.json")
         require(effective["clock_divisor"] == "1" and effective["cpu"] == "default"
                 and effective["pin_host_threads"] == "True" and effective["raster_check"] == "0",
-                "Unexpected RTX profile")
+                "Unexpected CUDA profile")
         require(any(set(cpus) == MAIN for _, cpus in assignments.values()), "Missing main-loop affinity")
         for task, expected in CPU_IDS.items():
             if not task.endswith("/KVM"):
                 matching = [set(cpus) for name, cpus in assignments.values() if name == task]
                 require(matching and all(cpus == expected for cpus in matching), f"Affinity mismatch for {task}")
-    elif args.target == "h12-full":
+    elif args.target == "cpu-full":
         require(effective["observer"] == "full" and effective["clock_divisor"] == "2"
                 and effective["instrument_ms"] == "1000", "Unexpected full observer profile")
     event = next((e for e in read(run / "phone-events.json") if e["name"] == "phone.surface"), {})
@@ -316,7 +316,7 @@ def verify(args, run):
     require(re.fullmatch(r"\d{8}T\d{12}Z", report["drive"]), "Invalid drive identifier")
     require(report["run"] == run.name and report["transport"] == "bus" and report["complete"]
             and report["offline"] is False, "Incomplete or mismatched road report")
-    result = join(run, run / "drives" / report["drive"], require_rtx=args.target == "rtx", phone=True)
+    result = join(run, run / "drives" / report["drive"], require_rtx=args.target == "cuda", phone=True)
     require(result["transport"] == "bus" and result["browser"]["n"] == report["frame_count"],
             "The road log and bus report disagree")
     result["source_config"] = session["environment"]
@@ -363,7 +363,7 @@ def verify(args, run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("name")
-    parser.add_argument("--target", choices=("h12", "h12-full", "rtx"), required=True)
+    parser.add_argument("--target", choices=("cpu", "cpu-full", "cuda"), required=True)
     parser.add_argument("--seconds", type=int, help="Runner duration in seconds")
     parser.add_argument("--drive-seconds", type=int)
     parser.add_argument("--phone-hz", type=int, choices=(20, 30, 60))
@@ -371,7 +371,7 @@ def main():
     parser.add_argument("--cluster-hz", type=float)
     parser.add_argument("--ultra-hz", type=float)
     pins = parser.add_mutually_exclusive_group()
-    pins.add_argument("--pin-road", action="store_true", help="Run the RTX road driver and browser on CPUs 12..23")
+    pins.add_argument("--pin-road", action="store_true", help="Run the CUDA road driver and browser on CPUs 12..23")
     pins.add_argument("--pin-clients", action="store_true", help="Run both pages and phone processes on CPUs 12..23")
     parser.add_argument("--movie", nargs="?", const=MOVIE, metavar="LAB_FILE",
                         help="Play a local clip under lab/ while parked, then drive. Defaults to the reference film")
@@ -389,8 +389,8 @@ def main():
     action.add_argument("--execute", action="store_true", help="Launch the specified test inside this cell")
     action.add_argument("--verify", action="store_true", help="Read a complete local capture without launching a guest")
     args = parser.parse_args()
-    require(not (args.pin_road or args.pin_clients) or args.target == "rtx", "Client pinning requires --target rtx")
-    full = args.target == "h12-full"
+    require(not (args.pin_road or args.pin_clients) or args.target == "cuda", "Client pinning requires --target cuda")
+    full = args.target == "cpu-full"
     if args.drive_seconds is None:
         args.drive_seconds = 82 if full and not args.movie else 52
     if args.phone_hz is None:
@@ -406,7 +406,7 @@ def main():
         args.park_seconds = 38 if args.movie else 0
     require(not args.movie or args.park_seconds >= 38, "Movie playback requires at least 38 s in Park")
     if args.seconds is None:
-        args.seconds = {"rtx": 115, "h12": 150, "h12-full": 187}[args.target]
+        args.seconds = {"cuda": 115, "cpu": 150, "cpu-full": 187}[args.target]
         if args.movie:
             args.seconds += args.park_seconds + 22
     require(re.fullmatch(r"L\d{3,5}", args.name), "Use an L run name with 3 to 5 digits")

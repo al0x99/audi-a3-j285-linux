@@ -1,4 +1,4 @@
-"""Interactive virtual DSI receiver. Only the Mac plays network streams."""
+"""Interactive virtual DSI receiver. Only macOS plays network streams."""
 import os
 from pathlib import Path
 import select

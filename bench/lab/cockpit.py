@@ -280,7 +280,7 @@ def tour_checks(root, report, road, streams):
         issues.append("Paired receipts unavailable without a complete projection proof")
     return dict(run=root.name, passed=all(checks.values()), checks=checks, issues=issues,
                 scope="Hybrid P3853 and J285 tour with simulated content. Browser receipts exclude physical scanout.",
-                rtx5090=road["rtx5090"], video_frames=len(video), confirmed_parked=len(stopped),
+                cuda_gpu=road["cuda_gpu"], video_frames=len(video), confirmed_parked=len(stopped),
                 rpm_range=[min(rpm), max(rpm)] if rpm else None, paired_receipts=pairs,
                 exact_rgb=report["exact_rgb"], candidates=len(report["samples"]),
                 verified_changes=report["verified_changes"], recording_sha256=recording.get("sha256"),
@@ -475,8 +475,8 @@ def main():
             or args.prepare_only and not args.join or args.movie and not args.movie.is_file()):
         parser.error("Use a new L-number, a local movie and --join for preparation only")
     if args.rtx:
-        from rtx.adapter import hp_environment
-        image = hp_environment(os.environ, LAB.parent, args.movie)
+        from rtx.adapter import cuda_environment
+        image = cuda_environment(os.environ, LAB.parent, args.movie)
     print(f"{args.run} · {RUNS / args.run}", flush=True)
     launcher = desk = road = None
     drivers = []

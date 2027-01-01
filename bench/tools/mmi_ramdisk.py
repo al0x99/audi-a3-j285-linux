@@ -10,7 +10,7 @@ IMAGES = Path(os.environ.get("MMI_IMAGES", "/tmp"))
 
 
 def record(out, name, mode, data=b"", uid=0, gid=0):
-    # Linux newc, one inode per entry. Never materialize guest links on the Mac.
+    # Linux newc, one inode per entry. Never materialize guest links on macOS.
     name = name.encode() + b"\0"
     fields = (out.tell() // 4 + 1, mode, uid, gid, 1, 0, len(data),
               0, 0, 0, 0, len(name), 0)

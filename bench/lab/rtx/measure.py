@@ -6,7 +6,7 @@ import re
 
 from timing import cadence, display, publications, records
 
-DEVICE = "APL CUDA raster on NVIDIA GeForce RTX 5090"
+DEVICE = "APL CUDA raster on "
 ERRORS = ("different_batches", "different_pages", "different_pixels", "missed", "counter_differences", "errors")
 
 
@@ -72,10 +72,10 @@ def first(lines, pattern):
 
 
 def chronology(run, console, presents, gaps):
-    timeline = read(run / "hp-timeline.json")
+    timeline = read(run / "timeline.json")
     marks = timeline["marks"]
     lines = console.splitlines()
-    result = dict(hp_s=marks, exceptions=read(run / "exceptions.json"))
+    result = dict(host_s=marks, exceptions=read(run / "exceptions.json"))
     for name, pattern in (
         ("missing", r"00:00:(?P<s>[\d.]+).*Alive response from '(?P<service>[^']+)' missing"),
         ("reset", r"00:00:(?P<s>[\d.]+).*Requesting reset: ComponentId (?P<component>\d+), Reason (?P<reason>\d+)"),

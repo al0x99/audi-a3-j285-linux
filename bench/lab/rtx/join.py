@@ -277,9 +277,9 @@ def join(run, drive, require_rtx=False, phone=False, movie_source=None, geometry
             "Mixed or unsupported drive transports")
     log = (run / "qemu.log").read_text(errors="replace")
     args = read(run / "experiment.json")["args"]
-    gpu = (args.get("raster") == "cuda" and "APL CUDA raster on NVIDIA GeForce RTX 5090" in log
+    gpu = (args.get("raster") == "cuda" and "APL CUDA raster on " in log
            and "APL CUDA raster off" not in log)
-    require(gpu or not require_rtx, "No continuous RTX 5090 raster evidence for this drive")
+    require(gpu or not require_rtx, "No continuous CUDA raster evidence for this drive")
     require(not geometry_reference or gpu and movie_source,
             "--geometry-reference requires a verified RTX capture and --movie-source")
     plane = read(run / "plane-confirmations.json")
@@ -300,7 +300,7 @@ def join(run, drive, require_rtx=False, phone=False, movie_source=None, geometry
     lo, hi = frames[0]["captured_us"], frames[-1]["captured_us"]
     presents = [r for r in records(log, "APL present us=") if r["draws"] and lo <= r["us"] <= hi]
     require(len(presents) >= 2, "No drawn A1 timeline overlapping this drive")
-    result = dict(run=run.name, drive=drive.name, transport=transport, rtx5090=gpu, raster_check=args.get("raster_check"),
+    result = dict(run=run.name, drive=drive.name, transport=transport, cuda_gpu=gpu, raster_check=args.get("raster_check"),
                   source=sorted(set(r["origin"] for r in frames)), capture_ms=args.get("capture_ms"),
                   drawn=cadence([p["us"] for p in presents]),
                   rgb_changes=presents[-1]["changes"] - presents[0]["changes"],
