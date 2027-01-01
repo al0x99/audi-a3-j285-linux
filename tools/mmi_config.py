@@ -8,6 +8,23 @@ from pathlib import Path
 # Preserve quoted strings, including URLs and literal comment markers.
 TOKENS = re.compile(r'"(?:[^"\\]|\\.)*"|#[^\r\n]*|//[^\r\n]*|/\*[\s\S]*?\*/')
 TRAIN = re.compile(r"(?:MHI3|MPR3)_[A-Z]{2}_AU(?:ASUV)?_[PK]\d{4}", re.ASCII)
+DISPLAYS = {
+    "driver": "Driver_Display",
+    "cluster": "Cluster_Display",
+    "cluster_subframe": "Cluster_Display_Subframe",
+    "cluster_most": "Virtual_Display_Cluster_MOST",
+    "cluster_ethernet": "Virtual_Display_Cluster_ETH",
+    "hud_most": "Virtual_Display_HUD_MOST",
+    "hud_ethernet": "Virtual_Display_HUD_ETH",
+}
+SURFACES = {
+    # Both files use this spelling.
+    "phone_video": "Displayable_External_Smarthphone",
+    "cluster_map": "Displayable_Cluster_Map",
+    "cluster_guidance": "Displayable_Guidance_Cluster",
+    "cluster_map_guidance": "Displayable_Cluster_Map_Route_Guidance",
+    "native_cluster_map_guidance": "Displayable_Cluster_Map_Route_Guidance_Native",
+}
 
 
 def unique_keys(items):
@@ -92,6 +109,57 @@ def android_auto(obj):
     }
 
 
+def display_manager(obj):
+    displays = field(obj, "default.displays", list)
+    surfaces = field(obj, "default.displayables", dict)
+    if not displays or not surfaces:
+        raise ValueError("Missing display tables")
+
+    # Different variants can repeat a display. Its ID is independent of the surface IDs.
+    screens: dict[str, int] = {}
+    for row in displays:
+        name, number = field(row, "name", str), field(row, "id", int)
+        if not name or number is None or screens.get(name, number) != number:
+            raise ValueError("Missing or conflicting display")
+        screens[name] = number
+    if len(set(screens.values())) != len(screens):
+        raise ValueError("Ambiguous display ID")
+    ids = {}
+    for code, name in surfaces.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError("Invalid surface name")
+        if code == "-1" and name == "Displayable_Invalid":
+            continue
+        if not re.fullmatch(r"0|[1-9][0-9]{0,4}", code) or int(code) > 65535 or name in ids:
+            raise ValueError("Invalid or ambiguous surface")
+        ids[name] = int(code)
+    if not any(n in screens for n in DISPLAYS.values()) or not any(n in ids for n in SURFACES.values()):
+        raise ValueError("Unrecognised display tables")
+    return {
+        "display_ids": {key: screens.get(name) for key, name in DISPLAYS.items()},
+        "surface_ids": {key: ids.get(name) for key, name in SURFACES.items()},
+    }
+
+
+def layers(obj):
+    groups = {key: field(obj, f"displays.{name}.0", list) for key, name in DISPLAYS.items()}
+    if all(group is None for group in groups.values()):
+        raise ValueError("Missing layer lists")
+    for group in groups.values():
+        if group is not None and not all(isinstance(item, str) and item for item in group):
+            raise ValueError("Invalid layer list")
+
+    def contains(key, name):
+        group = groups[key]
+        return None if group is None else name in group
+
+    return {
+        "driver_media_base": contains("driver", "Layer_Media_Base"),
+        "guidance": {key: contains(key, "Layer_Map_Route_Guidance") for key in groups},
+        "native_guidance": {key: contains(key, "Layer_Map_Route_Guidance_Native") for key in groups},
+    }
+
+
 def fields(section, prefix=""):
     for key, value in section.items():
         name = prefix + key
@@ -127,6 +195,8 @@ def main():
         ("manifest", manifest, "main.mnf"),
         ("carplay", carplay, "dio_manager.json"),
         ("android_auto", android_auto, "gal.json"),
+        ("display_manager", display_manager, "displaymanager.json (display and surface IDs)"),
+        ("layers", layers, "layerconfig.json (layer lists in group 0)"),
     )
     for key, _, name in readers:
         parser.add_argument("--" + key.replace("_", "-"), type=Path, action="extend",
@@ -149,6 +219,12 @@ def main():
                 section = reader(config)
                 if key == "manifest" and args.package_version:
                     section["package_version"] = package_version(config)
+                if key == "carplay" and (args.display_manager or args.layers):
+                    for attr, expected in (("display", "Driver_Display"), ("layer", "Layer_Media_Base")):
+                        value = field(config, "screen.esogfx." + attr, str)
+                        if value == "":
+                            raise ValueError("Empty CarPlay destination")
+                        section["uses_" + expected.lower()] = None if value is None else value == expected
                 reports[index][key] = section
             except (OSError, TypeError, ValueError, RecursionError):
                 side = (" (before)", " (after)")[index] if args.compare else ""

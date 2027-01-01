@@ -288,9 +288,25 @@ An [RS4 driver with 4398](https://www.audi-sport.net/xf/threads/447358/page-3#po
 
 “Unspecified” means the field is absent. The display capacities describe how many manoeuvres can be stored. Only an observation on the car can establish what the driver sees.
 
-I used the [local comparison command](#compare-two-packages) on the C3 files from both releases. It found five differences. Both video surfaces stayed at 93.
+I used the [local comparison command](#compare-two-packages) on the two smartphone settings files from each release. It found five differences. Both video surfaces stayed at 93.
 
 For example, [an A3 owner with software 4398](https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/) saw arrows and distances in the cluster and head-up display. The owner did not report a separate phone map. [A Q5 FY test](https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/) names the full P4398 train and also describes turn guidance. The A3 report gives only the number.
+
+### Does 93 send the phone map to the head-up display?
+
+The number appears in **two separate tables** in both packages. A display ID names an output. A displayable ID names a surface that software can draw into. Check which field supplied the number before following it.
+
+| C3, index 9 | P3853 | P4398 |
+|---|---|---|
+| Phone video surface in `displaymanager.json` | 93 | 93 |
+| Ethernet HUD display ID in the same file | 93 | 93 |
+| CarPlay display and layer in `dio_manager.json` | `Driver_Display`, `Layer_Media_Base` | Same |
+| ID of `Driver_Display` | 0 | 0 |
+| Native cluster map guidance surface | Unspecified | 49 |
+
+Both phone integrations name surface 93. The CarPlay file separately names the centre display. Matching 93 to the HUD by number alone would put the video on the wrong screen.
+
+I checked group `0` in `layerconfig.json` as well. On P4398, `Layer_Map_Route_Guidance_Native` appears in the cluster subframe and in both virtual HUD outputs (MOST and Ethernet). All three lists are present on P3853 without that layer. The ordinary guidance layer remains in all three. The native layer name does not tell me which app supplied a manoeuvre or whether the driver saw a phone map.
 
 ## What I checked
 
@@ -387,6 +403,20 @@ python3 tools/mmi_config.py \
 
 The [reader](../tools/mmi_config.py) uses the Python standard library. It reads up to 1 MiB per file, makes no network requests and prints selected fields as JSON. A missing setting appears as `null`. Omit a file and its section is left out. It cannot check whether separately supplied files belong together.
 
+### Check the display IDs and layers
+
+For the display tables and layer lists, add the following options or use them on their own.
+
+```sh
+python3 tools/mmi_config.py \
+  --display-manager displaymanager.json --layers layerconfig.json \
+  --carplay dio_manager.json --android-auto gal.json
+```
+
+Look at `display_manager.surface_ids.phone_video` and `display_manager.display_ids.hud_ethernet` separately. [Both can read 93](#does-93-send-the-phone-map-to-the-head-up-display). With either display option, the CarPlay section also checks whether the named destination is `Driver_Display` and the layer is `Layer_Media_Base`.
+
+The reader checks selected names only. It reports `null` for a missing ID or layer list. Within an existing group `0` list, `true` means the layer is present and `false` means it is absent. Other groups are outside this check.
+
 ### Compare two packages
 
 Use `--compare` with two files per option. Give the earlier package first on every line. Omit an option if you only have one of its two files.
@@ -394,8 +424,12 @@ Use `--compare` with two files per option. Give the earlier package first on eve
 ```sh
 python3 tools/mmi_config.py --compare \
   --carplay before/dio_manager.json after/dio_manager.json \
-  --android-auto before/gal.json after/gal.json
+  --android-auto before/gal.json after/gal.json \
+  --display-manager before/displaymanager.json after/displaymanager.json \
+  --layers before/layerconfig.json after/layerconfig.json
 ```
+
+For C3 index 9 I get **nine changed fields** and 27 unchanged. Five changes come from the smartphone settings. The other four are the native guidance surface and the three layer lists described above.
 
 You can add `--manifest before/main.mnf after/main.mnf` to include the software train and MU version. To compare just the manifests and include their package versions, run
 
