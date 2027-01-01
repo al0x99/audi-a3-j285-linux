@@ -305,7 +305,7 @@ I found four full trains for each suffix in owner reports. Compare the [P2711 re
 |---|---|---|
 | `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2873) |
 | `MH2p_ER_AUG35` | [A7, Q8 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6, RS6 and Q8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
-| `MH2p_AS_AUG35` | [A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
+| `MH2p_AS_AUG35` | [A6 and A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
 | `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2873) |
 
 For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open for each of these readings.
@@ -382,7 +382,7 @@ A [2024 Q5 Premium Plus owner](https://www.reddit.com/r/AudiQ5/comments/1cf97i2/
 
 ### Do turn arrows require MMI 4420?
 
-An [A6 discussion](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8280452561) raised 4420 as a possible starting point. Drivers have also reported arrows on 4397. I don't have a complete software identifier and market for the 4420 example, so I can't place those numbers on the same release timeline.
+An [A6 discussion](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8280452561) raised 4420 as a possible starting point. [The contributor clarified](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8280932642) that the 4420 package was for a Chinese-market B9.5. That leaves the original question about the A6 C8 open. Drivers have also reported arrows on 4397.
 
 | What the driver reported | What reached the cluster |
 |---|---|
@@ -398,7 +398,13 @@ An [A6 discussion](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#is
 
 The [other A6 C8](https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1) was a 2022 model with analogue dials. [With Android Auto](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749), the small screen between the dials showed lane arrows and the head-up display showed route text. The next-turn symbol and distance were missing. Audi's built-in navigation did show turn arrows on the windscreen. [With CarPlay](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2), the driver again saw no turn symbol on the windscreen with either Apple Maps or Google Maps. The driver left the cluster result open for those two tests.
 
-These reports leave the cause open. If you compare the same turn, record the type of cluster, the lane arrows, the next-turn symbol and the text on each display separately.
+### Can the cluster show lanes without the next turn?
+
+Yes. The [A6 with analogue dials](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&lanes=shown) is one example. A row of arrows showed which lane to take, but the display omitted the next turn and distance. The [RS3 driver](https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252) saw turns with three apps. [Filter for lanes on that RS3](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=RS3+4853&lanes=shown) and only the Google Maps line matches.
+
+I record lane guidance between the dials as `clusterLanes` for each app and version. [Lanes shown](https://al0x99.github.io/audi-a3-j285-linux/navigation/#lanes=shown) and [none shown](https://al0x99.github.io/audi-a3-j285-linux/navigation/#lanes=none) both exclude unknown results. This concerns navigation at a junction. It says nothing about steering assistance.
+
+On a [2019 A6 in China](https://github.com/CrEaK/mh2p-cluster/issues/79) the driver [compared lane guidance across apps](https://github.com/CrEaK/mh2p-cluster/issues/79#issuecomment-8281289955) using third-party display software. I included the [MMI version](https://al0x99.github.io/audi-a3-j285-linux/models/#a6-cn-mh2p-p2711) only.
 
 ### Did an e-tron on 4397 show CarPlay arrows on the windscreen?
 

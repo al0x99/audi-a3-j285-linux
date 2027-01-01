@@ -37,7 +37,7 @@ def check_source(url, key):
 
 
 def check_setup(setup, key):
-    observations = {"clusterArrows", "clusterGuidance", "hudGuidance"}
+    observations = {"clusterArrows", "clusterGuidance", "clusterLanes", "hudGuidance"}
     fields = {"system", "app", "version", "appVersion", "connection", "source", "hudView", "clusterMap"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
@@ -55,7 +55,7 @@ def check_setup(setup, key):
     if "connection" in setup and setup["connection"] not in ("wired", "wireless"):
         raise ValueError(f"Unknown phone connection: {key}")
     if "clusterGuidance" in setup and "clusterArrows" in setup:
-        raise ValueError(f"Use one cluster observation per setup: {key}")
+        raise ValueError(f"Use one cluster turn observation per setup: {key}")
     if "clusterMap" in setup and setup["clusterMap"] not in CLUSTER_MAPS:
         raise ValueError(f"Unknown cluster map: {key}")
     if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows", "symbol", "no-arrow")):
@@ -268,6 +268,9 @@ def phone_detail(setup, hud_fitted=None, when=""):
         text += " · Arrows shown in cluster" if outcome else " · No turn arrows in cluster"
     elif "clusterGuidance" in setup:
         text += " · Cluster guidance" if outcome else " · No cluster guidance"
+    if "clusterLanes" in setup:
+        cluster += ' data-lanes="shown"' if setup["clusterLanes"] else ' data-lanes="none"'
+        text += " · Lane guidance in cluster" if setup["clusterLanes"] else " · No lane guidance in cluster"
     map_attr = ""
     if "clusterMap" in setup:
         view = setup["clusterMap"]

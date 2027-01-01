@@ -65,7 +65,7 @@
     "variant": "B9",
     "years": [2020],
     "version": "4398",
-    "navigation": [{"system": "Android Auto", "connection": "wired", "app": "Google Maps", "clusterGuidance": true, "hudGuidance": true}],
+    "navigation": [{"system": "Android Auto", "connection": "wired", "app": "Google Maps", "clusterGuidance": true, "clusterLanes": true, "hudGuidance": true}],
     "summary": "The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html#post72992589"
   },
@@ -118,8 +118,8 @@
     "years": [2025],
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "hudGuidance": true},
-      {"app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false, "hudGuidance": true}
+      {"app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "clusterLanes": true, "hudGuidance": true},
+      {"app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false, "clusterLanes": false, "hudGuidance": true}
     ],
     "summary": "With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
@@ -341,7 +341,7 @@
     "kind": "owner",
     "models": ["RS4"],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "no-phone", "clusterArrows": true}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "no-phone", "clusterArrows": true, "clusterLanes": true}],
     "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.",
     "source": "https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566"
   },
@@ -389,7 +389,7 @@
     "region": "Australia",
     "version": "4853",
     "navigation": [
-      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true, "hudView": "arrows"},
+      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true, "clusterLanes": true, "hudView": "arrows"},
       {"system": "Android Auto", "version": "17.2.662634", "app": "Waze", "clusterArrows": true, "hudView": "arrows"},
       {"system": "Android Auto", "version": "17.2.662634", "app": "TomTom GO", "clusterArrows": true, "hudView": "arrows"}
     ],
@@ -430,7 +430,7 @@
     "cluster": "Analogue dials",
     "version": "4397",
     "navigation": [
-      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": false, "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749"},
+      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": false, "clusterLanes": true, "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749"},
       {"system": "CarPlay", "app": "Apple Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"},
       {"system": "CarPlay", "app": "Google Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"}
     ],
@@ -487,7 +487,7 @@
     "models": ["A6 e-tron"],
     "release": "06.02.01",
     "releaseUncertain": true,
-    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterMap": "phone", "clusterGuidance": false}],
+    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterMap": "phone", "clusterGuidance": false, "clusterLanes": false}],
     "summary": "The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.",
     "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
   },
@@ -1209,6 +1209,18 @@
     "train": "MH2p_AS_AUG35_P2711",
     "summary": "The driver identified a Chinese-market A6L. The AS train ends in the same four digits as the UK and US examples.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/70"
+  },
+  {
+    "id": "a6-cn-mh2p-p2711",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "C8",
+    "years": [2019],
+    "region": "China",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_AS_AUG35_P2711",
+    "summary": "The 2019 A6 owner reported the same train as the A6L owner. The navigation tests used third-party software.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/79"
   },
   {
     "id": "q3-mh2p-p2873",
