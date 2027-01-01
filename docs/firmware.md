@@ -250,6 +250,16 @@ The source of the route matters too. A [2022 Q5 e owner](https://www.reddit.com/
 
 A [2026 SQ5 driver](https://www.reddit.com/r/Audi/comments/1ypatgf/did_turn_by_turn_get_removed_from_hud_with_recent/) still saw CarPlay directions on the centre screen after a dealer update but missed the blue HUD arrow. The driver [found a navigation setting under the HUD controls](https://www.reddit.com/r/Audi/comments/1ypatgf/comment/19uesdqqmupes/). The follow-up leaves the next route unconfirmed. This model year falls outside both bulletins.
 
+### Did the cluster switch views or show a phone map?
+
+A [2025 Q5 e-hybrid driver on 03.10.00/C](https://www.reddit.com/r/AudiQ5/comments/1vtdn7g/surprise_google_maps_on_drivers_dash_through/) saw Google Maps in the cluster and directions on the windscreen. The map stayed available after the driver cancelled the route. The driver left the cluster arrows unspecified.
+
+On a [2026 Q5](https://www.reddit.com/r/Audi/comments/1t8snpu/comment/ol10rsk/), starting a Google Maps route in CarPlay or getting a new route switched the cluster to the navigation view. [The same driver clarified](https://www.reddit.com/r/Audi/comments/1t8snpu/comment/ol1ajf9/) that the cluster displayed a message pointing to the MMI screen. The driver gave no software version, so I left that car out of the version table.
+
+The [cluster map filter](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=phone) records what the driver saw between the dials. A [full-screen Waze map without turn instructions](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&map=phone) and [turn arrows without a map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&map=none) are separate results. Select [Audi map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=audi) for reports where the car kept its own map during phone navigation.
+
+I set `clusterMap` to `phone`, `audi` or `none` only when the driver identifies the map or explicitly says it was absent. **All reports** includes cases where the driver mentioned only the next turn or did not identify the map.
+
 ### Reading a phone report
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for an explicit report about arrows and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street` or `arrows`). An absent field leaves the result open.

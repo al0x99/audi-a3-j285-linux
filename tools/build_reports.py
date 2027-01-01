@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
+CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map"}
 TRAIN = re.compile(
     r"(?:(?:MHI2_ER_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
     r"|MHI2_ER_AUG24_S)[0-9]{4}"
@@ -32,7 +33,7 @@ def check_source(url, key):
 
 def check_setup(setup, key):
     observations = {"clusterArrows", "clusterGuidance", "hudGuidance"}
-    fields = {"system", "app", "version", "appVersion", "connection", "source", "hudView"} | observations
+    fields = {"system", "app", "version", "appVersion", "connection", "source", "hudView", "clusterMap"} | observations
     if not isinstance(setup, dict) or setup.keys() - fields:
         raise ValueError(f"Unknown phone setup fields: {key}")
     if not all(isinstance(s, str) and s.strip() for k, s in setup.items() if k not in observations):
@@ -48,6 +49,8 @@ def check_setup(setup, key):
         raise ValueError(f"Unknown phone connection: {key}")
     if "clusterGuidance" in setup and "clusterArrows" in setup:
         raise ValueError(f"Use one cluster observation per setup: {key}")
+    if "clusterMap" in setup and setup["clusterMap"] not in CLUSTER_MAPS:
+        raise ValueError(f"Unknown cluster map: {key}")
     if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows")):
         raise ValueError(f"Expected a single HUD observation, with street or arrows for hudView: {key}")
     for field in observations & setup.keys():
@@ -227,6 +230,11 @@ def phone_detail(setup, hud_fitted=None):
         text += " · Arrows shown in cluster" if outcome else " · No arrows in cluster"
     elif "clusterGuidance" in setup:
         text += " · Cluster guidance" if outcome else " · No cluster guidance"
+    map_attr = ""
+    if "clusterMap" in setup:
+        view = setup["clusterMap"]
+        map_attr = f' data-map="{view}"'
+        text += f" · {CLUSTER_MAPS[view]} in cluster"
     hud = ""
     if setup.get("hudView") == "street":
         hud = ' data-hud="street"'
@@ -244,7 +252,7 @@ def phone_detail(setup, hud_fitted=None):
         text += " · HUD fitted, guidance unknown"
     if "source" in setup:
         text = f'<a href="{escape(setup["source"])}">{text}</a>'
-    return f'<small class="phone-setup"{cluster}{hud}>{text}</small>'
+    return f'<small class="phone-setup"{cluster}{map_attr}{hud}>{text}</small>'
 
 
 def row(entry, index):

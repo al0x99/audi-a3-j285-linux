@@ -1,7 +1,6 @@
 const filters = document.querySelector('#filters');
 const input = filters.querySelector('input');
-const cluster = document.querySelector('#cluster');
-const hud = document.querySelector('#hud');
+const displays = Array.from(filters.querySelectorAll('select'));
 const table = document.querySelector('table');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
@@ -20,8 +19,6 @@ const reports = Array.from(table.tBodies[0].rows, row => ({
   setups: Array.from(row.querySelectorAll('.phone-setup'), line => ({
     line,
     text: normalise(line.textContent),
-    cluster: line.dataset.cluster,
-    hud: line.dataset.hud,
   })),
 }));
 
@@ -36,14 +33,14 @@ function search() {
   const terms = tokens.filter(term => !numbers.includes(term));
   // Match model codes separately so S5 cannot match RS5 or a phone app.
   const codes = terms.filter(term => /^(?:a|q|s|sq|rs|rsq)\d{1,2}$/.test(term));
+  const selected = displays.filter(select => select.value);
   let matches = 0;
   for (const { row, badges, numbers: known, model, version, setups } of reports) {
     const remaining = terms.filter(term => !model.includes(term) && !version.includes(term));
-    // Both displays must refer to the same app and version.
-    const needsSetup = remaining.length > 0 || cluster.value !== '' || hud.value !== '';
+    // The map, turns and HUD must refer to the same app and version.
+    const needsSetup = remaining.length > 0 || selected.length > 0;
     const matching = needsSetup ? setups.filter(setup =>
-      (!cluster.value || setup.cluster === cluster.value) &&
-      (!hud.value || setup.hud === hud.value) &&
+      selected.every(select => setup.line.dataset[select.id] === select.value) &&
       remaining.every(term => setup.text.includes(term))) : setups;
     row.hidden = !numbers.every(number => known.includes(number)) ||
       !codes.every(code => badges.includes(code)) ||
@@ -60,7 +57,7 @@ function search() {
     note.hidden = !rows.some(row => !row.hidden);
   }
   table.hidden = matches === 0;
-  displayHint.hidden = !cluster.value && !hud.value;
+  displayHint.hidden = selected.length === 0;
   empty.hidden = matches > 0;
   count.textContent = matches === 1 ? '1 match' : `${matches} matches`;
 }
@@ -87,8 +84,9 @@ function change() {
   const params = new URLSearchParams();
   if (!q || shareable(q)) {
     if (q) params.set('q', q);
-    if (cluster.value) params.set('cluster', cluster.value);
-    if (hud.value) params.set('hud', hud.value);
+    for (const select of displays) {
+      if (select.value) params.set(select.id, select.value);
+    }
   }
   const hash = params.size ? '#' + params.toString() : '#reports';
   if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -96,23 +94,20 @@ function change() {
 
 function reset() {
   input.value = '';
-  cluster.value = '';
-  hud.value = '';
+  for (const select of displays) select.value = '';
 }
 
 function followLink() {
   reset();
   const params = new URLSearchParams(location.hash.slice(1));
   const q = params.get('q') || '';
-  const instrument = params.get('cluster') || '';
-  const headUp = params.get('hud') || '';
-  const valid = params.size && params.size === [q, instrument, headUp].filter(Boolean).length &&
-    (!q || shareable(q)) && Array.from(cluster.options).some(option => option.value === instrument) &&
-    Array.from(hud.options).some(option => option.value === headUp);
+  const values = displays.map(select => params.get(select.id) || '');
+  const valid = params.size && params.size === [q, ...values].filter(Boolean).length &&
+    (!q || shareable(q)) && displays.every((select, i) =>
+      Array.from(select.options).some(option => option.value === values[i]));
   if (valid) {
     input.value = q;
-    cluster.value = instrument;
-    hud.value = headUp;
+    displays.forEach((select, i) => { select.value = values[i]; });
   }
   search();
   if (valid) document.querySelector('#reports').scrollIntoView();
@@ -120,8 +115,7 @@ function followLink() {
 
 filters.hidden = false;
 input.addEventListener('input', change);
-cluster.addEventListener('change', change);
-hud.addEventListener('change', change);
+for (const select of displays) select.addEventListener('change', change);
 empty.querySelector('button').addEventListener('click', () => {
   reset();
   change();

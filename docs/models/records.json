@@ -6,7 +6,7 @@
     "variant": "8Y",
     "years": [2024],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "clusterArrows": true, "hudGuidance": true}],
+    "navigation": [{"system": "CarPlay", "clusterMap": "none", "clusterArrows": true, "hudGuidance": true}],
     "summary": "Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
   },
@@ -109,6 +109,17 @@
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
   },
   {
+    "id": "q5-031000",
+    "kind": "owner",
+    "models": ["Q5"],
+    "variant": "e-hybrid",
+    "years": [2025],
+    "release": "03.10.00/C",
+    "navigation": [{"system": "CarPlay", "app": "Google Maps", "clusterMap": "phone", "hudGuidance": true}],
+    "summary": "The driver started a route and selected Google Maps in the cluster. After the driver cancelled the route, the map stayed available until the car was switched off.",
+    "source": "https://www.reddit.com/r/AudiQ5/comments/1vtdn7g/surprise_google_maps_on_drivers_dash_through/"
+  },
+  {
     "id": "q5-p4398",
     "kind": "owner",
     "models": ["Q5"],
@@ -131,6 +142,7 @@
         "system": "Android Auto",
         "version": "18.3.665024-release",
         "clusterArrows": false,
+        "clusterMap": "audi",
         "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256953779"
       }
     ],
@@ -172,7 +184,7 @@
     "years": [2023],
     "region": "Europe",
     "train": "MHI3_ER_AUASUV_P3812",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps"}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "audi"}],
     "summary": "The driver could still zoom Audi’s map with the steering wheel while the phone guided the route.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707",
     "cluster": "SW1131"
@@ -277,7 +289,7 @@
     "kind": "owner",
     "models": ["RS4"],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true}],
+    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "none", "clusterArrows": true}],
     "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.",
     "source": "https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566"
   },
@@ -301,7 +313,7 @@
     "years": [2024],
     "version": "4398",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "hudGuidance": true, "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
+      {"system": "CarPlay", "app": "Apple Maps", "clusterMap": "none", "clusterArrows": true, "hudGuidance": true, "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
     ],
     "summary": "The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.",
     "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857"
@@ -385,7 +397,7 @@
     "models": ["A6 e-tron"],
     "release": "06.02.01",
     "releaseUncertain": true,
-    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterGuidance": false}],
+    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterMap": "phone", "clusterGuidance": false}],
     "summary": "The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.",
     "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
   },
