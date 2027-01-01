@@ -58,6 +58,7 @@ td:nth-child(2) { font-variant-numeric: tabular-nums }
 td .permalink { color: inherit; text-decoration-color: #9ca8b4; font-weight: 500 }
 td .permalink:hover { color: #204e9d; text-decoration-color: currentColor }
 td:last-child a { display: inline-block }
+.report-links { display: flex; flex-wrap: wrap; column-gap: 1.75rem }
 @media (max-width: 62rem) {
   .overview { grid-template-columns: 1fr 1fr; gap: 4% }
   .tools { gap: .8rem; grid-template-columns: 1fr .8fr 1.17fr auto }

@@ -104,7 +104,9 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 
 ## Questions and contributions
 
-**What does your cluster show during a phone route?** [Share a CarPlay or Android Auto observation](https://github.com/al0x99/audi-a3-j285-linux/issues/new/choose). Include the [installed MMI version](docs/firmware.md#which-number-should-i-report) and what both screens showed at the same time. [How to tell turn arrows, Audi maps and phone maps apart](docs/how-it-works.md#can-the-cluster-show-a-carplay-map).
+**Know your MMI version?** [Share the installed reading](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) with the model and year if known. A [TT and a TT RS](docs/firmware.md#which-tt-version-goes-with-mu-1339) show why the full train helps even when the MU number is the same.
+
+**What does your cluster show during a phone route?** [Share a CarPlay or Android Auto observation](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml). Include the [installed MMI version](docs/firmware.md#which-number-should-i-report) and what each screen showed during the turn. [How to tell turn arrows, Audi maps and phone maps apart](docs/how-it-works.md#can-the-cluster-show-a-carplay-map).
 
 For other questions or corrections, [open an issue](https://github.com/al0x99/audi-a3-j285-linux/issues). Please leave out firmware, keys, logs and vehicle identifiers.
 

@@ -455,6 +455,59 @@
     "source": "https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsn8jwv/"
   },
   {
+    "id": "tt-2019-p5098",
+    "kind": "version",
+    "models": ["TT"],
+    "variant": "Coupé 8S 45 TFSI quattro",
+    "years": [2019],
+    "train": "MHI2_ER_AU43x_P5098",
+    "muVersion": "1339",
+    "summary": "The driver gave MU 1339 with P5098 on a 2019 TT. The same MU number appears with a different train on a TT RS.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/8"
+  },
+  {
+    "id": "tt-8s-p5098",
+    "kind": "version",
+    "models": ["TT"],
+    "variant": "8S",
+    "region": "Europe",
+    "train": "MHI2_ER_AU43x_P5098",
+    "muVersion": "1339",
+    "summary": "The owner reported this pair twice. I counted the car once and left the year blank because the reports mention both 2016 and 2017.",
+    "source": "https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1"
+  },
+  {
+    "id": "tt-rs-p5151",
+    "kind": "version",
+    "models": ["TT RS"],
+    "years": [2020],
+    "train": "MHI2_ER_AU43x_P5151",
+    "muVersion": "1339",
+    "summary": "This 2020 TT RS pairs MU 1339 with P5151. The driver also listed an adapter version, which I excluded.",
+    "source": "https://github.com/zakklmv/wireless-carplay-altscreen-dongles/issues/4"
+  },
+  {
+    "id": "tt-rs-tw-p1601",
+    "kind": "version",
+    "models": ["TT RS"],
+    "variant": "8S",
+    "region": "Taiwan",
+    "train": "MHI2_TW_AU43x_P1601",
+    "muVersion": "1601",
+    "summary": "A contributor reporting for a TT RS owner in Taiwan gave the train and MU shown in the car. The US version in the question was a comparison.",
+    "source": "https://github.com/Tristar10/audi-tt-8s-altscreen/issues/2"
+  },
+  {
+    "id": "tts-s1068",
+    "kind": "version",
+    "models": ["TTS"],
+    "years": [2015],
+    "train": "MHI2_ER_AUG24_S1068",
+    "muVersion": "0364",
+    "summary": "The owner listed S1068 as the train suffix and 0364 as the MU reading. The leading zero is part of the display value.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/53"
+  },
+  {
     "id": "q2-p3243",
     "kind": "version",
     "models": ["Q2"],

@@ -64,6 +64,8 @@ Some owners used third-party software or adapters. I recorded the versions only.
 
 ### Which number should I report?
 
+**Only have the version?** [Send the installed MMI reading](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) and the car model. Keep the letters and leading zeros. Add the separate MU field if you can see it. There is no need to test a route or change the software.
+
 For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.
 
 | Where the number came from | Example | Where it belongs |
@@ -176,6 +178,17 @@ Why can a TT show a phone app between the dials? Audi describes [sending phone c
 [Compare the three US records](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2060264/3). Audi's [bulletin 2060264/3, page 1](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=1) shows a blank phone view between two visible dials. Audi describes this intermittent issue on 2019 and 2020 cars with factory software and on 2018 cars after an MMI update.
 
 The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2) lists **4M0 906 961 EK** for the TT and **4M0 906 961 EL** for the R8. It gives no separate row for the TT RS. I left its part number open. All three records have `version: null` because the bulletin gives no installed or target MMI version. You can find them by model or bulletin number.
+
+### Which TT version goes with MU 1339?
+
+The [2019 TT Coupé](https://github.com/wrngwrld/mmi-car-customizer/issues/8) shows `MHI2_ER_AU43x_P5098` with MU 1339. A [2020 TT RS](https://github.com/zakklmv/wireless-carplay-altscreen-dongles/issues/4) shows `MHI2_ER_AU43x_P5151` with the same MU reading. [Compare the two trains](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MU1339). In the TT RS report, the wireless adapter has its own version. Only the MMI fields belong in the index.
+
+| What the driver saw | How to look it up |
+|---|---|
+| A [2015 TTS](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/53) with `MHI2_ER_AUG24_S1068` and MU `0364` | [S1068 / MU 0364](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-S1068/MU0364) keeps the S and the leading zero. |
+| A [TT RS in Taiwan](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/2) with `MHI2_TW_AU43x_P1601` and MU `1601` | [P1601 / MU 1601](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P1601/MU1601) records both fields. The US version mentioned in the question was a comparison. |
+
+One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1) and [again in another](https://github.com/mib2h/mib2h-cluster-map/issues/99). The dates disagree, so I counted the car once and left its year blank. All five records describe installed versions only. I have no factory navigation test for these cars.
 
 ### MIB2+ on the Q3 and Q7
 
