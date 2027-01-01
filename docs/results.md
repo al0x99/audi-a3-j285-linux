@@ -116,6 +116,32 @@ Later tests with KVM on a PC with an RTX 5090 presented between 41.8 and 47.9 im
 
 Moving the rasteriser to CUDA cut the replay of recorded scenes from 33 to 46 ms per frame to about 2 ms. Across 3.6 million memory page comparisons there were no differences. Live runs did show a few wrong pixels, so the CPU version remains the default.
 
+### Do the digits and needles agree at the same time?
+
+At the 280 km/h step, the P4398 run showed **280** after 1.13 seconds. Both needles reached their final positions at 8.02 seconds. The digital reading came first in all 14 steps across the two runs.
+
+I sent seven independent speed and rpm pairs to the A3 cluster in Classic view, 40 seconds apart. These are simulated inputs, including the ends of both scales and a return to zero. I changed the MMI interface between runs and kept the P3853 services and SW0088 cluster software.
+
+The first time in each cell is when the new digits appear. The second is when both needles settle. I measured both from the command to the publication of the image on the host. These timings apply only to this emulator.
+
+| km/h | rpm | P4398 (s) | P3853 (s) | Whole movement readable in both? |
+|---:|---:|---:|---:|:---:|
+| 20 | 1,000 | 1.40 → 7.86 | 2.64 → 9.03 | No |
+| 80 | 1,500 | 1.33 → 8.26 | 1.54 → 8.00 | Yes |
+| 130 | 3,000 | 2.36 → 8.50 | 1.70 → 7.68 | No |
+| 200 | 4,000 | 2.02 → 8.56 | 1.73 → 7.83 | No |
+| 240 | 5,000 | 1.36 → 8.26 | 1.29 → 7.94 | Yes |
+| 280 | 8,000 | 1.13 → 8.02 | 2.02 → 8.02 | Yes |
+| 0 | 0 | 1.89 → 7.72 | 1.29 → 8.16 | Yes |
+
+**How I checked the readings.** I matched the digits against individual characters, then read the original 249 × 81 pixel rectangles by eye. I used the complete numbers from each run to check the other. The two methods agreed on all 14 changes. Both needles had to stay within 0.5° of their target angles through the end of the step. The shortest final stretch lasted 30.67 seconds.
+
+**Why three rows say no.** In both runs I lost sight of a scale mark in one image on the way to 20, one on the way to 130 and two on the way to 200. I could verify the end positions in all seven rows and follow four movements throughout. The P4398 recording ended 34 ms after the final supervision request, with six of the seven expected writes recorded. That separate check failed.
+
+The [14 measurements in CSV](classic-steps.csv) give both times in host microseconds. Subtract `digits_us` from `both_needles_us` to get the gap for a step. It ranged from 5.83 to 6.93 seconds. `stable_frames` counts presentations, including repeats. One run per interface is too little to rank their speed.
+
+I also [paired the final images by step](#did-the-same-command-produce-the-same-image). All seven full 1920 × 720 images matched exactly. As a control, I paired each step with the next one in the same run. Both dials changed in all six pairs on each run.
+
 ### Try the frame counter check
 
 From the repository root, run `python3 tools/generate_frames.py samples` with a new output directory. The [generator](../tools/generate_frames.py) uses the Python standard library. It makes five PNGs per folder. Load one folder at a time in filename order, from `000.png` to `004.png`, and compare decoded pixels in consecutive pairs.

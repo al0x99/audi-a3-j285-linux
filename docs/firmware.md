@@ -226,6 +226,8 @@ The [2019 TT Coupé](https://github.com/wrngwrld/mmi-car-customizer/issues/8) sh
 
 One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1) and [again in another](https://github.com/mib2h/mib2h-cluster-map/issues/99). The dates disagree, so I counted the car once and left its year blank. All five records describe installed versions only. I have no factory navigation test for these cars.
 
+The [2019 TT owner’s emulator report](https://github.com/wrngwrld/mmi-car-customizer/issues/8#issuecomment-8275477152) separates startup from display behaviour. The latest run showed the car and passed 19 of 19 menu transitions in that session. Some earlier sessions ended in a QNX shutdown even with the original graphics. The setup changed between runs, so the cold-start success rate is unknown. I keep this separate from [my A3 cold starts](results.md#ten-cold-starts-with-the-centre-screen).
+
 ### MIB2+ on the Q3 and Q7
 
 [Search for 2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) and the only match is the Q3. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.
