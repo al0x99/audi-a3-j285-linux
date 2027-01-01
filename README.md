@@ -13,7 +13,7 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
-**Which version is in my car?** Filter by model and model year. The [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=2026) appears in two Audi documents with different [update targets](docs/firmware.md#can-i-identify-the-software-by-model-year). Check the version on the car before comparing results.
+**Which version is in my car?** Filter by model and model year. The [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=2026) appears in two Audi documents with different [update targets](docs/firmware.md#can-i-identify-the-software-by-model-year). For a [2022 S5 on 3696](docs/firmware.md#which-bulletin-lists-the-2022-s5), two similar US bulletins cover different cars. Check the version on the car before comparing results.
 
 **Which screen shows the next turn?** Compare reports with [turns in the cluster but no HUD guidance](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&hud=none) and [the opposite result](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=none&hud=shown). On an [S6 C8](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=S6&cluster=shown&hud=street) the cluster showed an arrow and distance while the windscreen showed only the next street name.
 

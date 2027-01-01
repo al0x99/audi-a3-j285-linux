@@ -390,6 +390,23 @@
     "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
   },
   {
+    "id": "s5-3696",
+    "kind": "version",
+    "models": ["S5"],
+    "years": [2022],
+    "version": "3696",
+    "summary": "The owner read 3696 on a 2022 S5. A reply points to 2079134/4. The US model table that names the S5 is in 2079133/4. The owner did not give a market or a software train.",
+    "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/"
+  },
+  {
+    "id": "sq7-4430",
+    "kind": "version",
+    "models": ["SQ7"],
+    "version": "4430",
+    "summary": "An SQ7 owner reported 4430 after an MMI update. The post gives no model year, market or software train. It does not identify a navigation app.",
+    "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/oziyvc6/"
+  },
+  {
     "id": "q5-pending-ota",
     "kind": "version",
     "models": ["Q5"],
@@ -1177,6 +1194,92 @@
     "part": "8W0 906 961 AT",
     "summary": "The 2022 e-tron GT shares the MPR3 media reference with the A6, A7 and A8.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3"
+  },
+  {
+    "id": "us-st37-a4-a5",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["A4", "S4", "A5", "S5"],
+    "years": [2020, 2021, 2022, 2023],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "Includes A4 allroad and the A5 and S5 Cabriolet and Sportback. The model table names the S5. The media table on page 5 names the A4 and A5 without a separate S5 entry.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-rs5-q8",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["RS5", "A6", "S6", "RS6", "A7", "S7", "RS7", "A8", "S8", "e-tron", "Q5", "SQ5", "Q7", "SQ7", "Q8", "SQ8", "RS Q8"],
+    "years": [2021, 2022, 2023],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "Includes RS5 Sportback, A6 allroad, RS6 Avant, e-tron Sportback, Q5 e quattro and the Q5 and SQ5 Sportbacks. Audi lists the A7 and A8 e quattro separately.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-a7e",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["A7"],
+    "variant": "e quattro",
+    "years": [2021, 2022],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "The A7 e quattro has its own entry. Its model years end one year earlier than those of the A7.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-a8e",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["A8"],
+    "variant": "e quattro",
+    "years": [2021],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "Audi lists only the 2021 model year for the A8 e quattro in this bulletin.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-q3",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["Q3"],
+    "years": [2022, 2023, 2024],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "Audi lists three model years for the Q3. The media table on page 5 also distinguishes equipment codes I8W and I8Y.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-q8-etron",
+    "kind": "bulletin",
+    "bulletin": "2079133/4",
+    "models": ["Q8 e-tron", "SQ8 e-tron"],
+    "years": [2024],
+    "region": "US",
+    "family": "MIB3 · ST37",
+    "installedBelow": "3900",
+    "summary": "Includes both Sportback variants. Audi lists the earlier e-tron and e-tron Sportback in a different row.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1"
+  },
+  {
+    "id": "us-st37-a3-gt",
+    "kind": "bulletin",
+    "bulletin": "2079134/4",
+    "models": ["A3", "S3", "RS3", "e-tron GT", "RS e-tron GT"],
+    "years": [2022, 2023],
+    "region": "US",
+    "family": "MIB3 · ST37+LSR",
+    "installedBelow": "3900",
+    "summary": "Audi lists these five models under ST37+LSR. The parts table on page 5 names the A3 and e-tron GT without separate entries for the S and RS variants.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11029393-0001.pdf#page=1"
   },
   {
     "id": "us-a3-qv0",

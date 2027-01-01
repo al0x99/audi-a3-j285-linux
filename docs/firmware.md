@@ -136,6 +136,19 @@ The index shows the document number and revision next to each bulletin. Search f
 
 These are historical US references. The index omits individual vehicle ranges and repair instructions. It cannot determine eligibility or predict phone navigation behaviour.
 
+### Which bulletin lists the 2022 S5?
+
+A [2022 S5 owner reported 3696](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/). A [reply](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4dg0kr/) pointed to 2079134/4. The two US bulletins below have similar titles and the same threshold for the information electronics module (005F). Their model tables differ.
+
+| US bulletin | What page 1 says |
+|---|---|
+| [2079133/4, ST37](https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=1) | Lists [S5 for 2020–2023](https://al0x99.github.io/audi-a3-j285-linux/models/#model=S5&year=2022&version=2079133%2F4), including Cabriolet and Sportback. The Q5 and SQ7 appear in a different row for 2021–2023. |
+| [2079134/4, ST37+LSR](https://static.nhtsa.gov/odi/tsbs/2026/MC-11029393-0001.pdf#page=1) | Lists [A3, S3, RS3, e-tron GT and RS e-tron GT](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079134/4) for 2022–2023. |
+
+**Installed below 3900** describes a starting condition. Audi gives no exact installed version in that line. I store the exclusive limit as `installedBelow`. Searching for [3696](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3696) finds the S5 reading and an independent Q5 question. Searching for the bulletin number finds the limit. The number 3900 is not an update target.
+
+The [media table in 2079133/4](https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=5) names A5 without a separate S5 entry. I left the part number out of the S5 record. The owner did not identify a market or a full train, so the report alone cannot establish that a US bulletin applies.
+
 ### TT, TT RS and R8 phone displays
 
 Why can a TT show a phone app between the dials? Audi describes [sending phone content to the TT virtual cockpit over USB](https://www.audi.com/en/the-audi-tt-and-audi-tts-until-2023-11105/infotainment-and-audi-connect-11114). On the [TT RS](https://www.audi.com/en/audi-tt-rs-coupe-and-tt-rs-roadster-until-2023-the-sporty-vanguard-of-the-model-series-6673/infotainment-and-audi-connect-6686), Audi specifically includes navigation apps on CarPlay and Android Auto. In the [R8](https://www.audi.com/en/the-audi-r8-until-2024-updated-dynamics-for-the-high-performance-sports-car-11734/the-operating-concept-the-audi-virtual-cockpit-and-the-mmi-11744), the virtual cockpit displays MMI navigation plus content. Seeing an app here does not establish that the phone can supply a second map while another screen shows CarPlay.

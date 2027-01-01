@@ -118,8 +118,9 @@ def validate(records):
         if (not isinstance(years, list) or not all(type(y) is int and 1900 <= y <= 2100 for y in years)
                 or years != sorted(set(years))):
             raise ValueError(f"Use distinct model years in ascending order: {key}")
-        if sum(field in entry for field in ("train", "version", "installed", "platform", "release")) != 1:
-            raise ValueError(f"Give one train, version, bulletin input list, platform or release: {key}")
+        identifiers = ("train", "version", "installed", "installedBelow", "platform", "release")
+        if sum(field in entry for field in identifiers) != 1:
+            raise ValueError(f"Give one train, version, bulletin input, platform or release: {key}")
         check_release(entry, key, kind)
         if (kind == "announcement") != ("platform" in entry):
             raise ValueError(f"Use a platform for Audi announcements only: {key}")
@@ -142,6 +143,11 @@ def validate(records):
                     or not all(isinstance(v, str) and re.fullmatch(r"[0-9]{2}(?:[0-9]{2}|xx)", v) for v in versions)
                     or len(set(versions)) != len(versions)):
                 raise ValueError(f"Invalid installed versions: {key}")
+        if "installedBelow" in entry:
+            limit = entry["installedBelow"]
+            if (kind != "bulletin" or not isinstance(limit, str)
+                    or not re.fullmatch(r"[0-9]{4}", limit) or limit == "0000"):
+                raise ValueError(f"Expected a four-digit upper bound in a bulletin: {key}")
         if "targetVersion" in entry:
             target = entry["targetVersion"]
             if ("installed" not in entry or not isinstance(target, str) or not re.fullmatch(r"[0-9]{4}", target)
@@ -167,7 +173,8 @@ def validate(records):
             other = entry["alsoAsked"]
             if kind != "question" or not isinstance(other, str) or not re.fullmatch(r"[PK]?[0-9]{4}", other):
                 raise ValueError(f"Invalid additional software number: {key}")
-        if kind == "bulletin" and ("release" in entry or ("version" in entry and entry["version"] is None)):
+        if kind == "bulletin" and ("release" in entry or "installedBelow" in entry
+                                   or ("version" in entry and entry["version"] is None)):
             if not years or not all(isinstance(entry.get(k), str) and entry[k].strip()
                                     for k in ("region", "family")):
                 raise ValueError(f"A bulletin without an MMI version needs years, market and family: {key}")
@@ -246,6 +253,8 @@ def row(entry, index):
         version = entry["platform"] + " platform"
     elif "installed" in entry:
         version = "Installed " + " / ".join(entry["installed"])
+    elif "installedBelow" in entry:
+        version = "Installed below " + entry["installedBelow"]
     elif "release" in entry:
         version = escape(entry["release"])
     elif "train" in entry:
@@ -255,7 +264,7 @@ def row(entry, index):
         version = "MMI version not listed"
     else:
         version = escape(entry["version"] or "MMI unknown")
-    # Keep four-digit searches independent of part numbers and phone or MMI builds.
+    # A threshold, part number or build is not an exact software version.
     software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"),
                     entry.get("targetVersion"), entry.get("muVersion"), *entry.get("installed", []))
     numbers = list(dict.fromkeys(value[-4:] for value in software_ids if value and value[-4:].isdigit()))
