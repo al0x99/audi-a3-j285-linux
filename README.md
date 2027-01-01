@@ -17,7 +17,7 @@ The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **
 
 | What do you have? | Where to start |
 |---|---|
-| A model and year | [Choose your car](https://al0x99.github.io/audi-mmi-cockpit/). Leave **All years** selected to include undated reports, such as the [three Q3 FJ readings in myAudi](docs/firmware.md#why-do-q3-drivers-see-0203-and-0213). |
+| A model and year | [Choose your car](https://al0x99.github.io/audi-mmi-cockpit/). Keep the year on **All years** to include undated reports. It reads **Unknown** when no report gives a year, as with the [three Q3 FJ readings in myAudi](docs/firmware.md#why-do-q3-drivers-see-0203-and-0213). |
 | A number from the MMI | [Identify the version field](docs/firmware.md#which-number-should-i-report). The two Q2s on [MU 1325](docs/firmware.md#can-two-q2s-show-mu-1325-with-different-software-trains) had different full software identifiers. |
 | A number from the cluster | Search [J285 0253](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-J285-0253) or [compare the R8 and TT](docs/firmware.md#do-the-r8-and-tt-share-a-cluster-version). |
 | A route on CarPlay or Android Auto | Compare [a phone map](https://al0x99.github.io/audi-mmi-cockpit/navigation/#map=phone), [Audi's map](https://al0x99.github.io/audi-mmi-cockpit/navigation/#map=audi) and [turns without a map](https://al0x99.github.io/audi-mmi-cockpit/navigation/#cluster=shown&map=none). Check the head-up display (HUD) separately. |

@@ -1,6 +1,6 @@
 # Dead ends
 
-A reply, a matching image and a higher frame count can each make a failed experiment look successful. These bench results explain what I check before counting a change.
+A reply, a matching image and a higher frame count can each make a failed experiment look successful. These results from my bench, an emulated A3 8Y cluster on SW0088, explain what I check before counting a change.
 
 | A tempting shortcut | What to check instead |
 |---|---|

@@ -6,7 +6,7 @@ Every cluster measurement here uses the same emulated unit, a J285 from an A3 8Y
 
 [Cluster starts](#cluster) · [Paired menu tests](#can-the-trip-computer-return-while-the-cluster-still-reports-audio) · [Speed and latency](#speed) · [Measurement files](#check-the-measurements) · [PNG comparisons](#choose-a-frame-comparison) · [Phone services](#audis-own-smartphone-software)
 
-The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
+The [P3853 and P4398 comparison](firmware.md#what-changed-between-p3853-and-p4398) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
 ## Cluster
 
@@ -179,6 +179,7 @@ These are timings on one emulated bench. The 139 starts in the [cluster-only tes
 |---|---|---|
 | Average images presented, pure emulation, 32 minutes | 4.0 per second | 5 or more |
 | Worst 10 seconds of that run | 2.2 per second | 5 or more |
+| Acknowledgement, median of 5 commands | 455 ms | |
 | First needle movement, median of 5 commands | 992 ms | |
 | Correct reading, median of 5 commands | 7,523 ms | Under 500 ms |
 
@@ -233,7 +234,7 @@ I tried a rule from four earlier starts. Take the five intervals before the requ
 
 In attempt 1, step 20, the previous intervals were 166, 161, 156, 165 and 170 ms. All four sums qualified. The actual samples came at 224 and 461 ms. The cluster still reported Audio after the trip computer image returned. Conversely, the first Audio selection in attempts 1 and 3 succeeded despite a prediction of failure.
 
-Run this example from the repository root with Python 3.8 or later. Each output row gives the prediction, the number of hits and the number of misses.
+Run this example from the repository root with Python 3.8 or later. Each output row gives the prediction (`True` means the rule expected a window), then how many changes reached a window and how many missed both. The second row therefore shows five wrong predictions and two right ones.
 
 ```sh
 python3 - <<'PY'
