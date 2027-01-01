@@ -310,11 +310,13 @@ I found four full trains for each suffix in owner reports. Compare the [P2711 re
 | Train prefix | P2711 | P2873 |
 |---|---|---|
 | `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2873) |
-| `MH2p_ER_AUG35` | [A7, Q8 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6, RS6 and Q8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
+| `MH2p_ER_AUG35` | [A6, A7, Q8 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6, RS6 and Q8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
 | `MH2p_AS_AUG35` | [A6 and A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
 | `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2873) |
 
 For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open for each of these readings.
+
+The [two A6 C8 reports on P2711](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&version=P2711&evidence=version) also differ. A 2020 Avant shows `ER`, while a 2019 A6 in China shows `AS`. Both owners used third-party display software, so I recorded the train numbers only.
 
 The [two Q8 owners](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q8&evidence=version) reported `P2873` on a 2019 car and `P2711` on a 2020 car. Both quoted `ER` trains. In [Audi’s US bulletin](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4), `2873` is an update target.
 
@@ -342,6 +344,8 @@ Compare the cluster and the head-up display (HUD) for **the same turn**. Note wh
 **Did only the large arrow disappear?** A [US driver in a Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1hoy5di/comment/m4ifv0f/) still saw the next turn and distance in the HUD. The large augmented reality (AR) arrow seen with the built-in navigation was missing. [Another Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1k8iy6v/comment/mp85wod/) describes turn instructions without the animation in Waze. The writer saw the same with Apple Maps via CarPlay. Neither reply gives an MMI version.
 
 In the [report form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml), choose **Turn arrow or symbol** if a small turn arrow remained. If you remember seeing directions but cannot recall a symbol, choose **Guidance shown, unsure about a turn symbol**. Describe the missing animation separately. Choose **HUD fitted, no navigation guidance** only if the display showed no route information.
+
+**Did the result change between starts?** On a [2020 A6 Avant](https://github.com/CrEaK/mh2p-cluster/issues/32) with third-party display software, the cluster kept showing the turn while the HUD sometimes showed only the street name. The driver used Google Maps over wireless CarPlay. The owner [saw no recurrence with betas 7 and 8](https://github.com/CrEaK/mh2p-cluster/issues/32#issuecomment-8282734839). Those are versions of the add-on. The reported MMI train was `MH2p_ER_AUG35_P2711`.
 
 Two US Audi bulletins describe distinct cases on cars with a HUD. Neither identifies a phone app.
 
