@@ -5,6 +5,7 @@ const table = document.querySelector('table');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
 const displayHint = empty.querySelector('span');
+const mapHint = document.querySelector('#map-hint');
 
 function normalise(text) {
   return text.toLowerCase().replace(/[\s_-]+/g, '');
@@ -28,6 +29,9 @@ const notes = Array.from(document.querySelectorAll('[data-reports]'), note => ({
 }));
 
 function matchesDisplay(line, select) {
+  if (select.id === 'map' && select.value === 'no-phone') {
+    return ['audi', 'none', 'no-phone'].includes(line.dataset.map);
+  }
   if (select.id === 'hud' && select.value === 'symbol') return line.hasAttribute('data-hud-symbol');
   return line.dataset[select.id] === select.value;
 }
@@ -63,6 +67,7 @@ function search() {
   }
   table.hidden = matches === 0;
   displayHint.hidden = selected.length === 0;
+  mapHint.hidden = !selected.some(select => select.id === 'map' && select.value === 'no-phone');
   empty.hidden = matches > 0;
   count.textContent = matches === 1 ? '1 match' : `${matches} matches`;
 }

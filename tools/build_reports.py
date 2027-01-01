@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map"}
+CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map", "no-phone": "No phone map"}
 # Offer narrower choices where drivers reported several codes for one model.
 MODEL_CODES = {"A3": ("8V", "8Y"), "Q3": ("F3", "FJ"), "RS3": ("8V", "8Y", "8Y.5"), "S5": ("B9", "B9.5")}
 RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")

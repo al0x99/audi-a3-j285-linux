@@ -115,7 +115,8 @@
             <option value="">All reports</option>
             <option value="phone">Phone map</option>
             <option value="audi">Audi map</option>
-            <option value="none">No map</option>
+            <option value="no-phone">No phone map</option>
+            <option value="none">No map at all</option>
           </select>
         </label>
         <label>Head-up display
@@ -130,6 +131,7 @@
           </select>
         </label>
       </div>
+      <p id="map-hint" hidden>“No phone map” includes Audi’s own map. Choose “No map at all” for drivers who saw neither map.</p>
     </div>
     <p id="empty" hidden>No report matches these filters. <span>Choose “All reports” to include cases where the driver left a display result open.</span> <button type="button">Clear filters</button></p>
     <table aria-labelledby="reports-title">
@@ -234,7 +236,7 @@
       <tr id="q4-55-4383" data-models="Q4 e-tron" data-numbers="4383 2024">
         <th scope="row">Q4 e-tron 55 Prestige<small>2024</small></th>
         <td>4383<small>MMI 3B.24-241618</small></td>
-        <td>After ID.S 5.6.3 the driver saw phone directions in the cluster, without the phone map or HUD guidance. The owner grouped CarPlay and Android Auto together. The follow-up gives both versions.<small class="phone-setup" data-cluster="shown" data-hud="none"><a href="https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/">Phone system and app unspecified · Cluster guidance · No HUD guidance</a></small></td>
+        <td>After ID.S 5.6.3 the driver saw phone directions in the cluster, without the phone map or HUD guidance. The owner grouped CarPlay and Android Auto together. The follow-up gives both versions.<small class="phone-setup" data-cluster="shown" data-map="no-phone" data-hud="none"><a href="https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/">Phone system and app unspecified · Cluster guidance · No phone map in cluster · No HUD guidance</a></small></td>
         <td><a href="https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/phhch8o/" aria-label="Owner report for Q4 e-tron 55 Prestige, 4383">Owner report</a></td>
       </tr>
       <tr id="a5-4803" data-models="A5" data-numbers="4803">
@@ -270,7 +272,7 @@
       <tr id="rs4-4398" data-models="RS4" data-numbers="4398">
         <th scope="row">RS4</th>
         <td>4398</td>
-        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The phone map stayed off the cluster.<small class="phone-setup" data-cluster="shown" data-map="none">CarPlay · Apple Maps · Arrows shown in cluster · No map in cluster</small></td>
+        <td>After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.<small class="phone-setup" data-cluster="shown" data-map="no-phone">CarPlay · Apple Maps · Arrows shown in cluster · No phone map in cluster</small></td>
         <td><a href="https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566" aria-label="Owner report for RS4, 4398">Owner report</a></td>
       </tr>
       <tr id="rs5-p4430" data-models="RS5" data-numbers="4430 2023">
@@ -368,6 +370,12 @@
         <td>MHI3_AS_AUASUV_<wbr>P3873<small>Also asked about P4373</small></td>
         <td>What appears during a CarPlay route on the Chinese unit? Both versions remain untested here.</td>
         <td><a href="https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8237586536" aria-label="Open question for Q4 e-tron, MHI3_AS_AUASUV_P3873">Open question</a></td>
+      </tr>
+      <tr id="q5-4014" data-models="Q5" data-numbers="4014 2024">
+        <th scope="row">Q5 Premium Plus<small>2024</small></th>
+        <td>4014</td>
+        <td>The driver saw no Apple Maps view in a Q5 without the navigation package. The post leaves open whether a route was active and what the cluster showed instead.</td>
+        <td><a href="https://www.reddit.com/r/AudiQ5/comments/1cf97i2/apple_map_shown_in_2024_q5_virtual_cockpit/" aria-label="Open question for Q5 Premium Plus, 4014">Open question</a></td>
       </tr>
       <tr id="q5-p3696" data-models="Q5" data-numbers="3696 2021">
         <th scope="row">Q5<small>2021 · US</small></th>
