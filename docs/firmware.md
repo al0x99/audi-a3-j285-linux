@@ -374,6 +374,18 @@ On [4398](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=4398&map=no-
 
 A [2024 Q5 Premium Plus owner](https://www.reddit.com/r/AudiQ5/comments/1cf97i2/apple_map_shown_in_2024_q5_virtual_cockpit/) saw no Apple Maps view in a car without the navigation package. The post does not confirm the phone version or whether a route was active. I indexed [4014 on the Q5](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q5&year=2024&version=4014) and left the map result open.
 
+### Do turn arrows require MMI 4420?
+
+An [A6 discussion](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8280452561) raised 4420 as a possible starting point. Drivers have also reported arrows on 4397. I don't have a complete software identifier and market for the 4420 example, so I can't place those numbers on the same release timeline.
+
+| What the driver reported | What reached the cluster |
+|---|---|
+| [A6 C8, 3617](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343) | Audi's map stayed visible. The driver saw Android Auto guidance on the centre screen and neither the route nor arrows in the cluster. |
+| [A6, 4397](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727) | The driver [saw turn symbols in the Virtual Cockpit and HUD](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809) with Apple Maps on CarPlay and Google Maps on Android Auto. |
+| [2022 e-tron GT](https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72937749), 3853 to 4397 | The driver [saw Google Maps arrows on both displays](https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72934953). The post groups CarPlay and Android Auto together, so I counted one observation. |
+
+[Compare the 4397 reports](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=4397). None of these observations establishes a minimum version for another car or confirms a full phone map between the dials.
+
 ### Why ask about the dials on an A6?
 
 [Two A6 drivers on 4397](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A6+4397) used Google Maps over Android Auto and Apple Maps over CarPlay. One [reported turn symbols in the Virtual Cockpit and on the windscreen](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809) with both combinations and [confirmed the A6 version](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727) in a follow-up.

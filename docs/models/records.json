@@ -298,6 +298,18 @@
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=7#post74177938"
   },
   {
+    "id": "etron-gt-4397",
+    "kind": "owner",
+    "models": ["e-tron GT"],
+    "years": [2022],
+    "version": "4397",
+    "navigation": [
+      {"app": "Google Maps", "clusterArrows": true, "hudView": "arrows", "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72934953"}
+    ],
+    "summary": "After moving from 3853 to 4397, the driver saw Google Maps turn arrows in the cluster and on the windscreen. The post mentions CarPlay and Android Auto together. It gives no separate result for either system or for the map itself.",
+    "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72937749"
+  },
+  {
     "id": "etron-gt-4430",
     "kind": "owner",
     "models": ["e-tron GT"],
