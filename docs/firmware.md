@@ -46,6 +46,22 @@ In the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/), enter
 
 The [two A4s on P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A4&version=P5092%2FMU1329) illustrate another difference. One has a virtual cockpit. The [other](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46) has analogue gauges with a colour screen. I use these reports for version identification only. They cannot establish which package fits a car or which maps its factory software can display.
 
+### Can two Q2s show MU 1325 with different software trains?
+
+Yes. [MU 1325](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MU1325) appears with two different trains on the Q2. An SQ2 owner also reported the second pair.
+
+| Car | Full train on the MMI | MU |
+| --- | --- | --- |
+| [2019 Q2](https://github.com/chefranov/mhi2-au37x-carplay/issues/37) | [MHI2_ER_AU276_P5088](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5088/MU1325) | 1325 |
+| [Q2](https://github.com/chefranov/mhi2-au37x-carplay/issues/93) and [SQ2](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/272) | [MHI2_ER_AU276_P5154](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5154/MU1325) | 1325 |
+| [2019 A3 8V](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/15) | [MHI2_ER_AU37x_P5089](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5089/MU1326) | 1326 |
+
+To compare cars, copy the train from the **5F infotainment unit**. In [one Q2 scan](https://github.com/chefranov/mhi2-au37x-carplay/issues/66), 5F shows `MHI2_ER_AU276_P5088`. The string `EV_DashBoardFPKAU37X` belongs to the **17 instrument cluster**. Using that second label to look up the MMI would point you to the wrong group.
+
+You can also search by the part before the last underscore. Compare [Q2 and SQ2 (MHI2_ER_AU276)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_ER_AU276), [a Japanese Q2 (MHI2_JP_AU276)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_JP_AU276) and [A3 and RS3 8V (MHI2_ER_AU37x)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_ER_AU37X). The [RS3 owner](https://github.com/mib2h/mib2h-cluster-map/issues/329) gave P5089 without an MU reading, so the RS3 appears under [P5089](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5089) and drops out when you add MU 1326.
+
+Some owners used third-party software or adapters. I recorded the versions only. These reports cannot establish factory display behaviour or which update fits a car.
+
 ### Which number should I report?
 
 For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.

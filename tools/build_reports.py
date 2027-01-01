@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
+TRAIN = re.compile(r"(?:MHI2_ER_AU37x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK][0-9]{4}")
 LABELS = {
     "owner": "Owner report",
     "version": "Version only",
@@ -162,7 +163,7 @@ def validate(records):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry:
             train = entry["train"]
-            if not isinstance(train, str) or not re.fullmatch(r"(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+_[PK][0-9]{4}", train):
+            if not isinstance(train, str) or not TRAIN.fullmatch(train):
                 raise ValueError(f"Incomplete software train: {key}")
         if "muVersion" in entry:
             mu = entry["muVersion"]
