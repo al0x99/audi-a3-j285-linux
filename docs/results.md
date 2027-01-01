@@ -1,6 +1,6 @@
 # Results
 
-As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 10 fail and 8 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
+As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 11 fail and 7 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
 
 The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
@@ -66,10 +66,36 @@ These are two failure patterns on the offline bench. One run per interface with 
 | Music and radio on the cluster | Pass | Two USB titles. Three simulated FM stations with zero differences over 206,976 pixels each |
 | Full MMI video for 30 minutes | Partial | [Four of six runs](#thirty-minutes-of-full-video) crossed 30 minutes of full-frame transfer. All completed runs had display errors. |
 | Both displays respond together | Pass | Three track changes while both needles moved, in one session |
-| Switching between menus | Partial | 5 of 6 returns to the dials were exact. The first switch to Audio sometimes fails |
+| Switching between menus | Partial | The two units agreed on the requested menu after 24 of 27 selections across three sessions. |
+| 30 consecutive menu changes | Fail | [The longest attempt stopped at selection 20](#can-the-trip-computer-return-while-the-cluster-still-reports-audio). The two units disagreed on the last selection. |
 | Ten cold starts in a row with the centre screen | Fail | [2 of 10 reached both dials](#ten-cold-starts-with-the-centre-screen). The longest streak was one. |
 
 In a [separate test of the P4398 interface](firmware.md#the-p4398-player-on-an-a3-cluster), I matched the player on the cluster to the image sent by the MMI. I also saw the MMI acknowledge Audio while the cluster stayed on the trip computer. An acknowledgement alone would have counted that as a successful switch.
+
+### Can the trip computer return while the cluster still reports Audio?
+
+Yes. On the fourth attempt the MMI replied after **0.857 s**. The first saved image that matched the trip computer arrived after **9.694 s**. The cluster still reported Audio in every one of the next 19,297 status samples. The MMI reported the trip computer throughout those samples.
+
+I asked the emulated A3 to alternate between Audio and the trip computer 15 times in each direction. I kept SW0088 and the P3853 services fixed and changed the MMI interface. Each new selection required a fresh, consistent reading and a matching image from the previous step.
+
+| Attempt | Interface | Selections sent | Both units reached the requested menu | What stopped the sequence |
+|---|---|---:|---:|---|
+| 1 | P4398 | 20 | 19 | The trip computer image returned after 9.039 s. The cluster still reported Audio. |
+| 2 | P3853 | 0 | 0 | The first reading expired before I could send a selection. |
+| 3 | P3853 | 5 | 4 | The MMI reported Audio. The cluster stayed on the trip computer. No matching Audio image arrived. |
+| 4 | P4398 | 2 | 1 | The same disagreement as in attempt 1 appeared on the first return. |
+
+After attempt 2 I loaded the display reader before starting the timer. The 1.5 s freshness limit stayed the same. Attempt 3 also lost the last 27 seconds of display data. None of the four attempts met the full requirement of 30 consecutive changes with matching messages, focus and images in a single healthy session.
+
+The [27 selections in CSV](menu-steps.csv) separate three host times in microseconds from each recorded menu request. A blank means I did not observe a match before the next request or the end of the observation. Attempt 2 has no rows.
+
+* `observed_reply_us` records the successful reply for the requested menu in that interval. In attempt 1 the last five replies carried `sessionId` values 1–5 for requests 16–20. I marked those rows `same_session_id=no`.
+* `paired_status_us` is the first fresh sample where both units reported the target menu and the recorded messages supported the reading.
+* `first_matching_copy_us` is the first saved copy matching all 1920 × 720 pixels of the reference for that menu. To [find repeated matches in your own frames](#when-does-the-same-screen-come-back), use the same reference for the entire recording.
+
+The last three columns use the cluster's virtual clock. They give cumulative animation times in milliseconds. In all 24 changes with matching status, the cluster sampled an active interval (4–146 or 254–396 ms) and wrote the new mode and context. In the three changes that stopped a sequence, it sampled at 224 and 461 ms, 215 and 418 ms, or 237 and 438 ms. Each pair missed both intervals. I have yet to isolate what delayed those samples.
+
+These are timings on one emulated bench. The two P4398 attempts used P3853 services. They cannot establish how either release behaves in a car.
 
 ### Thirty minutes of full video
 
