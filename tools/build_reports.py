@@ -43,8 +43,10 @@ def check_setup(setup, key):
     if "system" in setup:
         if setup["system"] not in ("CarPlay", "Android Auto"):
             raise ValueError(f"Unknown phone system: {key}")
-    elif "app" not in setup or "version" in setup:
+    elif "version" in setup:
         raise ValueError(f"Missing phone system: {key}")
+    elif "app" not in setup and not setup.keys() & (observations | {"clusterMap", "hudView"}):
+        raise ValueError(f"Missing phone setup or display observation: {key}")
     if "appVersion" in setup and "app" not in setup:
         raise ValueError(f"Missing app name: {key}")
     if "connection" in setup and setup["connection"] not in ("wired", "wireless"):
@@ -236,7 +238,7 @@ def phone_detail(setup, hud_fitted=None):
         system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
     if "connection" in setup:
         system = (setup["connection"].capitalize() + " " + system).rstrip()
-    app = setup.get("app", "App unknown")
+    app = setup.get("app", "App unknown" if system else "Phone system and app unspecified")
     if "appVersion" in setup:
         app += " " + setup["appVersion"]
     text = escape(" · ".join(filter(None, (system, app))))
@@ -318,6 +320,8 @@ def row(entry, index):
             attrs += f' data-years="{" ".join(map(str, years))}"'
         if "train" in entry:
             attrs += f' data-train="{entry["train"]}"'
+        if "mmiBuild" in entry:
+            attrs += f' data-build="{entry["mmiBuild"]}"'
         codes = [v for v in (entry.get("version"), entry.get("alsoAsked"))
                  if v and re.fullmatch(r"[PK][0-9]{4}", v)]
         if kind == "ota":

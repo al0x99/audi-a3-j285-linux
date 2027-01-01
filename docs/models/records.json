@@ -207,6 +207,29 @@
     "source": "https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699"
   },
   {
+    "id": "q4-45-4145",
+    "kind": "owner",
+    "models": ["Q4 e-tron"],
+    "variant": "45",
+    "region": "France",
+    "version": "4145",
+    "navigation": [{"app":"Google Maps","clusterArrows":false,"hudView":"no-arrow"}],
+    "summary": "The driver saw no Google Maps turn arrows in the cluster or on the windscreen. The post gives June 2024 as the start of use and leaves the model year and phone system open.",
+    "source": "https://www.reddit.com/r/Audiq4/comments/1u9qhdm/q4_45_062024_latest_software_version_4145/"
+  },
+  {
+    "id": "q4-55-4383",
+    "kind": "owner",
+    "models": ["Q4 e-tron"],
+    "variant": "55 Prestige",
+    "years": [2024],
+    "version": "4383",
+    "mmiBuild": "3B.24-241618",
+    "navigation": [{"clusterGuidance":true,"hudGuidance":false,"source":"https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/"}],
+    "summary": "After ID.S 5.6.3 the driver saw phone directions in the cluster, without the phone map or HUD guidance. The owner grouped CarPlay and Android Auto together. The follow-up gives both versions.",
+    "source": "https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/phhch8o/"
+  },
+  {
     "id": "a5-4803",
     "kind": "owner",
     "models": ["A5"],
@@ -447,6 +470,16 @@
     "version": "3696",
     "summary": "The owner read 3696 on a 2022 S5. A reply points to 2079134/4. The US model table that names the S5 is in 2079133/4. The owner did not give a market or a software train.",
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/"
+  },
+  {
+    "id": "q4-55-4147",
+    "kind": "version",
+    "models": ["Q4 e-tron"],
+    "variant": "55",
+    "years": [2024],
+    "version": "4147",
+    "summary": "The driver read 4147 before considering ID.S 5.6.3. The post mentions 4151 as an expected result, without a reading after service.",
+    "source": "https://www.reddit.com/r/Audiq4/comments/1wq0rm1/comment/pc0i10r/"
   },
   {
     "id": "etron-50-before-3385",
@@ -1890,6 +1923,19 @@
     "installed": ["4318"],
     "summary": "Audi specifies production ranges and AED 0621. For the S5 and RS5, the table covers the Sportback only. No separate media number is listed for these models.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
+  },
+  {
+    "id": "us-q4-v7b-563",
+    "kind": "bulletin",
+    "bulletin": "2082958/1",
+    "models": ["Q4 e-tron"],
+    "years": [2024, 2025, 2026],
+    "region": "US and Canada",
+    "family": "ID.S 5.6.3",
+    "prCode": "V7B",
+    "version": null,
+    "summary": "Audi lists this combined update for the Q4 and Q4 Sportback with equipment code V7B. The document gives no result for phone navigation in the cluster or HUD.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11036966-0001.pdf#page=2"
   },
   {
     "id": "us-q4-ids382",

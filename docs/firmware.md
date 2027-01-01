@@ -142,6 +142,22 @@ A Q4 e-tron driver [reported 4373 at delivery](https://www.motor-talk.de/forum/a
 
 [Compare the two Q4 entries for 4373](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4373). The other driver has a China-market unit running `MHI3_AS_AUASUV_P3873` and asked about P4373. The four digits alone cannot tell us whether the cars share the same software or support a second phone map.
 
+### Why does a Q4 show 4383 after ID.S 5.6.3?
+
+A [2024 Q4 55 Prestige owner](https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/) reported the combined update **ID.S 5.6.3** and bulletin **2082958/1**. The [same driver later read 4383 and `3B.24-241618`](https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/phhch8o/) in the settings. Those three labels describe different things.
+
+| Label | What it tells you |
+| --- | --- |
+| ID.S 5.6.3 | A combined vehicle update. [Audi’s overview, page 2](https://static.nhtsa.gov/odi/tsbs/2026/MC-11040592-0001.pdf#page=2) lists several starting versions. The row for ID.S 4.1.x and equipment code V7B points to [2082958](https://static.nhtsa.gov/odi/tsbs/2026/MC-11036966-0001.pdf#page=2). |
+| 4383 | The MMI number on this Q4 after service. The owner did not report a full software train. |
+| 3B.24-241618 | The MMI build string. [Compare the Q4 and S5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3B.24-241618). The S5 owner reported the same string with `MHI3_US_AU_P4805`. |
+
+On the Q4 the driver saw phone directions in the cluster without the phone map, and no directions on the windscreen. The post groups CarPlay and Android Auto together. I count one [display observation](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=Q4+4383) and leave the phone system unspecified.
+
+[Another Q4 55 owner](https://www.reddit.com/r/Audiq4/comments/1wq0rm1/comment/pc0i10r/) read 4147 before considering service. A [Q4 45 driver in France](https://www.reddit.com/r/Audiq4/comments/1u9qhdm/q4_45_062024_latest_software_version_4145/) read 4145 and saw no Google Maps arrows on either display. These are different cars. None of the three accounts establishes a 4145 or 4147 to 4383 upgrade path.
+
+To share a build comparison, enter the full string with its punctuation in the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) and copy the address. Check the second character. The Q4 and S5 owners wrote the letter B in `3B.24-241618`. [The e-tron S owner](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-38.24-241618) wrote the digit 8 in `38.24-241618`.
+
 ### Smartphone navigation on newer Audi platforms
 
 On 26 November 2025, [Audi announced a hardware and software update for five model lines](https://www.audi.com/en/media-releases/updates-for-five-audi-model-series-more-emotion-comfort-and-features-in-store-16916). It describes smartphone navigation, media and calls in the virtual cockpit on updated cars for Germany. Audi says availability and timing vary in other markets.
