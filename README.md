@@ -13,7 +13,7 @@ The clip shows original Audi cluster software drawing the dials, needles and men
 
 ## Find a version or a display result
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **195 records across 45 model names**. Each row links to its source. The index draws on driver reports, Audi publications, two package inspections and my bench. Bench results come from one cluster, [an A3 8Y unit](docs/how-it-works.md). They may not apply to other models.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **203 records across 45 model names**. Each row links to its source. The index draws on driver reports, Audi publications, two package inspections and my bench. Bench results come from one cluster, [an A3 8Y unit](docs/how-it-works.md). They may not apply to other models.
 
 | What do you have? | Where to start |
 |---|---|
@@ -26,7 +26,7 @@ The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **
 
 **Can the phone send a map to the cluster?** Turn arrows and a distance can appear while the map still comes from Audi. [Compare the two screens](docs/how-it-works.md#can-the-cluster-show-a-carplay-map) and [check the app version](docs/firmware.md#reading-a-phone-report). On one [A3 with 4853](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=A3+4853), Google Maps directions disappeared with 26.x and returned with 25.x.
 
-**What changed in P4398?** The [CarPlay settings](docs/firmware.md#navigation-settings) enable turn guidance and disable the alternate screen. P3853 leaves both unspecified. I saw the [P4398 music player](docs/firmware.md#the-p4398-player-on-an-a3-cluster) on the bench cluster with P3853 services. I have yet to verify the cluster with P4398 services and interface together.
+**What changed in P4398?** The [CarPlay settings](docs/firmware.md#navigation-settings) enable turn guidance and disable the alternate screen, and in `dio_manager` the alternate-display helpers have no callers. P3853 leaves both unspecified. I saw the [P4398 music player](docs/firmware.md#the-p4398-player-on-an-a3-cluster) on the bench cluster with P3853 services. I have yet to verify the cluster with P4398 services and interface together.
 
 ## What works
 

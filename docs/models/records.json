@@ -1383,7 +1383,7 @@
     "muVersion": "4398",
     "packageVersion": "1.0.17208",
     "part": "8W0 906 961 DG",
-    "summary": "CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.",
+    "summary": "CarPlay route guidance is enabled and the alternate screen is disabled. In dio_manager, addAltDisplay and addAlternateViewAreas have no callers, while libairplay.so (AirPlay/450.14.2) binds all video instances to surface 93. Android Auto navigation status is enabled.",
     "source": "https://github.com/al0x99/audi-mmi-cockpit/blob/main/docs/firmware.md#navigation-settings"
   },
   {
@@ -2287,5 +2287,96 @@
     "train": "MHI2_ER_AU57x_K3663_1",
     "summary": "The owner tested third-party wireless Android Auto and cockpit map modifications on this train. CarPlay was not tested.",
     "source": "https://github.com/mib2h/mib2h-wireless/pull/17"
+  },
+  {
+    "id": "q7-4m-etron-p3241",
+    "kind": "version",
+    "models": ["Q7"],
+    "variant": "4M e-tron",
+    "years": [2016],
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AUG22_P3241",
+    "muVersion": "0678",
+    "summary": "This 2016 Q7 4M e-tron has the 12.3-inch Virtual Cockpit. The owner asked whether a third-party cockpit map supports this train.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/324"
+  },
+  {
+    "id": "sq5-jp-p1301",
+    "kind": "version",
+    "models": ["SQ5"],
+    "years": [2020],
+    "region": "Japan",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_JP_AUG22_P1301",
+    "muVersion": "1301",
+    "summary": "A Japanese-import SQ5 with Virtual Cockpit and factory wired CarPlay. The owner asked about third-party support for this train.",
+    "source": "https://github.com/luka-dev/mib2q-carplay-rgi/issues/282"
+  },
+  {
+    "id": "q5-us-p4171",
+    "kind": "version",
+    "models": ["Q5"],
+    "years": [2018],
+    "region": "US",
+    "train": "MHI2Q_US_AUG22_P4171",
+    "muVersion": "1118",
+    "summary": "The owner reported this US train and MU number while running a third-party cockpit map modification without updating to P5087.",
+    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/126"
+  },
+  {
+    "id": "a3-8v-er-p5153",
+    "kind": "version",
+    "models": ["A3"],
+    "variant": "8V",
+    "years": [2019],
+    "region": "Europe",
+    "train": "MHI2_ER_AU37x_P5153",
+    "muVersion": "1326",
+    "summary": "A European 2019 A3 8V pairing P5153 with MU 1326, logged for a third-party MMI menu tool.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/13"
+  },
+  {
+    "id": "s3-8v-us-p4163",
+    "kind": "version",
+    "models": ["S3"],
+    "variant": "8V",
+    "years": [2018],
+    "region": "US",
+    "train": "MHI2_US_AU37x_P4163",
+    "summary": "A US 2018 S3 8V reported for a third-party MMI menu tool.",
+    "source": "https://github.com/wrngwrld/mmi-car-customizer/issues/14"
+  },
+  {
+    "id": "a6l-c8-p2873",
+    "kind": "version",
+    "models": ["A6L"],
+    "variant": "C8",
+    "years": [2022],
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_AS_AUG35_P2873",
+    "summary": "The owner reported this train on a 2022 A6L with Virtual Cockpit and a third-party CarPlay modification.",
+    "source": "https://github.com/fifthBro/mh2p-cluster/issues/81"
+  },
+  {
+    "id": "a4l-cn-mhs2-p1615",
+    "kind": "version",
+    "models": ["A4L"],
+    "years": [2019],
+    "region": "China",
+    "train": "MHS2_CN_AU_P1615",
+    "muVersion": "0084",
+    "summary": "A Chinese-market 2019 A4L with a Delphi MHS2 unit, reported while requesting third-party pack support.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/45"
+  },
+  {
+    "id": "tt-uk-p5151",
+    "kind": "version",
+    "models": ["TT"],
+    "years": [2020],
+    "region": "UK",
+    "train": "MHI2_ER_AU43x_P5151",
+    "muVersion": "1339",
+    "summary": "A UK 2020 TT pairing P5151 with MU 1339, matching the train reported on a 2020 TT RS.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/58"
   }
 ]

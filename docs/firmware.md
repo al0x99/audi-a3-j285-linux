@@ -19,7 +19,7 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 ## Reading the model index
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **195 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **203 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
 
 Selecting a year hides the 48 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
 
@@ -515,6 +515,11 @@ I mark a pair with `followUp: true` only when the driver describes the same app 
 
 “Unspecified” means the field is absent. The display capacities describe how many manoeuvres can be stored. Only an observation on the car can establish what the driver sees.
 
+Binary inspection of the two packages separates turn guidance from a second CarPlay map stream:
+
+- **Turn guidance in P4398:** `dio_manager` (CarPlay iAP2 `0x5200`–`0x5204`) and `gal` (Android Auto structured navigation metadata) forward manoeuvres to `tbt_renderer`, which updates `/guidancefocus/naviCompacts` and the native turn-by-turn surfaces (`34`–`36` and `49`). In P4398 `BrowserFpk`, `KdkService` activates `Layer_Map_Route_Guidance` on the cluster subframe whenever a non-MIB navigation source sets `maneuverDetailView.active`. Neither `dio_manager` nor `gal` contains this path in P3853.
+- **Alternate CarPlay screen (`altScreen`):** `libairplay.so` moves from `AirPlay/320.17.7` in P3853 (which rejects stream type `111`) to `AirPlay/450.14.2` in P4398 (which accepts stream type `111` at the session layer). However, in P4398 `dio_manager` leaves `addAltDisplay` and `addAlternateViewAreas` unreachable (zero callers), does not import `AirPlayReceiverSessionShowUI`, `StopUI` or `CopyAltScreenURLs`, and has no hidden JSON keys beyond `enabledFeatures.altScreen`. Inside `libairplay.so`, `ScreenStreamStart` ignores `AirPlayStreamType` and binds every decoder instance to the single `Displayable_External_Smarthphone` surface (`93`), while `layerconfig.json` defines no media or smartphone video layer on `Cluster_Display` (`1`) or `Cluster_Display_Subframe` (`80`). Changing `altScreen` in `dio_manager.json` alone therefore cannot produce a second CarPlay video stream to the cluster on `MHI3_ER_AU_P4398`.
+
 I used the [local comparison command](#compare-two-packages) on the two smartphone settings files from each release. It found five differences. Both video surfaces stayed at 93.
 
 For example, [an A3 owner with software 4398](https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/) saw arrows and distances in the cluster and head-up display. The owner did not report a separate phone map. [A Q5 FY test](https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/) names the full P4398 train and also describes turn guidance. The A3 report gives only the number.
@@ -604,7 +609,7 @@ uv run --with pillow tools/count_changes.py --box 725 240 1110 302 --tolerance 1
 
 I also [matched the title and timer across two P4398 recordings](results.md#how-can-i-compare-recordings-that-start-at-different-times) to compare the progress bar at the same displayed second.
 
-A full P4398 session and an independent phone map on the cluster remain open questions.
+A full P4398 session on the bench remains open. For `MHI3_ER_AU_P4398` specifically, static inspection of `dio_manager` and `libairplay.so` rules out a stock second CarPlay video stream via configuration alone; other trains and platforms remain open.
 
 ### Does the track title match the timer?
 
