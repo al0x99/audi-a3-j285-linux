@@ -17,3 +17,9 @@ firmware-stock/
 *.mnf
 dio_manager.json
 gal.json
+displaymanager.json
+layerconfig.json
+
+# Output of the frame comparison examples
+/samples/
+/times.csv

@@ -1,6 +1,10 @@
 # Results
 
-As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 11 fail and 7 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
+As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 11 fail and 7 are untested**. The first two goal tables show 18 selected results. A pass applies only to the check described in that row. The [20 phone and navigation scenarios](#phone-and-navigation) have a separate tally.
+
+Every cluster measurement here uses the same emulated unit, a J285 from an A3 8Y running SW0088. The paired tests run it with P3853 services. A P4398 label in a paired test names the browser interface.
+
+[Cluster starts](#cluster) · [Paired menu tests](#can-the-trip-computer-return-while-the-cluster-still-reports-audio) · [Speed and latency](#speed) · [Measurement files](#check-the-measurements) · [PNG comparisons](#choose-a-frame-comparison) · [Phone services](#audis-own-smartphone-software)
 
 The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
@@ -24,7 +28,7 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 
 **None of six runs met every check.** I allowed no more than 2.5 seconds between display updates. All seven supervision checks, two-way serial traffic and display status messages had to continue for the same two hours. I allowed five extra minutes for startup. Times below come from the host. The simulated clock ran at about half that rate.
 
-The **interface** column identifies the centre screen software. All attempts used A3 cluster software SW0088 and P3853 services on the offline bench. The instrument tests sent two control rows. For the radio tests I also requested the whole 1920 × 720 image.
+The **interface** column identifies the centre screen software. All attempts used cluster software SW0088 and P3853 services on the offline bench. The instrument tests sent two control rows. For the radio tests I also requested the whole 1920 × 720 image.
 
 | Interface | Input | Time observed, including startup | What happened |
 |---|---|---:|---|
@@ -43,7 +47,7 @@ I counted 15,353 copies of the same image after the last GPU update and a 2.5 s 
 
 ### What kept running after the last radio frame?
 
-I tuned both interfaces to 88.3 MHz on the same simulated A3 cluster. After the last full video transfer in each run, I allowed 2.5 seconds for the cluster to finish displaying it. I then counted activity through the end of the recording. One scan can account for several saved copies. A scan can also show the same pixels as its predecessor.
+I tuned both interfaces to 88.3 MHz on the same emulated cluster. After the last full video transfer in each run, I allowed 2.5 seconds for the cluster to finish displaying it. I then counted activity through the end of the recording. One scan can account for several saved copies. A scan can also show the same pixels as its predecessor.
 
 | Interface | Last full video from startup | Time counted | Cluster heartbeats acknowledged | Saved copies | New cluster scans |
 |---|---:|---:|---:|---:|---:|
@@ -76,7 +80,7 @@ In a [separate test of the P4398 interface](firmware.md#the-p4398-player-on-an-a
 
 Yes. On the fourth attempt the MMI replied after **0.857 s**. The first saved image that matched the trip computer arrived after **9.694 s**. The cluster still reported Audio in every one of the next 19,297 status samples. The MMI reported the trip computer throughout those samples.
 
-I asked the emulated A3 to alternate between Audio and the trip computer 15 times in each direction. I kept SW0088 and the P3853 services fixed and changed the MMI interface. Each new selection required a fresh, consistent reading and a matching image from the previous step.
+I asked the bench to alternate between Audio and the trip computer 15 times in each direction. I kept SW0088 and the P3853 services fixed and changed the MMI interface. Each new selection required a fresh, consistent reading and a matching image from the previous step.
 
 | Attempt | Interface | Selections sent | Both units reached the requested menu | What stopped the sequence |
 |---|---|---:|---:|---|
@@ -87,19 +91,21 @@ I asked the emulated A3 to alternate between Audio and the trip computer 15 time
 
 After attempt 2 I loaded the display reader before starting the timer. The 1.5 s freshness limit stayed the same. Attempt 3 also lost the last 27 seconds of display data. None of the four attempts met the full requirement of 30 consecutive changes with matching messages, focus and images in a single healthy session.
 
-The [27 selections in CSV](menu-steps.csv) separate three host times in microseconds from each recorded menu request. A blank means I did not observe a match before the next request or the end of the observation. Attempt 2 has no rows.
+The [27 selections in CSV](menu-steps.csv) record three host times in microseconds from each menu request. I observed 27 replies, 24 matching status readings and 26 matching images. A blank time means that I saw no match before the next request or the end of observation. Attempt 2 has no rows.
 
 * `observed_reply_us` records the successful reply for the requested menu in that interval. In attempt 1 the last five replies carried `sessionId` values 1–5 for requests 16–20. I marked those rows `same_session_id=no`.
 * `paired_status_us` is the first fresh sample where both units reported the target menu and the recorded messages supported the reading.
 * `first_matching_copy_us` is the first saved copy matching all 1920 × 720 pixels of the reference for that menu. To [find repeated matches in your own frames](#when-does-the-same-screen-come-back), use the same reference for the entire recording.
 
-The last three columns use the cluster's virtual clock. They give cumulative animation times in milliseconds. In all 24 changes with matching status, the cluster sampled an active interval (4–146 or 254–396 ms) and wrote the new mode and context. In the three changes that stopped a sequence, it sampled at 224 and 461 ms, 215 and 418 ms, or 237 and 438 ms. Each pair missed both intervals. I have yet to isolate what delayed those samples.
+The last three columns use the cluster's virtual clock. They give cumulative animation times in milliseconds. A blank third time means that the trace here covers two samples. In all 24 changes with matching status, the cluster sampled an active interval (4–146 or 254–396 ms) and wrote the new mode and context. In the three changes that stopped a sequence, it sampled at 224 and 461 ms, 215 and 418 ms, or 237 and 438 ms. Each pair missed both intervals. I have yet to isolate what delayed those samples.
+
+Could the previous five intervals predict a miss? [Replaying the rule](#check-the-measurements) would have rejected five changes that reached a window and accepted one that missed both.
 
 These are timings on one emulated bench. The two P4398 attempts used P3853 services. They cannot establish how either release behaves in a car.
 
 ### Thirty minutes of full video
 
-The earlier 30-minute stability run carried two control rows. For this test I sent all **1920 × 720 visible pixels** as well. I restored the same P3853 services and ran the A3 cluster on SW0088. I changed the MMI interface between P3853 and P4398.
+The earlier 30-minute stability run carried two control rows. For this test I sent all **1920 × 720 visible pixels** as well. I restored the same P3853 services and ran the cluster on SW0088. I changed the MMI interface between P3853 and P4398.
 
 I ran six sessions. In four, full frames passed through capture, transfer, decoding and texture upload for more than 30 minutes while the cluster kept presenting images. I required a gap of at most 2.5 seconds at each stage. The first two sessions stayed on 88.3 MHz, so the same radio image travelled through repeatedly. Among the four player sessions, one had a 6.86-second gap in decoding and another stopped when a display read timed out.
 
@@ -184,7 +190,7 @@ Moving the rasteriser to CUDA cut the replay of recorded scenes from 33 to 46 ms
 
 At the 280 km/h step, the P4398 run showed **280** after 1.13 seconds. Both needles reached their final positions at 8.02 seconds. The digital reading came first in all 14 steps across the two runs.
 
-I sent seven independent speed and rpm pairs to the A3 cluster in Classic view, 40 seconds apart. These are simulated inputs, including the ends of both scales and a return to zero. I changed the MMI interface between runs and kept the P3853 services and SW0088 cluster software.
+I sent seven independent speed and rpm pairs to the cluster in Classic view, 40 seconds apart. These are simulated inputs, including the ends of both scales and a return to zero. I changed the MMI interface between runs and kept the P3853 services and SW0088 cluster software.
 
 The first time in each cell is when the new digits appear. The second is when both needles settle. I measured both from the command to the publication of the image on the host. These timings apply only to this emulator.
 
@@ -206,9 +212,73 @@ The [14 measurements in CSV](classic-steps.csv) give both times in host microsec
 
 I also [paired the final images by step](#did-the-same-command-produce-the-same-image). All seven full 1920 × 720 images matched exactly. As a control, I paired each step with the next one in the same run. Both dials changed in all six pairs on each run.
 
+## Check the measurements
+
+You can check the menu counts and the gap between the speed digits and the needles from three CSV files. The original software and recordings are unnecessary for these calculations.
+
+| File | One row per | Time reference |
+|---|---|---|
+| [Menu selections](menu-steps.csv) | Request sent, keyed by `attempt` and `step` | Host delays in µs from the request. The `elapsed_*` columns give cumulative virtual milliseconds during the animation. |
+| [Prior intervals](menu-intervals.csv) | Same request, using the same two keys | Five individual virtual intervals in ms, oldest first, recorded before the request |
+| [Classic dial readings](classic-steps.csv) | Instrument command, keyed by `interface` and `step` | Host delays in µs. [Subtract the digit time from the needle time](#do-the-digits-and-needles-agree-at-the-same-time). |
+
+### Can the last five intervals predict a menu change?
+
+I tried a rule from four earlier starts. Take the five intervals before the request. In each adjacent pair `(a, b)`, check whether `a` or `a + b` falls within 4–146 or 254–396 ms, inclusive. Predict that the animation will reach a window only if all four pairs qualify.
+
+| Prediction | Reached a window | Missed both windows |
+|---|---:|---:|
+| Will reach a window | 19 | 1 |
+| Will miss both windows | 5 | 2 |
+
+In attempt 1, step 20, the previous intervals were 166, 161, 156, 165 and 170 ms. All four sums qualified. The actual samples came at 224 and 461 ms. The cluster still reported Audio after the trip computer image returned. Conversely, the first Audio selection in attempts 1 and 3 succeeded despite a prediction of failure.
+
+Run this example from the repository root with Python 3.8 or later. Each output row gives the prediction, the number of hits and the number of misses.
+
+```sh
+python3 - <<'PY'
+import csv
+from collections import Counter
+
+def read_rows(name):
+    with open("docs/" + name, encoding="utf-8", newline="") as stream:
+        return {(r["attempt"], r["step"]): r for r in csv.DictReader(stream)}
+
+def in_window(ms):
+    return 4 <= ms <= 146 or 254 <= ms <= 396
+
+steps = read_rows("menu-steps.csv")
+intervals = read_rows("menu-intervals.csv")
+assert steps.keys() == intervals.keys() and len(steps) == 27
+counts = Counter()
+for key, row in intervals.items():
+    times = [int(row[f"prior_{i}_ms"]) for i in range(1, 6)]
+    predicted = all(in_window(a) or in_window(a + b)
+                    for a, b in zip(times, times[1:]))
+    observed = steps[key]["window_seen"] == "yes"
+    counts[predicted, observed] += 1
+for predicted in (True, False):
+    print(predicted, counts[predicted, True], counts[predicted, False])
+PY
+```
+
+The two lines should read `True 19 1` and `False 5 2`. These 27 requests came from three sessions. Twenty came from one session, so I would not use this rule to decide when to send a command.
+
+## Choose a frame comparison
+
+| Question | Tool option and example |
+|---|---|
+| Did anything visible change? | [Count consecutive pairs](#try-the-frame-counter-check) and restrict the area with `--box` |
+| Did the same command give the same picture? | [Pair files by name](#did-the-same-command-produce-the-same-image) or [locate recurring differences](#do-the-same-pixels-differ-in-every-pair) |
+| Do two recordings show the same state at different times? | [Match a title or timer](#how-can-i-compare-recordings-that-start-at-different-times) with `--match-box` |
+| Did one part of the screen change first? | Compare [two areas in frames](#which-area-changed-first) or [use capture times](#how-much-time-passed-between-changes) |
+| When was a picture visible? | [Find a reference](#when-does-a-recording-match-a-reference-frame), [count its returns](#when-does-the-same-screen-come-back) or [look for new matches to a source](#which-pixels-match-a-source-for-the-first-time) |
+
 ### Try the frame counter check
 
-From the repository root, run `python3 tools/generate_frames.py samples` with a new output directory. The [generator](../tools/generate_frames.py) uses the Python standard library. It makes five PNGs per folder. Load one folder at a time in filename order, from `000.png` to `004.png`, and compare decoded pixels in consecutive pairs.
+From the repository root, run `python3 tools/generate_frames.py samples` once. The [generator](../tools/generate_frames.py) uses the Python standard library. It creates a new directory and stops if the name already exists. If you ran the [README example](../README.md#try-a-pixel-check), reuse those files.
+
+There are five PNGs per folder. Load one folder at a time in filename order, from `000.png` to `004.png`, and compare decoded pixels in consecutive pairs.
 
 The square starts on the left, stays there for two frames, moves to the right for two frames and returns to the left. Only the second and fourth pairs change visibly.
 
@@ -220,7 +290,7 @@ The square starts on the left, stays there for two frames, moves to the right fo
 
 In `transport`, the bottom two rows alternate colour on every frame. They stand in for the two control lines on this particular bench. Compare the first 720 rows with `visible` and every corresponding pixel should match. The rows contain no valid control data. This test measures change counts only. Timing and CarPlay support remain separate questions.
 
-Run the [local counter](../tools/count_changes.py) with Python and Pillow. With [uv](https://docs.astral.sh/uv/), the following commands install Pillow in an isolated environment and run both comparisons.
+The [counter](../tools/count_changes.py) needs Python and Pillow. The examples below use [uv](https://docs.astral.sh/uv/) to supply Pillow. The first run may download it. If you already have Pillow installed, replace `uv run --with pillow` with `python3`.
 
 ```sh
 uv run --with pillow tools/count_changes.py samples/transport
@@ -233,7 +303,7 @@ To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel co
 
 ### Did the same command produce the same image?
 
-Save one image per command in each directory. Give corresponding images the same name, such as `004.png` for the fourth step. Use `--pair-by-name` to keep every step, including a return to a previous speed. The [sample folders](#try-the-frame-counter-check) already use matching names.
+Use two distinct directories, one per recording. Save one PNG per command and give corresponding images the same name in both directories. With names starting at `000.png`, the fifth sample is `004.png`. Use `--pair-by-name` to keep every step, including a return to a previous speed. The [sample folders](#try-the-frame-counter-check) already use matching names.
 
 ```sh
 uv run --with pillow tools/count_changes.py --pair-by-name \
@@ -244,7 +314,9 @@ The counter reports `Changed pairs: 0 of 5` for the visible area. The two extra 
 
 Names must match exactly, including case. One missing PNG stops the comparison. The counter prints pair numbers in filename order. It reads no timestamps in this mode. If the names are just frame numbers from separate clocks, [match a visible state instead](#how-can-i-compare-recordings-that-start-at-different-times).
 
-For the [two A3 instrument runs with recorded commands](#did-the-cluster-run-for-two-hours), I kept one 1920 × 720 image per confirmed command in the compact view. I compared the rev counter on the left with its counterpart in the other run and did the same for the speedometer on the right.
+For the [two instrument runs with recorded commands](#did-the-cluster-run-for-two-hours), I kept one 1920 × 720 image per confirmed command in the compact view. I compared the rev counter on the left with its counterpart in the other run and did the same for the speedometer on the right.
+
+The next command needs **your own recordings**. Replace `first-run` and `second-run` with folders of 1920 × 720 PNGs that share the same filenames.
 
 ```sh
 uv run --with pillow tools/count_changes.py --pair-by-name \
@@ -284,7 +356,7 @@ Different in at least one pair: 1152 pixels (--box 348 258 1092 282)
 
 The first count includes only positions that differ every time. The second counts each position once, even if it differs repeatedly. The rectangle uses the original image coordinates and can include unchanged pixels. Copy it into another comparison to inspect the area. With two boxes each gets its own summary. Both counts respect `--tolerance`.
 
-On the eight matched A3 commands, both counts were **458**, with the same bounds, `--box 922 93 959 133`. The two counts together establish that the differing positions stayed fixed. The colours at those positions can still vary.
+On the eight matched commands, both counts were **458**, with the same bounds, `--box 922 93 959 133`. The two counts together establish that the differing positions stayed fixed. The colours at those positions can still vary.
 
 I then ran three sessions on one boot with the same 17 P4398 interface files and P3853 services. The first showed a musical note. The other two showed a crossed-out speaker. For each of the five commands, the final image in the second session matched the one in the third exactly. Compared with the first session, the same 458 positions differed in every pair. The icon alone cannot identify the firmware. I didn’t measure audio output.
 
@@ -292,7 +364,7 @@ The third session had a 2.534 s gap between presentations before the first comma
 
 ### How can I compare recordings that start at different times?
 
-In two A3 recordings the track *Moon* reached 0:01 at different frame numbers. The player matched exactly. A muted speaker in one header and a music note in the other accounted for all **458 changed pixels** on the full display.
+In two bench recordings the track *Moon* reached 0:01 at different frame numbers. The player matched exactly. A muted speaker in one header and a music note in the other accounted for all **458 changed pixels** on the full display.
 
 Use `--match-box` to identify a state by exact pixels. Then use `--box` to check a different area. The two directories can contain different numbers of PNGs. Try it with the [sample folders](#try-the-frame-counter-check).
 
@@ -302,7 +374,7 @@ uv run --with pillow tools/count_changes.py --match-box 464 344 496 376 --box 14
 
 The left box identifies two states, a square or an empty space. The right box matches in **2 of 2** states. Each directory has five frames. Repeated images count once per state.
 
-For the [P4398 player](firmware.md#the-p4398-player-on-an-a3-cluster) I used two match boxes, the title and the timer. Both must match. This example compares the progress bar on local 1920 × 720 captures.
+For the [P4398 player](firmware.md#the-p4398-player-on-an-a3-cluster) I used two match boxes, the title and the timer. Both must match. This example compares the progress bar on local 1920 × 720 captures. Replace `run-a` and `run-b` with your own capture folders.
 
 ```sh
 uv run --with pillow tools/count_changes.py \
@@ -330,7 +402,7 @@ uv run --with pillow tools/count_changes.py --box 0 720 1920 722 --box 1424 344 
 
 A changes in all four pairs. B first changes one frame later and changes in two pairs overall. The counter reports **+1 frame** for B minus A. Swap the boxes for **−1 frame**. Zero means both first changed in the same pair. If either area stays still, the offset is unavailable.
 
-In two A3 runs I compared ten snapshots of the dials. At the first speed change, 414 pixels also changed near the rev counter. The `READY` label had disappeared while the needle stayed at zero. Excluding that label gave the same counts in both runs. The speedometer alone changed in six pairs, the rev counter alone in two and both in one.
+In two bench runs I compared ten snapshots of the dials. At the first speed change, 414 pixels also changed near the rev counter. The `READY` label had disappeared while the needle stayed at zero. Excluding that label gave the same counts in both runs. The speedometer alone changed in six pairs, the rev counter alone in two and both in one.
 
 The offset counts input frames. In a clip with dropped frames or uneven sampling, use the original timestamps to measure elapsed time. A blur or a fade can change pixels before the new map is readable.
 
@@ -436,7 +508,7 @@ Thirteen control units, including body, climate, lights and energy, run as one o
 
 ## Phone and navigation
 
-These tests combine the cluster with [LIVI](https://github.com/f-io/LIVI), an open source CarPlay and Android Auto head unit by Lasse Heitgres. No LIVI code is included here. Of 20 scenarios, **10 pass, 7 are partial and 3 are blocked** because they need a real iPhone.
+These tests combine the cluster with [LIVI](https://github.com/f-io/LIVI), an open source CarPlay and Android Auto head unit by Lasse Heitgres. No LIVI code is included here. Of 20 scenarios, **10 pass, 7 are partial and 3 are blocked** because they need a real iPhone. The six rows below are examples. A session can meet the duration check and still lose the centre image.
 
 | Scenario | State | Evidence and limit |
 |---|---|---|

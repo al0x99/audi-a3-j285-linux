@@ -1,14 +1,25 @@
 # Dead ends
 
-These attempts failed, or looked successful for the wrong reason. They saved more time than most of the successful ones.
+A reply, a matching image and a higher frame count can each make a failed experiment look successful. These bench results explain what I check before counting a change.
+
+| A tempting shortcut | What to check instead |
+|---|---|
+| Count an accepted request as a menu change | Compare [both status readings and the image](#success-codes-without-a-visible-change) |
+| Send a command when recent timing looks favourable | Check [when the new animation actually sampled](#predicting-a-menu-change-from-the-previous-five-intervals) |
+| Time the needle by watching the digital speed | Measure [the final angle of both needles](#reading-numbers-instead-of-needles) |
+| Count every display refresh as a new picture | [Compare visible pixels](#a-faster-gpu-that-did-not-help) |
 
 ## A visible picture from the wrong source
 
-An early graphics replay coloured 343,327 pixels while the emulated display stayed black for 1,599 refreshes. The replay worked, the display did not. Since then, only pixels read from the display plane count as cluster output.
+An early graphics replay coloured 343,327 pixels while the emulated display stayed black for 1,599 refreshes. I now [read the display plane](how-it-works.md#how-a-frame-is-verified) before counting an image as cluster output.
 
 ## Success codes without a visible change
 
-The centre unit answered "created" to a menu request twice, and the cluster did not move. A response proves that one side accepted the request. The test now needs three confirmations: both sides of the serial link and the pixels.
+The centre unit answered “created” to two menu requests while the cluster stayed on the same page. In a [later series of 27 selections](results.md#can-the-trip-computer-return-while-the-cluster-still-reports-audio), I also saw the opposite problem twice. The trip computer image returned while the cluster still reported Audio. I now compare the serial messages, both units’ state and the pixels for the same selection.
+
+## Predicting a menu change from the previous five intervals
+
+A rule based on the five animation intervals before a command fit four earlier starts. On the next set of recordings it would have rejected five changes that reached the target window and accepted one that missed it. The first Audio request in two sessions would have been lost. [Recalculate the counts](results.md#can-the-last-five-intervals-predict-a-menu-change) with the public CSV files.
 
 ## Turning off a timer to go faster
 
@@ -24,11 +35,11 @@ In some runs the cluster software stayed in its waiting state for good. The benc
 
 ## Reading numbers instead of needles
 
-The digital speed changes before the needle arrives. A test that reads the digits reports a response that is several seconds too fast. Needle angles are now measured separately.
+In [14 Classic readings](results.md#do-the-digits-and-needles-agree-at-the-same-time), both needles settled 5.83 to 6.93 seconds after the digital speed changed. I now check the digits and each needle separately. A [missing READY label](results.md#which-area-changed-first) can also change the pixels around a stationary needle.
 
 ## A faster GPU that did not help
 
-Keeping the graphics card at a high clock cut drawing time by about 41%. Displayed frames went up by only 0.5 per second. Drawing was not the bottleneck in that run, and the pauses are still unexplained.
+Keeping the graphics card at a high clock cut drawing time by about 41%. Displayed frames went up by only 0.5 per second. Drawing was not the bottleneck in that run, and the pauses are still unexplained. In a separate [KVM test](results.md#speed), the fastest ten seconds reached 58 presentations per second without a single change in the picture. [Try counting visible changes](results.md#try-the-frame-counter-check) on five sample frames.
 
 ## A perfect replay, then wrong pixels
 
@@ -36,4 +47,6 @@ The CUDA rasteriser matched the CPU version in every recorded scene. In a live r
 
 ## A verifier that accepted bad timing
 
-One check accepted a needle movement that had ended 152 ms before the matching picture was taken. Removing samples on purpose exposed it. Every check now has negative tests that must fail.
+One check accepted a needle movement that had ended 152 ms before the matching picture was taken. Removing samples on purpose exposed it. I use incomplete data as a negative control when checking timing.
+
+[Read the results](results.md) · [See the bench layout](how-it-works.md) · [Back to the project](../README.md)

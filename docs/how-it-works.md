@@ -1,17 +1,24 @@
 # How it works
 
-The bench runs two pieces of original car software side by side and simulates everything around them.
+On the bench I run an Audi instrument cluster (J285) alongside the infotainment unit (MMI, J794). The cluster draws the dials. The MMI or a simulated phone can supply a picture for the area between them. The bench reads the final display to see which pixels actually appeared.
 
 | Part | Unit | How it runs |
 |---|---|---|
-| Instrument cluster | J285, 8Y0 920 790, software SW0088 | x86 firmware in QEMU with an emulated Intel Gen9 GPU |
+| Instrument cluster | J285 from an A3 8Y, 8Y0 920 790, software SW0088 | x86 firmware in QEMU with an emulated Intel Gen9 GPU |
 | Centre screen | MMI, MHI3_ER_AU_P3853 | ARM64 services in QEMU. The browser runs the P3853 or P4398 interface. |
 | Car | Simulated | Python model that sends speed, engine speed, gears, temperatures and lamps |
 | Phone | Simulated | Generated map, music, call and video images |
 
 The A3 that started this project reports **4398** for its centre unit. Those four digits leave the full software identifier open. For the [paired radio tests](results.md#what-kept-running-after-the-last-radio-frame), I kept the cluster and P3853 services fixed and changed only the browser interface. I also tested [settings and selected services from the European P4398 package](firmware.md#navigation-settings) separately.
 
-Each result carries a label. **Original** means the firmware produced it. **Simulated** means the bench produced it. The clip in the README is a mix: original dials around simulated phone content.
+## What you can run
+
+| Source | What you see | How to check it |
+|---|---|---|
+| [Bench recording](media/hero.webp) | The cluster software draws the needles and menus around a simulated map, music and call. | [Read the measurements](results.md#cluster). The firmware and the bench that runs it are private. |
+| [Browser demo](https://al0x99.github.io/audi-mmi-cockpit/drive/) | A dashboard drawn in Canvas responds to the Python vehicle model. | [Drive it locally](../README.md#try-the-vehicle-model) or inspect the [model](drive/model). |
+| [Synthetic PNGs](results.md#try-the-frame-counter-check) | A square moves while extra rows of control data change. | [Run the counter](../README.md#try-a-pixel-check) and compare the full frame with the visible area. |
+| [Owner reports](https://al0x99.github.io/audi-mmi-cockpit/navigation/) | Drivers describe the screens in their own cars. | [Read a report](firmware.md#reading-a-phone-report) and follow its source. |
 
 ## From a signal to a needle
 
@@ -21,13 +28,21 @@ Each result carries a label. **Original** means the firmware produced it. **Simu
 4. Its OpenGL calls reach the emulated GPU as Gen9 commands. The bench interprets the shader programs and rasterises them on the CPU.
 5. At the next vertical blank the display switches to the new surface.
 
-An acknowledgement only proves delivery. In one test the median acknowledgement took 455 ms, the first visible movement 992 ms and the final reading 7,523 ms.
+An acknowledgement proves delivery. In [one set of commands](results.md#speed) the median acknowledgement took 455 ms, the first visible movement 992 ms and the final reading 7,523 ms. In a separate [Classic dial test](results.md#do-the-digits-and-needles-agree-at-the-same-time), the speed digits arrived 5.83 to 6.93 seconds before both needles settled.
 
 ## From the centre screen to the cluster
 
-On the A3 bench, the browser captures the centre unit's cluster view. An emulated UB940-type FPD-Link receiver feeds **1920 × 722 RGB888** to the cluster over CSI-2. The last two lines carry control data. The visible image is **1920 × 720**. These are measurements in emulation. I have not identified the chip in a physical car.
+On the bench, the browser captures the centre unit's cluster view. An emulated UB940-type FPD-Link receiver feeds **1920 × 722 RGB888** to the cluster over CSI-2. The last two lines carry control data. The visible image is **1920 × 720**. These are measurements in emulation. I have not identified the chip in a physical car.
 
 Menu changes use a separate serial link. Both sides must agree on who owns the middle of the display. I time the [reply to an Audio request and the first matching radio image](results.md#how-long-after-the-audio-reply-did-the-radio-appear) separately.
+
+### What counts as a menu change?
+
+I keep three observations separate. A reply tells me the centre unit answered. A status sample tells me which menu each unit claims. A saved image tells me what the cluster displayed. For a full sequence I also check the serial messages, input focus and uninterrupted video.
+
+In [one return to the trip computer](results.md#can-the-trip-computer-return-while-the-cluster-still-reports-audio), the MMI replied after 0.857 seconds. The image matched after 9.694 seconds. The cluster still reported Audio through the following 19,297 samples. Counting the image alone would have hidden the disagreement.
+
+**Two clocks are involved.** The host measures delays from the request in microseconds. The cluster uses a virtual clock for its animation, in milliseconds. The [menu data](results.md#check-the-measurements) keeps the two clocks separate. The first virtual interval can already be in progress when the animation starts.
 
 ## Can the cluster show a CarPlay map?
 
@@ -48,16 +63,18 @@ The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) distinguish
 
 To compare your car, look up [turn symbols on 4397](firmware.md#do-turn-arrows-require-mmi-4420) or [reports of a phone map](https://al0x99.github.io/audi-mmi-cockpit/navigation/#map=phone). Check the next turn on the windscreen and the source of the map between the dials separately.
 
+For an observation you already have, describe the same moment on each display. On the centre screen, name the app giving directions. Between the dials, distinguish the next turn, lane arrows and the map. On the head-up display, note whether you saw an arrow, text alone or no guidance. If you could not identify the map, use **Map of uncertain origin** in the [route form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml).
+
 ## How a frame is verified
 
-A screenshot can come from the wrong place, so every displayed frame is traced back to GPU memory:
+An [early replay](dead-ends.md#a-visible-picture-from-the-wrong-source) produced a picture while the emulated display remained black. To verify cluster output I trace the displayed frame back to GPU memory.
 
 - The display plane covers 1,350 memory pages. All of them must be read.
 - The checksum of the drawn surface must match the checksum of the scanned surface.
 - Frame numbers and time must move forward, without gaps above the limit.
-- Needle angles are measured from the pixels and compared with the value that was sent.
+- In a needle test, I also measure the angles from the pixels and compare them with the values sent to the cluster.
 
-The tools are also tested with damaged data. A check that accepts a missing frame or a changed pixel is not used as evidence.
+I also check damaged recordings. For instance, [removing samples](dead-ends.md#a-verifier-that-accepted-bad-timing) exposed a timing error in the needle check. The public [PNG counter](results.md#choose-a-frame-comparison) compares saved pixels. Establishing their source requires the bench traces.
 
 ## Two ways to run the CPU
 
@@ -66,4 +83,4 @@ The tools are also tested with damaged data. A check that accepts a missing fram
 | Pure emulation (TCG) | Reference runs and most verified results | About 4 images presented per second |
 | Hardware virtualisation (KVM) | Speed experiments, 42 to 48 images presented per second on the fastest PC | Most images are repeats, and pauses above 100 ms remain |
 
-Results from the two modes are never compared directly.
+The machines and workloads differ. I report presentation rates separately from visible changes. In one [54-second KVM recording](results.md#speed) the picture changed 47 times, even though the display presented dozens of frames per second.
