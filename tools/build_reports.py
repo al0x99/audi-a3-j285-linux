@@ -69,9 +69,9 @@ def check_release(entry, key, kind):
                 or not RELEASE.fullmatch(value)):
             raise ValueError(f"Invalid combined software version: {key}")
     if "reportedIn" in entry and (
-        kind != "version" or "release" not in entry or entry["reportedIn"] != "myAudi"
+        kind != "version" or "release" not in entry or entry["reportedIn"] not in ("myAudi", "MMI")
     ):
-        raise ValueError(f"Expected a combined version read in myAudi: {key}")
+        raise ValueError(f"Expected a combined version read in myAudi or the MMI: {key}")
     if "installedReleases" in entry:
         versions = entry["installedReleases"]
         if (kind != "bulletin" or "release" not in entry or not isinstance(versions, list) or not versions
@@ -340,10 +340,9 @@ def row(entry, index):
         version += detail("Service update target")
         if "installedReleases" in entry:
             version += detail("Installed " + ", ".join(entry["installedReleases"]))
-    elif entry.get("reportedIn") == "myAudi":
-        version += detail("Reported in myAudi", "Version uncertain" if entry.get("releaseUncertain") else "")
     elif "release" in entry:
-        version += detail("Version uncertain" if entry.get("releaseUncertain") else "Reported in car")
+        screen = {"myAudi": "Reported in myAudi", "MMI": "Reported in car"}.get(entry.get("reportedIn"))
+        version += detail(screen or "Screen unspecified", "Version uncertain" if entry.get("releaseUncertain") else "")
     if "muVersion" in entry:
         version += detail("MU " + entry["muVersion"])
     if "mmiBuild" in entry:

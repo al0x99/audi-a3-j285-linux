@@ -162,7 +162,15 @@ For the [2026 Q3 in the US and Canada](https://al0x99.github.io/audi-a3-j285-lin
 
 [Audi bulletin 2083093/3, page 4](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039262-0001.pdf#page=4) accepts **either version** for group A. Group B covers specific complaints that require work at a dealership. Its target is [02.14.00/A](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-02.14.00/A). This explains why [02.03.00/A](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-02.03.00/A) appears as an app reading, an over-the-air target and a starting point for workshop service. The numbers alone cannot tell you which group applies to your car.
 
-If you [share your version](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml), choose where you read it. Use the current version and leave out any pending offer. The index marks app readings with `reportedIn` set to `myAudi`. The bulletin's starting versions are in `installedReleases`.
+If you [share your version](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml), choose where you read it. Use the current version and leave out any pending offer. For combined versions the index uses `reportedIn` for the screen a driver named. `myAudi` means the phone app and `MMI` means the car. When the source is unclear I leave that field out. The bulletin's starting versions are in `installedReleases`.
+
+### Can myAudi show a version before delivery?
+
+Yes. Two drivers saw [06.30.01/C](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-06.30.01/C) in myAudi before they had the keys. One was waiting to collect an [A6 e-tron](https://www.motor-talk.de/forum/update-6-30-t8659030.html#post75420070). The other saw the number under **Software update** while an [S5](https://www.motor-talk.de/forum/update-mmi-auf-03-11-00-c-t8628332.html?page=5#post75436237) was awaiting delivery. Neither post includes a reading from the MMI.
+
+After delivery, the owner of a [2027 Q6 e-tron Sportback quattro](https://www.motor-talk.de/forum/automatische-rekuperation-setzt-sich-zurueck-t8709386.html#post75841376) and a [second Q6 e-tron quattro driver](https://www.motor-talk.de/forum/automatische-rekuperation-setzt-sich-zurueck-t8709386.html#post75856061) reported the same version. They did not say where they read it. None of these four posts establishes an upgrade path from [06.11.01/C](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-OUT1) or describes phone navigation in the cluster.
+
+If you checked both screens, use the [second reading field](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) for the other number. Say which one you read before delivery or before an update. Leave out your VIN.
 
 ### Can I identify the software by model year?
 

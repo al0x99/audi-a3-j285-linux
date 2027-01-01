@@ -485,11 +485,49 @@
     "source": "https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75191684"
   },
   {
+    "id": "a6-etron-app-063001",
+    "kind": "version",
+    "models": ["A6 e-tron"],
+    "release": "06.30.01/C",
+    "reportedIn": "myAudi",
+    "summary": "The driver saw this version in myAudi before collecting the A6 e-tron. There is no reading from the car in that post.",
+    "source": "https://www.motor-talk.de/forum/update-6-30-t8659030.html#post75420070"
+  },
+  {
+    "id": "s5-app-063001",
+    "kind": "version",
+    "models": ["S5"],
+    "release": "06.30.01/C",
+    "reportedIn": "myAudi",
+    "summary": "The S5 was still awaiting delivery. Its owner read this version under Software update in myAudi.",
+    "source": "https://www.motor-talk.de/forum/update-mmi-auf-03-11-00-c-t8628332.html?page=5#post75436237"
+  },
+  {
+    "id": "q6-sportback-063001",
+    "kind": "version",
+    "models": ["Q6 e-tron"],
+    "variant": "Sportback quattro",
+    "years": [2027],
+    "release": "06.30.01/C",
+    "summary": "The driver reported this version after collecting a model year 2027 Q6 Sportback. The post does not say where the driver read it.",
+    "source": "https://www.motor-talk.de/forum/automatische-rekuperation-setzt-sich-zurueck-t8709386.html#post75841376"
+  },
+  {
+    "id": "q6-quattro-063001",
+    "kind": "version",
+    "models": ["Q6 e-tron"],
+    "variant": "quattro",
+    "release": "06.30.01/C",
+    "summary": "A second Q6 driver reported this version after delivery. The post gives no model year or reading source.",
+    "source": "https://www.motor-talk.de/forum/automatische-rekuperation-setzt-sich-zurueck-t8709386.html#post75856061"
+  },
+  {
     "id": "q5-pending-ota",
     "kind": "version",
     "models": ["Q5"],
     "years": [2026],
     "release": "06.02.01",
+    "reportedIn": "MMI",
     "summary": "The driver saw 06.02.01 in the car. An offer for 06.11.01 appeared, but the driver could not complete the update.",
     "source": "https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/"
   },
