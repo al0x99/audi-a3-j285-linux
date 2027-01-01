@@ -6,7 +6,7 @@
 
 <p align="center">
 <a href="https://al0x99.github.io/audi-a3-j285-linux/drive/"><b>Drive the simulated car in your browser</b></a><br>
-<a href="https://al0x99.github.io/audi-a3-j285-linux/models/"><b>Find your model or MMI version</b></a> | <a href="https://al0x99.github.io/audi-a3-j285-linux/navigation/">Compare cluster views</a> | <a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a>
+<a href="https://al0x99.github.io/audi-a3-j285-linux/"><b>Find your Audi by model and year</b></a> | <a href="https://al0x99.github.io/audi-a3-j285-linux/navigation/">Compare cluster views</a> | <a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a>
 </p>
 
 The dials, needles and menus above are drawn by the cluster's own x86 software. The bench reads the finished image from the display plane of an emulated Intel Gen9 GPU. Nothing is redrawn on top. The map, music and call in the middle come from a simulated phone.
@@ -112,7 +112,7 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 
 For other questions or corrections, [open an issue](https://github.com/al0x99/audi-a3-j285-linux/issues). Please leave out firmware, keys, logs and vehicle identifiers.
 
-To contribute a sourced record, edit [`records.json`](docs/models/records.json) and run `python3 tools/build_reports.py` from the repository root. This refreshes both tables. Run it again with `--check` to verify them. Keep the four-digit `version` if that is all the source gives. Use `train` for a full identifier. Add `muVersion` only when the source lists a separate MU number. Use `release` for a [combined software version such as 06.02.01/C](docs/firmware.md#versions-with-dots-and-an-optional-suffix). See [how to read the index](docs/firmware.md#reading-the-model-index).
+To contribute a sourced record, edit [`records.json`](docs/models/records.json) and run `python3 tools/build_reports.py` from the repository root. This refreshes the [model and year picker](https://al0x99.github.io/audi-a3-j285-linux/) and both tables. Run it again with `--check` to verify all three. Keep the four-digit `version` if that is all the source gives. Use `train` for a full identifier. Add `muVersion` only when the source lists a separate MU number. Use `release` for a [combined software version such as 06.02.01/C](docs/firmware.md#versions-with-dots-and-an-optional-suffix). See [how to read the index](docs/firmware.md#reading-the-model-index).
 
 ## Credits and licence
 
