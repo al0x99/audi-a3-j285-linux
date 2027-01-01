@@ -8,6 +8,7 @@ const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
 const bulletinNumber = /^[0-9]{7}(?:\/[1-9][0-9]*)?$/;
 const mediaNumber = /^[A-Z0-9]{3}[0-9]{6}[A-Z]{1,2}$/i;
+const trainEnd = /_([PKS][0-9]{4}(?:_[0-9])?)$/i;
 const softwareNumber = /^(?:[0-9]{4}|[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\/[A-Z])?)$/i;
 
 function normalise(text) {
@@ -17,7 +18,7 @@ function normalise(text) {
 // Keep the train letter. A bare four-digit search can also mean an MU number.
 function trainPairs({ train, mu }) {
   if (!train || !mu) return [];
-  return [train, train.slice(-5)].map(name => name.toUpperCase() + '/MU' + mu);
+  return [train, train.match(trainEnd)[1]].map(name => name.toUpperCase() + '/MU' + mu);
 }
 
 const records = Array.from(table.tBodies[0].rows, row => ({
@@ -26,8 +27,8 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   years: row.dataset.years?.split(' ') || [],
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
-  prefix: row.dataset.train?.replace(/_[PKS]\d{4}$/, '').toUpperCase(),
-  codes: [row.dataset.train?.slice(-5), ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
+  prefix: row.dataset.train?.replace(trainEnd, '').toUpperCase(),
+  codes: [row.dataset.train?.match(trainEnd)?.[1], ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
   pairs: trainPairs(row.dataset),
   part: row.dataset.part,
@@ -60,7 +61,7 @@ function comparisonNumber() {
   const part = normalise(raw).toUpperCase();
   if (mediaNumber.test(part)) return part;
   const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
-    .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4})(?:\s*[/,_]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
+    .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4}(?:_[0-9])?)(?:\s*[/,_]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
   if (pair) return pair[1].toUpperCase() + '/MU' + pair[2];
   return raw
     .replace(/^tsb\s*(?=[0-9]{7})/i, '')
@@ -75,7 +76,8 @@ function showRecords() {
   const isBulletin = bulletinNumber.test(number);
   const isMedia = mediaNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
-  const code = /^[PKS][0-9]{4}$/i.test(number);
+  const code = /^[PKS][0-9]{4}(?:_[0-9])?$/i.test(number);
+  const train = trainEnd.test(number);
   const prefix = prefixes.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
   const pair = number.includes('/MU');
@@ -87,6 +89,7 @@ function showRecords() {
     else if (isMedia) found = record.part === number;
     else if (code) found = record.codes.includes(number.toUpperCase());
     else if (prefix) found = record.prefix === number.toUpperCase();
+    else if (train) found = record.train?.toUpperCase() === number.toUpperCase();
     else if (mu) found = record.mu === mu[1];
     else if (pair) found = record.pairs.includes(number);
     else if (isBulletin) found = record.bulletins.includes(number);

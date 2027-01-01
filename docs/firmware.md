@@ -157,6 +157,8 @@ The [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=
 
 For comparison, a [2026 Q6 e-tron owner](https://www.reddit.com/r/AudiQ6/comments/1xhizes/comment/19rscepmhd4o4/) reported receiving 06.11.01 over the air. The owner gave no suffix or market. Compare the [2026 report](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q6+e-tron&year=2026&version=06.11.01) with the [2027 OUT1 listing](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q6+e-tron&year=2027&version=06.11.01%2FC). I keep the reported version as written and leave the navigation result open.
 
+An [e-tron Sportback owner](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550322) listed `3695` under model year 2023, then [clarified that the car was a 2022](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550670). I used 2022 for that record. [Another driver](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550911) explicitly reported `3801` on a 2023 e-tron.
+
 ### Reading a US bulletin
 
 The index shows the document number and revision next to each bulletin. Search for [2079671](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671) to see the revisions I recorded, or [2079671/5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671/5) for one edition. The JSON field `bulletin` includes the revision. I leave out `part` when the media table does not name the model.
@@ -216,11 +218,19 @@ I found four full trains for each suffix in owner reports. Compare the [P2711 re
 | Train prefix | P2711 | P2873 |
 |---|---|---|
 | `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2873) |
-| `MH2p_ER_AUG35` | [A7 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6 and RS6](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
+| `MH2p_ER_AUG35` | [A7, Q8 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6, RS6 and Q8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
 | `MH2p_AS_AUG35` | [A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
 | `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2873) |
 
-For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open in all twelve reports.
+For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open for each of these readings.
+
+The [two Q8 owners](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q8&evidence=version) reported `P2873` on a 2019 car and `P2711` on a 2020 car. Both quoted `ER` trains. In [Audi’s US bulletin](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4), `2873` is an update target.
+
+### Should I keep the final digit in `K2716_1`?
+
+Yes. A [2020 SQ7 owner](https://github.com/CrEaK/mh2p-cluster/issues/63) listed `MH2p_ER_AUG35_K2716_1`. A reader in the [e-tron discussion](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64549028) asked how to compare that same line with `P2873`. I could confirm the train in both posts. Only the SQ7 post names the car alongside the reading.
+
+Search [K2716_1](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-K2716_1) for the exact code or [2716](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2716) to include US bulletins that mention those digits. The final `_1` belongs to the train. Leave the MU field blank unless the unit shows a separate MU number.
 
 ### Does it work over USB?
 
