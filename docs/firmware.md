@@ -329,6 +329,19 @@ The [other A6 C8](https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?p
 
 These reports leave the cause open. If you compare the same turn, record the type of cluster, the lane arrows, the next-turn symbol and the text on each display separately.
 
+### Did an e-tron on 4397 show CarPlay arrows on the windscreen?
+
+Yes, on [one e-tron GE](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649). The driver saw the arrows in both the Virtual Cockpit and the head-up display, then [checked the version again the next day](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73246025) and corrected it to 4397. The post gives neither the full software train nor the navigation app.
+
+The [two e-tron S posts](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MPR3_ER_AU_P4397) identify the same train, `MPR3_ER_AU_P4397`. Neither confirms CarPlay arrows on the windscreen.
+
+| Car | What the owner reported |
+| --- | --- |
+| [e-tron S](https://github.com/slzn/ScreenOnAuto-releases/issues/136#issuecomment-7998836895) | MMI build `38.24-241618`. In an Android Auto discussion the owner described turns and distances in the cluster without the Google Maps view. No HUD result. |
+| [2022 e-tron S Sportback](https://github.com/Squallman/mpr3-carplay-vc/issues/6) | Cluster software `0115` and HUD software `6051`. The owner asked whether CarPlay guidance could appear on the HUD. |
+
+[Compare the 4397 reports](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=4397). If you have tried CarPlay on an e-tron S, the [navigation form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml) lets you record what the cluster and windscreen showed for the same turn. Include the app name and any text that appeared without an arrow.
+
 ### Reading a phone report
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for the next-turn arrow and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street`, `arrows` or `no-arrow`). An absent field leaves the result open.
