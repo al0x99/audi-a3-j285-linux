@@ -353,6 +353,25 @@ The preceding sample still differed at 40 ms. The first match at 140 ms tells yo
 
 Use the whole image for matching resolutions or one shared `--box` for a smaller area. Every pixel counts, including black. With `--tolerance 1`, each colour channel may differ by one level from the fixed reference. Without a CSV the output gives frame numbers only. Time offsets start at the first sample. For the [Audio measurement](#how-long-after-the-audio-reply-did-the-radio-appear), I also subtracted the time from the first sample to the menu request.
 
+### When does the same screen come back?
+
+Add `--runs-csv` to `--find-frame` for one row per group of consecutive matches. This example uses the [five sample images](#try-the-frame-counter-check) and [times.csv](#how-much-time-passed-between-changes).
+
+```sh
+uv run --with pillow tools/count_changes.py --find-frame samples/visible/000.png \
+  --runs-csv --frame-times times.csv samples/visible
+```
+
+```csv
+first_frame,last_frame,samples,previous_us,first_us,last_us,next_us
+1,2,2,,0,40000,140000
+5,5,1,180000,260000,260000,
+```
+
+The first two samples match the reference. At 140 and 180 ms the square is on the other side. At 260 ms it is back. That puts the return within an 80 ms window. A single matching sample cannot tell you how long the square stayed there.
+
+Frame numbers start at 1. Both ends of a run count. Times are in microseconds from the first sample. `previous_us` and `next_us` give the neighbouring samples that differ. A blank means there is no sample on that side. Without `--frame-times` the CSV has only the first three columns. If nothing matches you get just the header.
+
 ### Which pixels match a source for the first time?
 
 Use three PNGs at the same resolution. Take a source image, a display capture from before the change and one from after it. The counter ignores black source pixels, then checks each remaining position. A new match needs the exact source colour in the second capture and a different colour in the first. Pixels that already matched count separately.
