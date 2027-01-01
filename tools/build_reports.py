@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map"}
+RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")
 TRAIN = re.compile(
     r"(?:(?:MHI2_ER_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
     r"|MHI2_ER_AUG24_S)[0-9]{4}"
@@ -65,8 +66,18 @@ def check_release(entry, key, kind):
     if "release" in entry:
         value = entry["release"]
         if (kind not in {"owner", "version", "ota", "bulletin"} or not isinstance(value, str)
-                or not re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?", value)):
+                or not RELEASE.fullmatch(value)):
             raise ValueError(f"Invalid combined software version: {key}")
+    if "reportedIn" in entry and (
+        kind != "version" or "release" not in entry or entry["reportedIn"] != "myAudi"
+    ):
+        raise ValueError(f"Expected a combined version read in myAudi: {key}")
+    if "installedReleases" in entry:
+        versions = entry["installedReleases"]
+        if (kind != "bulletin" or "release" not in entry or not isinstance(versions, list) or not versions
+                or not all(isinstance(v, str) and RELEASE.fullmatch(v) for v in versions)
+                or len(set(versions)) != len(versions) or entry["release"] in versions):
+            raise ValueError(f"Expected distinct starting releases for a service update: {key}")
     if "releaseUncertain" in entry and (
         "release" not in entry or kind not in {"owner", "version"} or type(entry["releaseUncertain"]) is not bool
     ):
@@ -304,6 +315,8 @@ def row(entry, index):
             attrs += f' data-train="{entry["train"]}"'
         codes = [v for v in (entry.get("version"), entry.get("alsoAsked"))
                  if v and re.fullmatch(r"[PK][0-9]{4}", v)]
+        if kind == "ota":
+            codes.append(entry["campaign"])
         if codes:
             attrs += f' data-codes="{" ".join(codes)}"'
         if "muVersion" in entry:
@@ -325,6 +338,10 @@ def row(entry, index):
         version += detail("Update target", entry["campaign"], f'Revision {entry["revision"]}')
     elif kind == "bulletin" and "release" in entry:
         version += detail("Service update target")
+        if "installedReleases" in entry:
+            version += detail("Installed " + ", ".join(entry["installedReleases"]))
+    elif entry.get("reportedIn") == "myAudi":
+        version += detail("Reported in myAudi", "Version uncertain" if entry.get("releaseUncertain") else "")
     elif "release" in entry:
         version += detail("Version uncertain" if entry.get("releaseUncertain") else "Reported in car")
     if "muVersion" in entry:

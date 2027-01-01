@@ -22,7 +22,7 @@ body:
     id: installed
     attributes:
       label: Installed MMI version or full software train
-      description: Copy what the unit shows, including letters and leading zeros. Leave out pending updates, filenames and instrument cluster versions.
+      description: Copy the current version shown in the car or myAudi, including letters and leading zeros. Leave out pending updates, filenames and instrument cluster versions.
       placeholder: MHI2_ER_AU43x_P5151, 4398 or 06.11.01/C
     validations:
       required: true
@@ -38,6 +38,7 @@ body:
       label: Where did you read the version?
       options:
         - MMI version screen
+        - myAudi app (current version)
         - Existing diagnostic report for the infotainment unit (5F)
         - Other or unsure
     validations:
