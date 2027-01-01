@@ -24,6 +24,18 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: interface
+    attributes:
+      label: What handled the phone connection or cluster display?
+      description: Choose the setup used during this route. Report only what you already know. Leave out files and installation steps.
+      multiple: true
+      options:
+        - Built-in MMI with no add-ons that I know of
+        - External phone adapter
+        - Retrofitted display or interface
+        - Third-party display software
+        - Unsure
+  - type: dropdown
     id: phone
     attributes:
       label: Phone connection
@@ -104,4 +116,4 @@ body:
     id: hardware
     attributes:
       label: Equipment, if known
-      description: Note whether you have analogue dials or a Virtual Cockpit. If known, add part numbers for the MMI J794 (005F) and cluster J285 (0017), cluster software and any aftermarket interface. Omit serial numbers.
+      description: Note whether you have analogue dials or a Virtual Cockpit. If known, add part numbers for the MMI J794 (005F) and cluster J285 (0017) and the cluster software version. Omit serial numbers.

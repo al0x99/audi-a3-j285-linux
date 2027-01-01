@@ -67,6 +67,8 @@ td:nth-child(2) { width: 24%; overflow-wrap: anywhere }
 td:last-child { padding-right: 0; width: 14% }
 td:nth-child(3) { padding-right: 2rem }
 .paper a, button { color: #204e9d; font-weight: 550 }
+#reading { margin-block: 1rem .5rem; overflow-wrap: anywhere }
+#reading a { display: inline-block; padding-block: .4rem; max-width: 100% }
 button { font: inherit; background: transparent; padding: .5rem 0; cursor: pointer; border: 0; text-decoration: underline }
 footer { padding-block: 3rem 2rem }
 footer p { color: var(--muted); max-width: 68ch; margin-block: 1rem }

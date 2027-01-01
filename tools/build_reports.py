@@ -324,6 +324,11 @@ def model_options(records):
                f'data-undated="{undated[model]}" data-years=\'{counts}\'>{escape(model or "All models")}</option>')
 
 
+def split_train(train):
+    # K2716_1 is one code. Keep the revision visible but index 2716 as the number.
+    return re.split(r"_(?=[PKS][0-9]{4}(?:_[0-9])?$)", train)
+
+
 def row(entry, index):
     key, kind = entry["id"], entry["kind"]
     models = entry["models"]
@@ -345,8 +350,7 @@ def row(entry, index):
     elif "release" in entry:
         version = escape(entry["release"])
     elif "train" in entry:
-        # K2716_1 is one code. Keep the revision visible but index 2716 as the number.
-        prefix, suffix = re.split(r"_(?=[PKS][0-9]{4}(?:_[0-9])?$)", entry["train"])
+        prefix, suffix = split_train(entry["train"])
         train_number = suffix[1:5]
         version = f"{prefix}_<wbr>{suffix}"
     elif "clusterTarget" in entry:
@@ -434,6 +438,39 @@ def row(entry, index):
       </tr>"""
 
 
+def version_index(records):
+    """Keep the navigation fallback limited to software readings from the same model."""
+    index: defaultdict[str, set[str]] = defaultdict(set)
+    for record in records:
+        if record["kind"] != "version":
+            continue
+        codes = [record.get("version")]
+        if "release" in record:
+            release = record["release"]
+            codes.extend((release, release.partition("/")[0]))
+        if "train" in record:
+            train = record["train"]
+            _, suffix = split_train(train)
+            codes.extend((train, suffix, suffix[1:5]))
+        if "muVersion" in record:
+            codes.extend((record["muVersion"], "MU" + record["muVersion"]))
+        for code in codes:
+            if code:
+                index[code.upper()].update(model_filters(record))
+    return {code: sorted(models) for code, models in sorted(index.items())}
+
+
+def replace_block(page, path, start, end, rows):
+    if page.count(start) != 1:
+        raise ValueError(f"Expected one {start} section in {path}")
+    before, body = page.split(start)
+    _, close, after = body.partition(end)
+    if not close:
+        raise ValueError(f"Missing {end} in {path}")
+    indent = before.rpartition("\n")[2]
+    return before + start + "\n" + "\n".join(rows) + "\n" + indent + end + after
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Fail if the tables are out of date")
@@ -452,14 +489,11 @@ def main():
             rows = [row(r, index) for r in records
                     if index or r["kind"] in {"owner", "question"} or r.get("benchTopic") == "navigation"]
         page = path.read_text(encoding="utf-8")
-        if page.count(start) != 1:
-            raise ValueError(f"Expected one {start} section in {path}")
-        before, body = page.split(start)
-        _, close, after = body.partition(end)
-        if not close:
-            raise ValueError(f"Missing {end} in {path}")
-        indent = before.rpartition("\n")[2]
-        updated = before + start + "\n" + "\n".join(rows) + "\n" + indent + end + after
+        updated = replace_block(page, path, start, end, rows)
+        if name == "navigation":
+            data = json.dumps(version_index(records), separators=(",", ":")).replace("<", "\\u003c")
+            updated = replace_block(updated, path, '<script id="readings" type="application/json">',
+                                    "</script>", [data])
         if updated != page:
             if args.check:
                 raise SystemExit(f"Run tools/build_reports.py to refresh {name}")
