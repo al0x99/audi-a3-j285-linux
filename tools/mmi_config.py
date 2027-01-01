@@ -8,6 +8,7 @@ from pathlib import Path
 # Preserve quoted strings, including URLs and literal comment markers.
 TOKENS = re.compile(r'"(?:[^"\\]|\\.)*"|#[^\r\n]*|//[^\r\n]*|/\*[\s\S]*?\*/')
 TRAIN = re.compile(r"(?:MHI3|MPR3)_[A-Z]{2}_AU(?:ASUV)?_[PK]\d{4}", re.ASCII)
+COMPONENTS = ("MMX3", "HmiRes", "SpeechApp", "SpeechResources-EUROW-AU", "SpeechResources-NAR-AU")
 DISPLAYS = {
     "driver": "Driver_Display",
     "cluster": "Cluster_Display",
@@ -80,6 +81,22 @@ def package_version(obj):
     if value is not None and not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,6}", value):
         raise ValueError("Unrecognised package version")
     return value
+
+
+def component_versions(obj):
+    includes = field(obj, "Includes", list)
+    versions = {}
+    for item in includes or []:
+        name = field(item, "PackageName", str)
+        if not name:
+            raise ValueError("Missing component name")
+        if name not in COMPONENTS:
+            continue
+        value = field(item, "PackageVersion", str)
+        if name in versions or not re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,8}){2}", value or ""):
+            raise ValueError("Duplicate component or unrecognised version")
+        versions[name] = value
+    return {name: versions.get(name) for name in COMPONENTS}
 
 
 def carplay(obj):
@@ -191,6 +208,8 @@ def main():
                         help="Give two files per option, before then after, to compare selected fields.")
     parser.add_argument("--package-version", action="store_true",
                         help="Include the numeric PackageVersion from each --manifest file.")
+    parser.add_argument("--components", action="store_true",
+                        help="Read MMX3, HmiRes and speech versions from each --manifest file.")
     readers = (
         ("manifest", manifest, "main.mnf"),
         ("carplay", carplay, "dio_manager.json"),
@@ -204,6 +223,8 @@ def main():
     args = parser.parse_args()
     if args.package_version and not args.manifest:
         parser.error("--package-version requires --manifest.")
+    if args.components and not args.manifest:
+        parser.error("--components requires --manifest.")
     reports: list[dict[str, object]] = [{}, {}] if args.compare else [{}]
     for key, reader, _ in readers:
         paths = getattr(args, key)
@@ -217,8 +238,11 @@ def main():
             try:
                 config = read_config(path)
                 section = reader(config)
-                if key == "manifest" and args.package_version:
-                    section["package_version"] = package_version(config)
+                if key == "manifest":
+                    if args.package_version:
+                        section["package_version"] = package_version(config)
+                    if args.components:
+                        section["components"] = component_versions(config)
                 if key == "carplay" and (args.display_manager or args.layers):
                     for attr, expected in (("display", "Driver_Display"), ("layer", "Layer_Media_Base")):
                         value = field(config, "screen.esogfx." + attr, str)
