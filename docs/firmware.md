@@ -116,6 +116,14 @@ A [Q5 driver](https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/) s
 
 [Bulletin 2083831/1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039295-0001.pdf#page=3) distinguishes the combined software already in the car from planned releases on PPC and PPE. These numbers belong to a different version system from four-digit MMI identifiers such as 4398.
 
+### Can I identify the software by model year?
+
+Select **Model year** to keep records that explicitly list that year. Choose **All years** to include cars whose owners left the year out. The year refers to the car, even when the document or comment came later.
+
+The [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=2026) appears in two Audi documents. The [US service bulletin 2082223/4](https://static.nhtsa.gov/odi/tsbs/2026/MC-11038102-0001.pdf#page=1) lists [03.11.00/C](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-03.11.00/C). The [OUT1 notice](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1) lists 06.11.01/C for certain A6 sedans. Audi documents the [03 family](https://static.nhtsa.gov/odi/tsbs/2026/MC-11040583-0001.pdf#page=3) and [06 family](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039295-0001.pdf#page=3) separately. Neither target tells you which software a particular car runs or whether it qualifies for an update.
+
+For comparison, a [2026 Q6 e-tron owner](https://www.reddit.com/r/AudiQ6/comments/1xhizes/comment/19rscepmhd4o4/) reported receiving 06.11.01 over the air. The owner gave no suffix or market. Compare the [2026 report](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q6+e-tron&year=2026&version=06.11.01) with the [2027 OUT1 listing](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q6+e-tron&year=2027&version=06.11.01%2FC). I keep the reported version as written and leave the navigation result open.
+
 ### Reading a US bulletin
 
 The index shows the document number and revision next to each bulletin. Search for [2079671](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671) to see the revisions I recorded, or [2079671/5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2079671/5) for one edition. The JSON field `bulletin` includes the revision. I leave out `part` when the media table does not name the model.

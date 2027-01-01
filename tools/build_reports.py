@@ -56,11 +56,11 @@ def check_setup(setup, key):
 def check_release(entry, key, kind):
     if "release" in entry:
         value = entry["release"]
-        if (kind not in {"owner", "version", "ota"} or not isinstance(value, str)
+        if (kind not in {"owner", "version", "ota", "bulletin"} or not isinstance(value, str)
                 or not re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?", value)):
             raise ValueError(f"Invalid combined software version: {key}")
     if "releaseUncertain" in entry and (
-        "release" not in entry or kind == "ota" or type(entry["releaseUncertain"]) is not bool
+        "release" not in entry or kind not in {"owner", "version"} or type(entry["releaseUncertain"]) is not bool
     ):
         raise ValueError(f"Only a reported release can be uncertain: {key}")
     if kind == "ota":
@@ -167,13 +167,13 @@ def validate(records):
             other = entry["alsoAsked"]
             if kind != "question" or not isinstance(other, str) or not re.fullmatch(r"[PK]?[0-9]{4}", other):
                 raise ValueError(f"Invalid additional software number: {key}")
-        if "version" in entry:
+        if kind == "bulletin" and ("release" in entry or ("version" in entry and entry["version"] is None)):
+            if not years or not all(isinstance(entry.get(k), str) and entry[k].strip()
+                                    for k in ("region", "family")):
+                raise ValueError(f"A bulletin without an MMI version needs years, market and family: {key}")
+        elif "version" in entry:
             version = entry["version"]
-            if version is None and kind == "bulletin":
-                if not years or not all(isinstance(entry.get(k), str) and entry[k].strip()
-                                        for k in ("region", "family")):
-                    raise ValueError(f"A bulletin without an MMI version needs years, market and family: {key}")
-            elif version is None:
+            if version is None:
                 setups = entry.get("navigation", [])
                 app_version = any("appVersion" in setup for setup in setups)
                 if (kind != "owner" or not years or "mmiBuild" in entry
@@ -264,6 +264,8 @@ def row(entry, index):
     attrs = f' data-models="{escape("|".join(models))}" data-numbers="{" ".join(numbers)}"'
     if index:
         attrs += f' data-kind="{kind}"'
+        if years:
+            attrs += f' data-years="{" ".join(map(str, years))}"'
         if "train" in entry:
             attrs += f' data-train="{entry["train"]}"'
         if "muVersion" in entry:
@@ -281,6 +283,8 @@ def row(entry, index):
             version += detail("Package " + entry["packageVersion"])
     if kind == "ota":
         version += detail("Update target", entry["campaign"], f'Revision {entry["revision"]}')
+    elif kind == "bulletin" and "release" in entry:
+        version += detail("Service update target")
     elif "release" in entry:
         version += detail("Version uncertain" if entry.get("releaseUncertain") else "Reported in car")
     if "muVersion" in entry:
