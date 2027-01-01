@@ -2278,5 +2278,14 @@
     "train": "MH2p_ER_AUG35_P2873",
     "summary": "The owner dated the car to February 2020 and reported the train with a third-party cockpit map installed.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/75"
+  },
+  {
+    "id": "a6-c7-k3663",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "C7.5",
+    "train": "MHI2_ER_AU57x_K3663_1",
+    "summary": "The owner tested third-party wireless Android Auto and cockpit map modifications on this train. CarPlay was not tested.",
+    "source": "https://github.com/mib2h/mib2h-wireless/pull/17"
   }
 ]

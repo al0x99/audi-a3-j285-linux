@@ -16,7 +16,7 @@ RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")
 TRAIN = re.compile(
     r"(?:(?:MHI2_(?:ER|JP|US)_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
     r"|MHI2_ER_AUG24_S)[0-9]{4}"
-    r"|MH2[pP]_ER_AUG35_K[0-9]{4}_[0-9]"
+    r"|(?:MH2[pP]_ER_AUG35|MHI2_ER_AU57x)_K[0-9]{4}_[0-9]"
 )
 LABELS = {
     "owner": "Owner report",
