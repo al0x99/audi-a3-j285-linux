@@ -303,6 +303,16 @@ A [2026 SQ5 driver](https://www.reddit.com/r/Audi/comments/1ypatgf/did_turn_by_t
 
 ### Did the cluster switch views or show a phone map?
 
+When you [report a phone map](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml), describe what stayed between the dials **during guidance**. If the view changed when you started or cancelled the route, include that detail. A map can appear briefly before the first turn.
+
+One 2025 A5 B10 driver followed Google Maps over CarPlay for several weeks. The driver gave no MMI version, so these observations stay outside the version table.
+
+| Date in 2026 | What the driver saw in the cluster |
+| --- | --- |
+| [26 May](https://www.motor-talk.de/forum/anzeigemoeglichkeiten-mmi-bj-2025-t8575774.html#post74606506) | The map sometimes stayed visible without a route. With guidance active, the blue route appeared for about a second and disappeared. |
+| [29 May](https://www.motor-talk.de/forum/anzeigemoeglichkeiten-mmi-bj-2025-t8575774.html#post74636230) | Google Maps guidance appeared after the driver switched to Apple Maps and ended Apple Maps guidance. |
+| [3 July](https://www.motor-talk.de/forum/anzeigemoeglichkeiten-mmi-bj-2025-t8575774.html?page=1#post74884732) | The driver reported seeing the Google Maps route. The post does not say whether switching apps was still necessary. |
+
 A [2025 Q5 e-hybrid driver on 03.10.00/C](https://www.reddit.com/r/AudiQ5/comments/1vtdn7g/surprise_google_maps_on_drivers_dash_through/) saw Google Maps in the cluster and directions on the windscreen. The map stayed available after the driver cancelled the route. The driver left the cluster arrows unspecified.
 
 On a [2026 Q5](https://www.reddit.com/r/Audi/comments/1t8snpu/comment/ol10rsk/), starting a Google Maps route in CarPlay or getting a new route switched the cluster to the navigation view. [The same driver clarified](https://www.reddit.com/r/Audi/comments/1t8snpu/comment/ol1ajf9/) that the cluster displayed a message pointing to the MMI screen. The driver gave no software version, so I left that car out of the version table.
