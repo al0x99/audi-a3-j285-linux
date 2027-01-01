@@ -27,6 +27,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   years: row.dataset.years?.split(' ') || [],
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
+  build: row.dataset.build?.toUpperCase(),
   prefix: row.dataset.train?.replace(trainEnd, '').toUpperCase(),
   codes: [row.dataset.train?.match(trainEnd)?.[1], ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
@@ -40,9 +41,10 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 const models = new Set(records.flatMap(record => record.models));
 const years = new Set(records.flatMap(record => record.years));
 const prefixes = new Set(records.map(record => record.prefix).filter(Boolean));
+const builds = new Set(records.map(record => record.build).filter(Boolean));
 const shortCodes = new Set(records.flatMap(record => record.codes));
 const identifiers = new Set(records.flatMap(record => [
-  record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(),
+  record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(), record.build,
   record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
@@ -80,6 +82,7 @@ function showRecords() {
   const code = shortCodes.has(number.toUpperCase()) || /^[PKS][0-9]{4}(?:_[0-9])?$/i.test(number);
   const train = trainEnd.test(number);
   const prefix = prefixes.has(number.toUpperCase());
+  const build = builds.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
   const pair = number.includes('/MU');
   const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
@@ -90,6 +93,7 @@ function showRecords() {
     else if (isMedia) found = record.part === number;
     else if (code) found = record.codes.includes(number.toUpperCase());
     else if (prefix) found = record.prefix === number.toUpperCase();
+    else if (build) found = record.build === number.toUpperCase();
     else if (train) found = record.train?.toUpperCase() === number.toUpperCase();
     else if (mu) found = record.mu === mu[1];
     else if (pair) found = record.pairs.includes(number);
