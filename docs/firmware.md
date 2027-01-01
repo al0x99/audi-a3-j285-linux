@@ -260,9 +260,19 @@ The [cluster map filter](https://al0x99.github.io/audi-a3-j285-linux/navigation/
 
 I set `clusterMap` to `phone`, `audi` or `none` only when the driver identifies the map or explicitly says it was absent. **All reports** includes cases where the driver mentioned only the next turn or did not identify the map.
 
+### Why ask about the dials on an A6?
+
+[Two A6 drivers on 4397](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A6+4397) used Google Maps over Android Auto and Apple Maps over CarPlay. One [reported turn symbols in the Virtual Cockpit and on the windscreen](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14) with both combinations.
+
+The [other A6 C8](https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1) was a 2022 model with analogue dials. [With Android Auto](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749), the small screen between the dials showed lane arrows and the head-up display showed route text. The next-turn symbol and distance were missing. Audi's built-in navigation did show turn arrows on the windscreen. [With CarPlay](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2), the driver again saw no turn symbol on the windscreen with either Apple Maps or Google Maps. The driver left the cluster result open for those two tests.
+
+These reports leave the cause open. If you compare the same turn, record the type of cluster, the lane arrows, the next-turn symbol and the text on each display separately.
+
 ### Reading a phone report
 
-An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for an explicit report about arrows and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street` or `arrows`). An absent field leaves the result open.
+An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for the next-turn arrow and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street`, `arrows` or `no-arrow`). An absent field leaves the result open.
+
+[No turn symbol](https://al0x99.github.io/audi-a3-j285-linux/navigation/#hud=no-arrow) covers reports where the driver explicitly missed the symbol and saw other route text or left the rest of the display unspecified. I keep **Street name only** and **No guidance** separate when the driver gives either of those precise descriptions.
 
 The [navigation guide](https://al0x99.github.io/audi-a3-j285-linux/navigation/#reports) checks the app, version and both displays within one setup. For example, a [Q4 showed turns in the cluster with no HUD guidance](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=Q4&cluster=shown&hud=none). An [SQ6 kept directions only on the head-up display](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=SQ6&cluster=none&hud=shown) with Maps 26.x. A blue line marks the matching setups when others differ. Choose **All reports** to include cars with no result for a display.
 
