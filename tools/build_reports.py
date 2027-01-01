@@ -131,6 +131,11 @@ def validate(records):
                 raise ValueError(f"Only owner reports can list phone setups: {key}")
             for setup in setups:
                 check_setup(setup, key)
+        if "followUp" in entry:
+            pair = entry.get("navigation", [])
+            if (entry["followUp"] is not True or len(pair) != 2
+                    or not pair[0].get("app") or pair[0]["app"] != pair[1].get("app")):
+                raise ValueError(f"A follow-up needs two observations of the same app: {key}")
         if "hudFitted" in entry:
             if type(entry["hudFitted"]) is not bool or "navigation" not in entry:
                 raise ValueError(f"HUD equipment needs a phone report and a boolean: {key}")
@@ -245,7 +250,7 @@ def detail(*values):
     return f"<small>{escape(text)}</small>" if text else ""
 
 
-def phone_detail(setup, hud_fitted=None):
+def phone_detail(setup, hud_fitted=None, when=""):
     system = setup.get("system", "")
     if "version" in setup:
         system += (" · iOS " if system == "CarPlay" else " ") + setup["version"]
@@ -254,7 +259,7 @@ def phone_detail(setup, hud_fitted=None):
     app = setup.get("app", "App unknown" if system else "Phone system and app unspecified")
     if "appVersion" in setup:
         app += " " + setup["appVersion"]
-    text = escape(" · ".join(filter(None, (system, app))))
+    text = escape(" · ".join(filter(None, (when, system, app))))
     cluster = ""
     outcome = setup.get("clusterArrows", setup.get("clusterGuidance"))
     if outcome is not None:
@@ -415,7 +420,9 @@ def row(entry, index):
     software = (entry.get("train") or entry.get("version") or entry.get("release") or entry.get("part")
                 or entry.get("platform") or (period if kind == "bulletin" else "MMI unknown"))
     label = escape(f"{evidence} for {car}" + (f", {software}" if software else ""))
-    setups = "".join(phone_detail(s, entry.get("hudFitted")) for s in entry.get("navigation", []))
+    labels = ("Earlier", "Later") if entry.get("followUp") else ()
+    setups = "".join(phone_detail(s, entry.get("hudFitted"), labels[i] if labels else "")
+                     for i, s in enumerate(entry.get("navigation", [])))
     return f"""      <tr id="{key}"{attrs}>
         <th scope="row">{escape(car)}{context}</th>
         <td>{version}</td>

@@ -427,6 +427,14 @@ The Q7 driver first named Google Maps 26.02.16.851972749. In a [follow-up on 26.
 
 An [RS4 driver with 4398](https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566) reported Apple Maps arrows and lane guidance via CarPlay. The driver speculated about Android Auto, so the [RS4 entry](https://al0x99.github.io/audi-a3-j285-linux/models/#rs4-4398) only records CarPlay. In a [later post](https://www.audi-sport.net/xf/threads/446760/page-2#post-3871732), the same driver described guidance freezing or disappearing while charging via the armrest USB port. The post does not restate the MMI version or establish a cause.
 
+### Did Google Maps stop showing directions on the Q6 windscreen?
+
+A [2025 Q6 e-tron owner](https://www.reddit.com/r/etron/comments/1tda69u/google_maps_navigation_via_apple_car_play_no/) saw directions from Google Maps over CarPlay on the head-up display. Later, the directions disappeared. The owner also mentioned two recent updates, one to the car and one to iOS. The report gives neither version and leaves the view between the dials open. The timing alone cannot identify a cause.
+
+Try the [earlier reading](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=Q6+Earlier&hud=shown) and the [later one](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=Q6+Later&hud=none). Both links lead to the same car. Each highlights the matching line, so the two results count as one owner report.
+
+I mark a pair with `followUp: true` only when the driver describes the same app at two points in time. I put the earlier observation first, even if the driver later went back to an older app version. On the [A4 with 4398](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A4+4398+Later&cluster=shown), the driver saw arrows again with Maps 25.x. Only the earlier 26.x report mentions a cable.
+
 ## Navigation settings
 
 | Setting | MHI3_ER_AU_P3853 | MHI3_ER_AU_P4398 |

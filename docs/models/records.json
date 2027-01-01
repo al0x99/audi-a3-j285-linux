@@ -37,6 +37,7 @@
     "variant": "8Y",
     "years": [2025],
     "version": "4853",
+    "followUp": true,
     "navigation": [
       {"system": "Android Auto", "app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false},
       {"system": "Android Auto", "app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73790008"}
@@ -73,9 +74,10 @@
     "kind": "owner",
     "models": ["A4"],
     "version": "4398",
+    "followUp": true,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x", "clusterArrows": true, "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73723549"},
-      {"app": "Google Maps", "appVersion": "26.x", "connection": "wired", "clusterArrows": false}
+      {"app": "Google Maps", "appVersion": "26.x", "connection": "wired", "clusterArrows": false},
+      {"app": "Google Maps", "appVersion": "25.x", "clusterArrows": true, "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73723549"}
     ],
     "summary": "The driver saw no arrows while using a cable. Maps 25.x brought the arrows back. The follow-up gives no connection type for that test.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73708144"
@@ -94,6 +96,20 @@
     ],
     "summary": "Both displays lost guidance with Maps 26.02. Maps 25 restored the head-up display. The owner later reported success with 26.15 without saying which display worked again.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190"
+  },
+  {
+    "id": "q6-2025-carplay-hud",
+    "kind": "owner",
+    "models": ["Q6 e-tron"],
+    "years": [2025],
+    "version": null,
+    "followUp": true,
+    "navigation": [
+      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": true},
+      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": false}
+    ],
+    "summary": "Google Maps directions disappeared from the windscreen. The owner reported recent updates to both the car and iOS, without giving either version or describing the cluster.",
+    "source": "https://www.reddit.com/r/etron/comments/1tda69u/google_maps_navigation_via_apple_car_play_no/"
   },
   {
     "id": "sq6-2025-maps",
@@ -156,6 +172,7 @@
     "variant": "C8",
     "years": [2025],
     "version": null,
+    "followUp": true,
     "navigation": [
       {"app": "Apple Maps", "clusterArrows": true, "hudView": "street"},
       {"app": "Apple Maps", "hudView": "arrows"}
