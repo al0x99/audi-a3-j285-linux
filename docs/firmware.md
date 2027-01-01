@@ -87,6 +87,20 @@ For a route, give the **MMI version displayed in the car at the time**. If you h
 
 Audi identifies [both units in an A3 bulletin](https://static.nhtsa.gov/odi/tsbs/2021/MC-10193254-0001.pdf#page=1) about a blank map after startup on 2017–2019 cars. A symptom on one screen alone can leave the source unclear. For example, on certain US 2019–2020 e-trons, [Audi traced an unavailable layout option in the MMI to the cluster](https://static.nhtsa.gov/odi/tsbs/2020/MC-10177410-0001.pdf#page=1).
 
+### Did the maps change with the MMI?
+
+On one [2021 e-tron 50](https://www.motor-talk.de/forum/q8-e-tron-ge-der-allgemeine-maengel-und-probleme-thread-t6638373.html?page=144#post63774348), the owner recorded the version details before and after a service visit. The software train, MMI build and media driver changed. The navigation database stayed on EU 2021.09. An [A6 driver](https://www.motor-talk.de/forum/infos-zum-tfsi-50e-bzw-tfsi-55e-t6616989.html?page=324#post72923087) reported the same train as the e-tron had before service with a different map database.
+
+| Reading | Software train | MMI build | Navigation database |
+|---|---|---|---|
+| e-tron 50 before service | MPR3_ER_AU_P3385 | 33.11.2-MLB-AS-2025 | EU 2021.09 |
+| Same car after service | MPR3_ER_AU_P3617 | 35.12-2110 | EU 2021.09 |
+| A6 C8 TFSI e | MPR3_ER_AU_P3385 | 33.11.2-MLB-AS-2025 | EU 2025.10 |
+
+[Compare both P3385 readings](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MPR3_ER_AU_P3385). The `2025` in the build string also appears on the car with 2021.09 maps. I keep the build up to the snapshot marker in `mmiBuild` and the map region and edition in `mapDatabase`. Search for `EU 2021.09` to see both readings from the e-tron.
+
+An [e-tron 55 owner](https://www.motor-talk.de/forum/themenwelt-mmi-t7421112.html?page=1#post65142470) reported `MPR3_ER_AU_P3853` and MMI build `35.12-2151`. The [P3853 package I inspected](#what-i-checked) starts with `MHI3`. [The four digits](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) alone cannot identify the package on that car.
+
 ### When two cars show the same number
 
 A driver [reported 4143 on an S3 and 4318 on an A1 courtesy car](https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792). I list both under **Version only** in the index. Neither appears in the navigation guide because the driver gave no result for either screen.
