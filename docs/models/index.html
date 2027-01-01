@@ -76,6 +76,7 @@
         <summary>Search examples and software labels</summary>
         <p>Choose <strong>Q3</strong> for every Q3 record or <strong>Q3 F3</strong> for reports with that code. Copy the address to share your selection.</p>
         <p>Try <strong>P4246 / MU 1320</strong> for a pair, <strong>MHI2_ER_AU276</strong> for a train prefix, <strong>36xx</strong> for a series or <strong>8W0 906 961 BB</strong> for update media.</p>
+        <p>Use <strong>J285</strong> for instrument cluster software or <strong>J285 0253</strong> for the <a href="#us-r8-2017-j285">R8 example</a>. A four-digit search on its own excludes cluster numbers.</p>
         <p><strong>Installed</strong> is the starting version. An <strong>update target</strong> is the intended release. PR codes identify equipment.</p>
       </details>
       <p id="none" hidden>No matching records. Try all years to include undated reports, or all models and years to include packages.</p>
@@ -160,7 +161,7 @@
         <td>The driver tried both apps through CarPlay and saw no directions on the head-up display. The post leaves the cluster result open.<small class="phone-setup" data-hud="none">CarPlay · Google Maps · No HUD guidance</small><small class="phone-setup" data-hud="none">CarPlay · Apple Maps · No HUD guidance</small></td>
         <td><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html" aria-label="Owner report for RS6 C8, MMI unknown">Owner report</a></td>
       </tr>
-      <tr id="q4-p3812" data-models="Q4 e-tron" data-numbers="3812" data-kind="owner" data-years="2023" data-train="MHI3_ER_AUASUV_P3812">
+      <tr id="q4-p3812" data-models="Q4 e-tron" data-numbers="3812" data-kind="owner" data-years="2023" data-train="MHI3_ER_AUASUV_P3812" data-j285="1131">
         <th scope="row">Q4 e-tron<small>2023 · Europe · SW1131</small></th>
         <td><a class="permalink" href="#q4-p3812">MHI3_ER_AUASUV_<wbr>P3812</a></td>
         <td>The driver could still zoom Audi’s map with the steering wheel while the phone guided the route.<small class="phone-setup" data-map="audi">CarPlay · Apple Maps · Audi map in cluster</small></td>
@@ -742,13 +743,13 @@
         <td>A driver saw 4318 on an A1 courtesy car during an S3 service visit. The full software train is unknown.</td>
         <td><a href="https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792" aria-label="Version only for A1, 4318">Version only</a></td>
       </tr>
-      <tr id="a3-p4398-player" data-models="A3|A3 8Y" data-numbers="4398" data-kind="bench" data-train="MHI3_ER_AU_P4398">
+      <tr id="a3-p4398-player" data-models="A3|A3 8Y" data-numbers="4398" data-kind="bench" data-train="MHI3_ER_AU_P4398" data-j285="0088">
         <th scope="row">A3 8Y<small>Europe · J285 SW0088</small></th>
         <td><a class="permalink" href="#a3-p4398-player">MHI3_ER_AU_<wbr>P4398</a><small>MMI interface only</small></td>
         <td>I ran the P4398 player with P3853 services on an emulated A3 cluster. The USB title, timer and progress bar appeared between the dials. No phone was connected.</td>
         <td><a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#the-p4398-player-on-an-a3-cluster" aria-label="Bench result for A3 8Y, MHI3_ER_AU_P4398">Bench result</a></td>
       </tr>
-      <tr id="a3-p3853" data-models="A3|A3 8Y" data-numbers="3853" data-kind="bench" data-train="MHI3_ER_AU_P3853">
+      <tr id="a3-p3853" data-models="A3|A3 8Y" data-numbers="3853" data-kind="bench" data-train="MHI3_ER_AU_P3853" data-j285="0088">
         <th scope="row">A3 8Y<small>Europe · J285 SW0088</small></th>
         <td><a class="permalink" href="#a3-p3853">MHI3_ER_AU_<wbr>P3853</a></td>
         <td>Original cluster software displayed a simulated map. No iPhone was connected. The CarPlay configuration examined targets the centre display.</td>
@@ -885,6 +886,18 @@
         <td><a class="permalink" href="#us-hud-omitted-turn">MMI version not listed</a><small>Head-up display (HUD)</small></td>
         <td>On cars equipped with a HUD, some turn instructions from the infotainment unit fall outside what the HUD can display. Audi gives no list of affected manoeuvres or phone apps.</td>
         <td><a href="https://static.nhtsa.gov/odi/tsbs/2023/MC-10244539-0001.pdf#page=1" aria-label="Audi bulletin 2071920/1 for A4, S4, A5, S5, RS5, Q5, SQ5, 2021–2024">Audi bulletin 2071920/1</a></td>
+      </tr>
+      <tr id="us-r8-2017-j285" data-models="R8" data-numbers="" data-kind="bulletin" data-years="2017" data-j285="0253" data-bulletin="2052820/1">
+        <th scope="row">R8<small>2017 · US</small></th>
+        <td><a class="permalink" href="#us-r8-2017-j285">J285 0253 or higher</a><small>Instrument cluster · Bulletin target</small></td>
+        <td>On some R8s the map overlapped the speedometer with the large dials selected. Audi lists a separate software target for the TT. See page 1 for vehicle limits.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=2" aria-label="Audi bulletin 2052820/1 for R8, 2017">Audi bulletin 2052820/1</a></td>
+      </tr>
+      <tr id="us-tt-2017-j285" data-models="TT" data-numbers="" data-kind="bulletin" data-years="2017" data-j285="0296" data-bulletin="2052820/1">
+        <th scope="row">TT<small>2017 · US</small></th>
+        <td><a class="permalink" href="#us-tt-2017-j285">J285 0296 or higher</a><small>Instrument cluster · Bulletin target</small></td>
+        <td>Audi lists this target for the TT cluster ending in 790 B when part of the map appears inside the speedometer. The two vehicle ranges are on page 1.</td>
+        <td><a href="https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=2" aria-label="Audi bulletin 2052820/1 for TT, 2017">Audi bulletin 2052820/1</a></td>
       </tr>
       <tr id="us-tt-cluster-screen" data-models="TT" data-numbers="" data-kind="bulletin" data-years="2018 2019 2020" data-part="4M0906961EK" data-bulletin="2060264/3">
         <th scope="row">TT<small>2018–2020 · US</small></th>

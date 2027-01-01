@@ -1540,6 +1540,32 @@
     "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10244539-0001.pdf#page=1"
   },
   {
+    "id": "us-r8-2017-j285",
+    "kind": "bulletin",
+    "bulletin": "2052820/1",
+    "models": ["R8"],
+    "years": [2017],
+    "region": "US",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0253",
+    "summary": "On some R8s the map overlapped the speedometer with the large dials selected. Audi lists a separate software target for the TT. See page 1 for vehicle limits.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=2"
+  },
+  {
+    "id": "us-tt-2017-j285",
+    "kind": "bulletin",
+    "bulletin": "2052820/1",
+    "models": ["TT"],
+    "years": [2017],
+    "region": "US",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0296",
+    "summary": "Audi lists this target for the TT cluster ending in 790 B when part of the map appears inside the speedometer. The two vehicle ranges are on page 1.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=2"
+  },
+  {
     "id": "us-tt-cluster-screen",
     "kind": "bulletin",
     "bulletin": "2060264/3",

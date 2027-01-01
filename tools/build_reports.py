@@ -166,6 +166,14 @@ def validate(records):
                 raise ValueError(f"Expected a bulletin number and revision: {key}")
         elif "bulletin" in entry:
             raise ValueError(f"Only bulletin records have a document number: {key}")
+        if "cluster" in entry and (not isinstance(entry["cluster"], str) or not entry["cluster"].strip()):
+            raise ValueError(f"Expected a cluster description: {key}")
+        if "clusterTarget" in entry:
+            target = entry["clusterTarget"]
+            if (kind != "bulletin" or "version" not in entry or entry["version"] is not None
+                    or entry.get("family") != "Instrument cluster" or "part" in entry or "cluster" in entry
+                    or not isinstance(target, str) or not re.fullmatch(r"[0-9]{4}", target)):
+                raise ValueError(f"Keep the J285 bulletin target separate from MMI software: {key}")
         if "part" in entry and (not isinstance(entry["part"], str)
                                 or not re.fullmatch(r"[A-Z0-9]{3} [0-9]{3} [0-9]{3} [A-Z]{1,2}", entry["part"])):
             raise ValueError(f"Invalid media part number: {key}")
@@ -333,6 +341,8 @@ def row(entry, index):
         prefix, suffix = re.split(r"_(?=[PKS][0-9]{4}(?:_[0-9])?$)", entry["train"])
         train_number = suffix[1:5]
         version = f"{prefix}_<wbr>{suffix}"
+    elif "clusterTarget" in entry:
+        version = f'J285 {entry["clusterTarget"]} or higher'
     elif kind == "bulletin" and entry["version"] is None:
         version = "MMI version not listed"
     else:
@@ -361,6 +371,10 @@ def row(entry, index):
             attrs += f' data-codes="{" ".join(codes)}"'
         if "muVersion" in entry:
             attrs += f' data-mu="{entry["muVersion"]}"'
+        reading = re.fullmatch(r"(?:J285 )?SW([0-9]{4})", entry.get("cluster", ""))
+        cluster = reading[1] if reading else entry.get("clusterTarget")
+        if cluster:
+            attrs += f' data-j285="{cluster}"'
         if "part" in entry:
             attrs += f' data-part="{entry["part"].replace(" ", "")}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
@@ -370,6 +384,8 @@ def row(entry, index):
         note = entry.get("part") or ("Number only" if number_only else "")
         if "platform" in entry:
             note = "No MMI number"
+        if "clusterTarget" in entry:
+            note = "Bulletin target"
         version += detail(entry.get("family"), note, entry.get("prCode"))
         if "packageVersion" in entry:
             attrs += f' data-package="{entry["packageVersion"]}"'
