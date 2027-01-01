@@ -455,6 +455,36 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/oziyvc6/"
   },
   {
+    "id": "q3-app-020200",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "FJ",
+    "release": "02.02.00/A",
+    "reportedIn": "myAudi",
+    "summary": "The driver read this version in the app and could not find a software update entry in the car.",
+    "source": "https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75489514"
+  },
+  {
+    "id": "q3-app-020300",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "FJ",
+    "release": "02.03.00/A",
+    "reportedIn": "myAudi",
+    "summary": "A Q3 driver saw this number under Software update in myAudi a few weeks after an update.",
+    "source": "https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75191828"
+  },
+  {
+    "id": "q3-app-021300",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "FJ",
+    "release": "02.13.00/A",
+    "reportedIn": "myAudi",
+    "summary": "The owner who started the discussion found this version in the app while looking for the MMI version screen.",
+    "source": "https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75191684"
+  },
+  {
     "id": "q5-pending-ota",
     "kind": "version",
     "models": ["Q5"],
@@ -1204,6 +1234,43 @@
     "release": "06.11.01/C",
     "summary": "Audi lists the A6 and S6 e-tron Sportbacks and both SUV and Sportback versions of the Q6 and SQ6 e-tron. Availability varies by vehicle.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039189-0001.pdf#page=1"
+  },
+  {
+    "id": "out2-2026",
+    "kind": "ota",
+    "campaign": "OUT2",
+    "revision": 1,
+    "models": ["Q3"],
+    "years": [2026],
+    "region": "US and Canada",
+    "release": "02.03.00/A",
+    "summary": "Audi lists this version as the target for OUT2. The notice mentions navigation changes without describing the view between the dials.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039190-0001.pdf#page=1"
+  },
+  {
+    "id": "out3-2026",
+    "kind": "ota",
+    "campaign": "OUT3",
+    "revision": 1,
+    "models": ["Q3"],
+    "years": [2026],
+    "region": "US and Canada",
+    "release": "02.13.00/A",
+    "summary": "OUT3 covers the same model year as OUT2. Audi lists improvements to navigation and audio for both campaigns.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039191-0001.pdf#page=1"
+  },
+  {
+    "id": "q3-fj-vr24",
+    "kind": "bulletin",
+    "bulletin": "2083093/3",
+    "models": ["Q3"],
+    "years": [2026],
+    "region": "US",
+    "family": "FJ · VR2.4",
+    "release": "02.14.00/A",
+    "installedReleases": ["02.00.00/A", "02.02.00/A", "02.03.00/A"],
+    "summary": "Group B covers complaints that need a workshop visit. The table includes cars that already received 02.03.00/A over the air.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039262-0001.pdf#page=4"
   },
   {
     "id": "us-carplay-a4-a5-2020",

@@ -149,6 +149,21 @@ A [Q5 driver](https://www.reddit.com/r/Audi/comments/1wqthyb/comment/pcmc76e/) s
 
 [Bulletin 2083831/1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039295-0001.pdf#page=3) distinguishes the combined software already in the car from planned releases on PPC and PPE. These numbers belong to a different version system from four-digit MMI identifiers such as 4398.
 
+### Why do Q3 drivers see 02.03 and 02.13?
+
+Two Q3 FJ drivers checked the **Software update** section of myAudi. [One saw 02.03.00/A](https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75191828) and [the other saw 02.13.00/A](https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75191684). A [third driver saw 02.02.00/A](https://www.motor-talk.de/forum/wo-sehe-ich-im-mmi-welche-software-version-aktuell-installiert-ist-t8635895.html#post75489514) after the car had spent time at a dealership. These are app readings. The posts give no model year or North American campaign code.
+
+For the [2026 Q3 in the US and Canada](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q3&year=2026&evidence=ota), Audi issued two over-the-air notices on the same day. The number in each notice is a target.
+
+| Campaign | Target | Audi notice |
+|---|---|---|
+| [OUT2](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-OUT2) | `02.03.00/A` | [1 October 2026, revision 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039190-0001.pdf#page=1) |
+| [OUT3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-OUT3) | `02.13.00/A` | [1 October 2026, revision 1](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039191-0001.pdf#page=1) |
+
+[Audi bulletin 2083093/3, page 4](https://static.nhtsa.gov/odi/tsbs/2026/MC-11039262-0001.pdf#page=4) accepts **either version** for group A. Group B covers specific complaints that require work at a dealership. Its target is [02.14.00/A](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-02.14.00/A). This explains why [02.03.00/A](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-02.03.00/A) appears as an app reading, an over-the-air target and a starting point for workshop service. The numbers alone cannot tell you which group applies to your car.
+
+If you [share your version](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml), choose where you read it. Use the current version and leave out any pending offer. The index marks app readings with `reportedIn` set to `myAudi`. The bulletin's starting versions are in `installedReleases`.
+
 ### Can I identify the software by model year?
 
 Select **Model year** to keep records that explicitly list that year. Choose **All years** to include cars whose owners left the year out. The year refers to the car, even when the document or comment came later.

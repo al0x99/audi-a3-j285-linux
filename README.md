@@ -13,7 +13,7 @@ The dials, needles and menus above are drawn by the cluster's own x86 software. 
 
 The A3 bench runs offline. No car was connected. The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) identifies the source of each finding. A car appearing there does not mean I have run its cluster.
 
-**Which version is in my car?** Filter by model and model year. The [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=2026) appears in two Audi documents with different [update targets](docs/firmware.md#can-i-identify-the-software-by-model-year). For a [2022 S5 on 3696](docs/firmware.md#which-bulletin-lists-the-2022-s5), two similar US bulletins cover different cars. Check the version on the car before comparing results.
+**Which version is in my car?** Choose your model and year. On the [2026 A6](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A6&year=2026), Audi lists [two software families](docs/firmware.md#can-i-identify-the-software-by-model-year). Two [Q3 drivers](docs/firmware.md#why-do-q3-drivers-see-0203-and-0213) found different versions in myAudi. For a [2022 S5 on 3696](docs/firmware.md#which-bulletin-lists-the-2022-s5), two similar US bulletins cover different cars.
 
 **Whose map is between the dials?** Compare a [phone map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=phone), an [Audi map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=audi) and [turns without a map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#cluster=shown&map=none). [Two Q5 drivers](docs/firmware.md#did-the-cluster-switch-views-or-show-a-phone-map) saw different things when Google Maps was active in CarPlay.
 
@@ -106,7 +106,7 @@ Firmware, memory dumps and the bench code tied to them are not included, and I c
 
 ## Questions and contributions
 
-**Know your MMI version?** [Share the installed reading](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) with the model and year if known. A [TT and a TT RS](docs/firmware.md#which-tt-version-goes-with-mu-1339) show why the full train helps even when the MU number is the same.
+**Know your MMI version?** [Share the current reading](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml) from your car or myAudi. Include the model and year if known. A [TT and a TT RS](docs/firmware.md#which-tt-version-goes-with-mu-1339) show why the full train helps even when the MU number is the same.
 
 **What does your cluster show during a phone route?** [Share a CarPlay or Android Auto observation](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml). Include the [installed MMI version](docs/firmware.md#which-number-should-i-report) and what each screen showed during the turn. [How to tell turn arrows, Audi maps and phone maps apart](docs/how-it-works.md#can-the-cluster-show-a-carplay-map).
 

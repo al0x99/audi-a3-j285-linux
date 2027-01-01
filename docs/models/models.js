@@ -40,6 +40,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 const models = new Set(records.flatMap(record => record.models));
 const years = new Set(records.flatMap(record => record.years));
 const prefixes = new Set(records.map(record => record.prefix).filter(Boolean));
+const shortCodes = new Set(records.flatMap(record => record.codes));
 const identifiers = new Set(records.flatMap(record => [
   record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(),
   record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
@@ -76,7 +77,7 @@ function showRecords() {
   const isBulletin = bulletinNumber.test(number);
   const isMedia = mediaNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
-  const code = /^[PKS][0-9]{4}(?:_[0-9])?$/i.test(number);
+  const code = shortCodes.has(number.toUpperCase()) || /^[PKS][0-9]{4}(?:_[0-9])?$/i.test(number);
   const train = trainEnd.test(number);
   const prefix = prefixes.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
