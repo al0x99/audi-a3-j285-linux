@@ -1181,6 +1181,16 @@
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/77"
   },
   {
+    "id": "a6-avant-mh2p-er-p2711",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "C8 Avant",
+    "years": [2020],
+    "train": "MH2p_ER_AUG35_P2711",
+    "summary": "The driver reported the ER train on this Avant. The head-up display tests used third-party software.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/32"
+  },
+  {
     "id": "etron-mh2p-er-p2711",
     "kind": "version",
     "models": ["e-tron"],

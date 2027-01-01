@@ -113,6 +113,12 @@ body:
     validations:
       required: true
   - type: input
+    id: repeat
+    attributes:
+      label: Did the result vary between starts?
+      description: If you already saw different results, give the number of starts for each. List any changes to the phone, app or add-on separately from the MMI version. No extra drive is needed.
+      placeholder: I saw the turn in the cluster on all three starts. The HUD showed only the street name on one of them.
+  - type: input
     id: hardware
     attributes:
       label: Equipment, if known
