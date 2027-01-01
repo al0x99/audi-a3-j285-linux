@@ -70,6 +70,25 @@ The first P4398 window includes a switch to FM. In the second, the cluster staye
 
 Every completed run logged at least one display commit error. I kept the result **partial**, even when every player change in the window matched.
 
+### How long after the Audio reply did the radio appear?
+
+In the first P4398 radio run, the menu replied after **230 ms**. The first frame that matched the settled FM panel arrived **12.751 s later**. The table measures each event from the recorded Audio request on the host. A driver could recognise part of the panel sooner.
+
+I checked the first Audio selection in each of the six sessions above. I used the same reference for both interfaces, a steady 88.3 MHz image from the two radio runs. Each match required all 206,976 RGB pixels in the panel to agree. The previous frame still differed.
+
+| Session | Menu reply | First sample with both units on Audio | Previous different frame | First exact FM frame |
+|---|---:|---:|---:|---:|
+| P4398 radio | 0.230 s | 3.158 s | 12.647 s | 12.981 s |
+| P3853 radio | 0.362 s | 1.869 s | 12.351 s | 12.680 s |
+| P4398 player, first run | 0.404 s | 2.412 s | 12.337 s | 12.671 s |
+| P3853 player, interrupted | Unverified | Unverified | Unverified | Unverified |
+| P3853 player, completed | 0.334 s | 3.817 s | 12.157 s | 12.456 s |
+| P4398 player, second run | 0.450 s | No agreement | No match | No match |
+
+In all four matching cases, the cluster sent another display request before it reported Audio. I can measure the order of events, but cannot attribute the final image to the initial selection alone. In the last run I kept the first attempt separate from the retry. A later selection reached the player.
+
+These are elapsed times on the emulated bench with P3853 services. [Find a reference frame in your own recording](#when-does-a-recording-match-a-reference-frame).
+
 ### Did the cluster display a new image?
 
 The browser can receive a successful response even when the cluster gets only the two control rows. I ran the same menu sequence with each interface, using P3853 services and the SW0088 cluster. In two runs I sent the full image. In two more I sent only the control rows.
@@ -295,6 +314,25 @@ A first changes at frame 2, B at frame 3. The first offset is **+100,000 µs** (
 For one region, supply one `--box` or leave it out for the whole frame. The counter reports the longest span of adjacent pairs without a counted change. The span ends at the last matching sample. When another change follows, the counter also measures to that first different sample. For one [return to USB](firmware.md#why-does-the-usb-timer-start-at-010), I saw the same list in 28 frames spanning 9.37 s. The next frame was different at 9.77 s from the start of the list.
 
 The largest gap tells you how far apart two samples were. Changes can happen between them. With `--tolerance`, small differences can accumulate across pairs. Use the original capture times, since export and file modification times can change. Leave out `--source` and `--match-box` for this check.
+
+### When does a recording match a reference frame?
+
+Use `--find-frame` with a reference PNG and a recording. This example uses the [sample images](#try-the-frame-counter-check) and [times.csv](#how-much-time-passed-between-changes) above. The box leaves out the two extra rows in the reference.
+
+```sh
+uv run --with pillow tools/count_changes.py --find-frame samples/transport/002.png \
+  --box 0 0 1920 720 --frame-times times.csv samples/visible
+```
+
+```text
+Matching frames: 2 of 5. Matching runs: 1.
+Previous sample: frame 2 (+40000 us).
+First match: frame 3 (+140000 us). Last match in that run: frame 4 (+180000 us).
+```
+
+The preceding sample still differed at 40 ms. The first match at 140 ms tells you when the recording caught it. With `000.png` as the reference, the first two frames and the last frame match. The counter reports two runs and no previous sample.
+
+Use the whole image for matching resolutions or one shared `--box` for a smaller area. Every pixel counts, including black. With `--tolerance 1`, each colour channel may differ by one level from the fixed reference. Without a CSV the output gives frame numbers only. Time offsets start at the first sample. For the [Audio measurement](#how-long-after-the-audio-reply-did-the-radio-appear), I also subtracted the time from the first sample to the menu request.
 
 ### Which pixels match a source for the first time?
 

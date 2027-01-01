@@ -33,7 +33,7 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 - On [MIB2+ in the Q3 and Q7](docs/firmware.md#mib2-on-the-q3-and-q7), Audi lists [2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) as a starting version only for the Q3. [2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) is the update target for both.
 - [TT, TT RS and R8](docs/firmware.md#tt-tt-rs-and-r8-phone-displays) owners can compare a blank phone view between the dials with Audi's example.
 
-**Can the A3 cluster display the P4398 music player?** [On the bench](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3&evidence=bench&version=P4398) I saw USB titles, elapsed time and a progress bar between the dials. I ran the P4398 interface with P3853 services. [Two tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) show how I checked the pixels.
+**Can the A3 cluster display the P4398 music player?** [On the bench](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3&evidence=bench&version=P4398) I saw USB titles, elapsed time and a progress bar between the dials. I ran the P4398 interface with P3853 services. I checked [the player pixels](docs/firmware.md#the-p4398-player-on-an-a3-cluster) and [the time between a menu reply and the FM image](docs/results.md#how-long-after-the-audio-reply-did-the-radio-appear).
 
 ## What works
 
@@ -99,7 +99,7 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 | [`docs/drive`](docs/drive) | Driving demo: vehicle model in Python, road in Three.js, cluster in Canvas |
 | [`docs/models`](docs/models) | [Public records in JSON](docs/models/records.json), indexed by model, software and type of evidence |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
-| [`tools`](tools) | [Compare MMI components and settings](docs/firmware.md#compare-two-packages), [count pixel changes](docs/results.md#try-the-frame-counter-check), [locate recurring differences](docs/results.md#do-the-same-pixels-differ-in-every-pair), [match two recordings](docs/results.md#how-can-i-compare-recordings-that-start-at-different-times), [compare two screen areas](docs/results.md#which-area-changed-first), [time changes in a recording](docs/results.md#how-much-time-passed-between-changes) and [check a source against two captures](docs/results.md#which-pixels-match-a-source-for-the-first-time) |
+| [`tools`](tools) | [Compare MMI components and settings](docs/firmware.md#compare-two-packages), [count pixel changes](docs/results.md#try-the-frame-counter-check), [locate recurring differences](docs/results.md#do-the-same-pixels-differ-in-every-pair), [match two recordings](docs/results.md#how-can-i-compare-recordings-that-start-at-different-times), [compare two screen areas](docs/results.md#which-area-changed-first), [time changes](docs/results.md#how-much-time-passed-between-changes), [find a reference frame](docs/results.md#when-does-a-recording-match-a-reference-frame) and [check a source against two captures](docs/results.md#which-pixels-match-a-source-for-the-first-time) |
 | [`docs`](docs) | Architecture, results and dead ends |
 
 Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
