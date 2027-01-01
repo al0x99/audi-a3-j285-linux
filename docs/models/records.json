@@ -1348,7 +1348,7 @@
     "family": "MMI interface only",
     "cluster": "J285 SW0088",
     "summary": "I ran the P4398 player with P3853 services on an emulated A3 cluster. The USB title, timer and progress bar appeared between the dials. No phone was connected.",
-    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#the-p4398-player-on-an-a3-cluster"
+    "source": "https://github.com/al0x99/audi-mmi-cockpit/blob/main/docs/firmware.md#the-p4398-player-on-an-a3-cluster"
   },
   {
     "id": "a3-p3853",
@@ -1360,7 +1360,7 @@
     "train": "MHI3_ER_AU_P3853",
     "cluster": "J285 SW0088",
     "summary": "Original cluster software displayed a simulated map. No iPhone was connected. The CarPlay configuration examined targets the centre display.",
-    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/results.md#audis-own-smartphone-software"
+    "source": "https://github.com/al0x99/audi-mmi-cockpit/blob/main/docs/results.md#audis-own-smartphone-software"
   },
   {
     "id": "mhi3-er-p3853",
@@ -1372,7 +1372,7 @@
     "packageVersion": "1.0.11920",
     "part": "8W0 906 961 BA",
     "summary": "CarPlay route guidance and alternate screen settings are absent. Android Auto navigation status is disabled.",
-    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
+    "source": "https://github.com/al0x99/audi-mmi-cockpit/blob/main/docs/firmware.md#navigation-settings"
   },
   {
     "id": "mhi3-er-p4398",
@@ -1384,7 +1384,7 @@
     "packageVersion": "1.0.17208",
     "part": "8W0 906 961 DG",
     "summary": "CarPlay route guidance is enabled and the alternate screen is disabled. Android Auto navigation status is enabled.",
-    "source": "https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md#navigation-settings"
+    "source": "https://github.com/al0x99/audi-mmi-cockpit/blob/main/docs/firmware.md#navigation-settings"
   },
   {
     "id": "de-ppc",

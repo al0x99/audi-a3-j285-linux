@@ -44,9 +44,9 @@ Two cars with MIB3 can send the factory map from the head unit (J794) to the clu
 
 Neither link establishes whether the head unit can receive a second map from the phone. For example, a [Q4 owner running P3812](https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707) could still zoom Audi's map while Apple Maps was navigating. The [P3853 bench results](results.md#audis-own-smartphone-software) leave the second CarPlay display unconfirmed.
 
-The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) distinguishes full software identifiers (such as `MHI3_ER_AU_P3853`), four-digit versions and [combined software versions](firmware.md#versions-with-dots-and-an-optional-suffix). A model name alone can also be ambiguous. [Audi's 2021 A6/A7 table](https://static.nhtsa.gov/odi/tsbs/2021/MC-10189329-0001.pdf#page=43) lists MIB3 Basic, High and Premium depending on equipment and market.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) distinguishes full software identifiers (such as `MHI3_ER_AU_P3853`), four-digit versions and [combined software versions](firmware.md#versions-with-dots-and-an-optional-suffix). A model name alone can also be ambiguous. [Audi's 2021 A6/A7 table](https://static.nhtsa.gov/odi/tsbs/2021/MC-10189329-0001.pdf#page=43) lists MIB3 Basic, High and Premium depending on equipment and market.
 
-To compare your car, look up [turn symbols on 4397](firmware.md#do-turn-arrows-require-mmi-4420) or [reports of a phone map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#map=phone). Check the next turn on the windscreen and the source of the map between the dials separately.
+To compare your car, look up [turn symbols on 4397](firmware.md#do-turn-arrows-require-mmi-4420) or [reports of a phone map](https://al0x99.github.io/audi-mmi-cockpit/navigation/#map=phone). Check the next turn on the windscreen and the source of the map between the dials separately.
 
 ## How a frame is verified
 
