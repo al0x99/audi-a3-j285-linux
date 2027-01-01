@@ -68,7 +68,7 @@
         <span id="matches" role="status"></span>
         <a href="records.json" download>Download JSON</a>
       </div>
-      <p class="caveat">Try <strong>MU 1177</strong>, a full train or a series like <strong>36xx</strong>. Copy the address to share a listed train, MU, version or bulletin. <strong>Installed</strong> is the starting version. <strong>Update target</strong> is the intended release. PR codes identify equipment. These records can’t confirm which update fits.</p>
+      <p class="caveat">Try <strong>P4246 / MU 1320</strong> to match both numbers on one car. You can also search by MU, full train or series such as <strong>36xx</strong>. Copy the address to share a match. <strong>Installed</strong> is the starting version. <strong>Update target</strong> is the intended release. PR codes identify equipment. These records can’t confirm which update fits.</p>
       <p id="none" hidden>No matching records. Try just the four digits or choose all models to include packages without a vehicle assignment.</p>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
@@ -288,6 +288,78 @@
         <td><a class="permalink" href="#q5-p4212">MHI2Q_ER_AUG22_<wbr>P4212</a><small>MU 1177</small></td>
         <td>The owner asked about Google Maps in the cluster and listed the software already in the car.</td>
         <td><a href="https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80" aria-label="Version only for Q5 FY, MHI2Q_ER_AUG22_P4212">Version only</a></td>
+      </tr>
+      <tr id="a4-br-p4212" data-models="A4" data-numbers="4212 1177" data-kind="version" data-train="MHI2Q_ER_AUG22_P4212" data-mu="1177">
+        <th scope="row">A4 B9<small>2018 · Brazil · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a4-br-p4212">MHI2Q_ER_AUG22_<wbr>P4212</a><small>MU 1177</small></td>
+        <td>The driver recorded this pair before reporting P5092 and MU 1329 on the same car.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/118" aria-label="Version only for A4 B9, MHI2Q_ER_AUG22_P4212">Version only</a></td>
+      </tr>
+      <tr id="a5-ca-p4246" data-models="A5" data-numbers="4246 1320" data-kind="version" data-train="MHI2Q_US_AUG22_P4246" data-mu="1320">
+        <th scope="row">A5 Sportback<small>2018 · Canada · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a5-ca-p4246">MHI2Q_US_AUG22_<wbr>P4246</a><small>MU 1320</small></td>
+        <td>The first reading on a Canadian A5 pairs P4246 with MU 1320. The same driver later recorded P5087 with a lower MU number.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/102" aria-label="Version only for A5 Sportback, MHI2Q_US_AUG22_P4246">Version only</a></td>
+      </tr>
+      <tr id="s5-us-p4246" data-models="S5" data-numbers="4246 1320" data-kind="version" data-train="MHI2Q_US_AUG22_P4246" data-mu="1320">
+        <th scope="row">S5 B9 Sportback<small>2018 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#s5-us-p4246">MHI2Q_US_AUG22_<wbr>P4246</a><small>MU 1320</small></td>
+        <td>The owner reported both numbers on a US S5 with factory CarPlay.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/247" aria-label="Version only for S5 B9 Sportback, MHI2Q_US_AUG22_P4246">Version only</a></td>
+      </tr>
+      <tr id="q5-p4246" data-models="Q5" data-numbers="4246 1320" data-kind="version" data-train="MHI2Q_US_AUG22_P4246" data-mu="1320">
+        <th scope="row">Q5<small>2018 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q5-p4246">MHI2Q_US_AUG22_<wbr>P4246</a><small>MU 1320</small></td>
+        <td>The owner listed a factory virtual cockpit and asked whether it could show a full Apple Maps view.</td>
+        <td><a href="https://github.com/kamgurgul/mib2q-carplay/issues/30" aria-label="Version only for Q5, MHI2Q_US_AUG22_P4246">Version only</a></td>
+      </tr>
+      <tr id="sq5-us-p4246" data-models="SQ5" data-numbers="4246 1320" data-kind="version" data-train="MHI2Q_US_AUG22_P4246" data-mu="1320">
+        <th scope="row">SQ5 FY<small>2018 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#sq5-us-p4246">MHI2Q_US_AUG22_<wbr>P4246</a><small>MU 1320</small></td>
+        <td>The SQ5 owner copied the train and MU number from the current version screen.</td>
+        <td><a href="https://github.com/kamgurgul/mib2q-carplay/issues/137" aria-label="Version only for SQ5 FY, MHI2Q_US_AUG22_P4246">Version only</a></td>
+      </tr>
+      <tr id="a5-ca-p5087" data-models="A5" data-numbers="5087 1316" data-kind="version" data-train="MHI2Q_US_AUG22_P5087" data-mu="1316">
+        <th scope="row">A5 Sportback<small>2018 · Canada · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a5-ca-p5087">MHI2Q_US_AUG22_<wbr>P5087</a><small>MU 1316</small></td>
+        <td>The second reading on the same Canadian A5 pairs P5087 with MU 1316. The earlier reading was P4246 with MU 1320.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/102" aria-label="Version only for A5 Sportback, MHI2Q_US_AUG22_P5087">Version only</a></td>
+      </tr>
+      <tr id="s5-us-p5087" data-models="S5" data-numbers="5087 1316" data-kind="version" data-train="MHI2Q_US_AUG22_P5087" data-mu="1316">
+        <th scope="row">S5 B9 Sportback<small>2019 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#s5-us-p5087">MHI2Q_US_AUG22_<wbr>P5087</a><small>MU 1316</small></td>
+        <td>The owner gave both version numbers for a US S5 equipped with a head-up display.</td>
+        <td><a href="https://github.com/kamgurgul/mib2q-carplay/issues/41" aria-label="Version only for S5 B9 Sportback, MHI2Q_US_AUG22_P5087">Version only</a></td>
+      </tr>
+      <tr id="q5-p5087" data-models="Q5" data-numbers="5087 1316" data-kind="version" data-train="MHI2Q_US_AUG22_P5087" data-mu="1316">
+        <th scope="row">Q5 FY Prestige<small>2019 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q5-p5087">MHI2Q_US_AUG22_<wbr>P5087</a><small>MU 1316</small></td>
+        <td>The driver listed this train and MU number alongside a rectangular MMI touchpad.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/230" aria-label="Version only for Q5 FY Prestige, MHI2Q_US_AUG22_P5087">Version only</a></td>
+      </tr>
+      <tr id="q7-us-p5087" data-models="Q7" data-numbers="5087 1316" data-kind="version" data-train="MHI2Q_US_AUG22_P5087" data-mu="1316">
+        <th scope="row">Q7 4M<small>2019 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q7-us-p5087">MHI2Q_US_AUG22_<wbr>P5087</a><small>MU 1316</small></td>
+        <td>The Q7 owner reported both numbers and identified the instrument cluster separately.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/320" aria-label="Version only for Q7 4M, MHI2Q_US_AUG22_P5087">Version only</a></td>
+      </tr>
+      <tr id="a4-br-p5092" data-models="A4" data-numbers="5092 1329" data-kind="version" data-train="MHI2Q_ER_AUG22_P5092" data-mu="1329">
+        <th scope="row">A4 B9<small>2018 · Brazil · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a4-br-p5092">MHI2Q_ER_AUG22_<wbr>P5092</a><small>MU 1329</small></td>
+        <td>The second reading on the Brazilian A4 pairs P5092 with MU 1329. The earlier reading was P4212 with MU 1177.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/118" aria-label="Version only for A4 B9, MHI2Q_ER_AUG22_P5092">Version only</a></td>
+      </tr>
+      <tr id="a4-fis-p5092" data-models="A4" data-numbers="5092 1329" data-kind="version" data-train="MHI2Q_ER_AUG22_P5092" data-mu="1329">
+        <th scope="row">A4 B9<small>2019 · Analogue gauges with colour FIS</small></th>
+        <td><a class="permalink" href="#a4-fis-p5092">MHI2Q_ER_AUG22_<wbr>P5092</a><small>MU 1329</small></td>
+        <td>This A4 has analogue gauges with a colour display between them. The same software pair also appears on cars with a virtual cockpit.</td>
+        <td><a href="https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46" aria-label="Version only for A4 B9, MHI2Q_ER_AUG22_P5092">Version only</a></td>
+      </tr>
+      <tr id="a5-au-p5092" data-models="A5" data-numbers="5092 1329" data-kind="version" data-train="MHI2Q_ER_AUG22_P5092" data-mu="1329">
+        <th scope="row">A5 45 TFSI<small>2019 · Australia · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a5-au-p5092">MHI2Q_ER_AUG22_<wbr>P5092</a><small>MU 1329</small></td>
+        <td>The Australian A5 owner reported the ER train and MU 1329. The train alone would not have identified the market.</td>
+        <td><a href="https://github.com/kamgurgul/mib2q-carplay/issues/128" aria-label="Version only for A5 45 TFSI, MHI2Q_ER_AUG22_P5092">Version only</a></td>
       </tr>
       <tr id="a1-mh2p-p2711" data-models="A1" data-numbers="2711" data-kind="version" data-train="MH2p_ER_AU_P2711">
         <th scope="row">A1 Sportback<small>2019</small></th>
