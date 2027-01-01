@@ -872,7 +872,7 @@
     "cluster": "Virtual Cockpit",
     "train": "MHI2_JP_AU37x_P0902",
     "muVersion": "0902",
-    "summary": "The owner first reported MU 0902, then confirmed the full train on the car. Both end in 0902.",
+    "summary": "The owner confirmed both readings on the car. Their later CarPlay test used third-party display software, so this record covers the software versions only.",
     "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8280052317"
   },
   {

@@ -6,6 +6,20 @@ const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
 const displayHint = empty.querySelector('span');
 const mapHint = document.querySelector('#map-hint');
+const reading = document.querySelector('#reading');
+const readingLink = reading?.querySelector('a');
+const readings = new Map(Object.entries(JSON.parse(document.querySelector('#readings')?.textContent || '{}')));
+
+function softwareReading(query) {
+  const words = query.trim().toUpperCase().replace(/\s+/g, ' ')
+    .replace(/\bMU(?: SOFTWARE)?[ :]+(?=\d{4}$)/, 'MU').split(' ');
+  const version = words.pop();
+  const models = readings.get(version);
+  if (!models) return;
+  const prefix = words.join(' ').replace(/^AUDI /, '');
+  const model = models.find(name => name.toUpperCase() === prefix);
+  if (!prefix || model) return { model, version };
+}
 
 function normalise(text) {
   return text.toLowerCase().replace(/[\s_-]+/g, '');
@@ -69,6 +83,17 @@ function search() {
   displayHint.hidden = selected.length === 0;
   mapHint.hidden = !selected.some(select => select.id === 'map' && select.value === 'no-phone');
   empty.hidden = matches > 0;
+  const result = matches ? null : softwareReading(input.value);
+  if (reading) reading.hidden = !result;
+  if (result && readingLink) {
+    const { model, version } = result;
+    const params = new URLSearchParams();
+    if (model) params.set('model', model);
+    params.set('evidence', 'version');
+    params.set('version', version);
+    readingLink.href = '../models/#' + params;
+    readingLink.textContent = 'View software records for ' + (model ? model + ' ' : '') + version;
+  }
   count.textContent = matches === 1 ? '1 match' : `${matches} matches`;
 }
 
@@ -85,7 +110,8 @@ for (const node of table.querySelectorAll('tbody th, tbody td:nth-child(2), .pho
 }
 
 function shareable(query) {
-  return query.length <= input.maxLength && query.split(' ').every(term => term && publicTerms.has(term.toLowerCase()));
+  return query.length <= input.maxLength && (Boolean(softwareReading(query)) ||
+    query.split(' ').every(term => term && publicTerms.has(term.toLowerCase())));
 }
 
 function change() {

@@ -73,13 +73,19 @@ To compare cars, copy the train from the **5F infotainment unit**. In [one Q2 sc
 
 You can also search by the part before the last underscore. Compare [Q2 and SQ2 (MHI2_ER_AU276)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_ER_AU276), [a Japanese Q2 (MHI2_JP_AU276)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_JP_AU276) and [A3 and RS3 8V (MHI2_ER_AU37x)](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2_ER_AU37X). The [RS3 owner](https://github.com/mib2h/mib2h-cluster-map/issues/329) gave P5089 without an MU reading, so the RS3 appears under [P5089](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5089) and drops out when you add MU 1326.
 
-Some owners used third-party software or adapters. I recorded the versions only. These reports cannot establish factory display behaviour or which update fits a car.
+Some owners used third-party software or adapters. I keep those cars under **Version only**. If a navigation search finds no route report, try a model and a full train, a short code or an MU number. The link to the software records keeps your model selection.
 
 ### Are P0901 and P0902 from the same MMI train?
 
 The [Q2 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/104#issuecomment-7846075145) reported `MHI2_TW_AU276_P0901`. The [2018 A3 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/126) initially knew only MU 0902, then [confirmed the full train](https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8280052317) as `MHI2_JP_AU37x_P0902`. Both the market and the code before the last underscore differ.
 
 Search [AU276](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-AU276) for the Q2 and SQ2 readings across markets. Search [AU37x](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-AU37X) for the A3 and RS3. To narrow that down, compare [two 2018 A3s](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3+8V&year=2018&version=AU37X). The [other A3](https://github.com/chefranov/mhi2-au37x-carplay/issues/127) shows P4203 and MU 1168. The train suffix alone cannot tell you the MU reading.
+
+### Did the Japanese A3 show a phone map on P0902?
+
+The [owner’s follow-up](https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8281953804) describes a 2018 A3 8V with third-party display software. With the iPhone connected by cable, the driver saw Google Maps and turn arrows in the Virtual Cockpit. Audi’s own map appeared with the phone disconnected.
+
+The [software record](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3+8V&evidence=version&version=P0902) lists the train and MU number the owner read. What the factory system shows is still an open question. The [navigation search for A3 8V P0902](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A3+8V+P0902) points to the reading until a route report is available.
 
 ### Which number should I report?
 
