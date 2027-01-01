@@ -9,7 +9,7 @@ body:
 
         This report will be public. Type the values only. Leave out VINs, serial numbers, locations, photos, logs, keys and files.
 
-        If you also want to describe a route, use the [navigation form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml) instead.
+        If you also want to describe a route, use the [navigation form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml) instead.
   - type: input
     id: car
     attributes:
