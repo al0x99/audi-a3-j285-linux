@@ -1,0 +1,127 @@
+--- a/lab/navigation_session.py
++++ b/lab/navigation_session.py
+@@ -17,6 +17,7 @@
+ import zlib
+ 
+ from bench import LINUX, LIVE, save, sha256
++import livi_frame
+ import bap
+ import mmi_j285_lab as k28
+ import mmi_peer
+@@ -60,9 +61,27 @@
+     return bytes(raw)
+ 
+ 
++class StationaryPeer(mmi_peer.Peer):
++    """Require another ID2 after losing the link or changing the selected context."""
++
++    def serve(self):
++        try:
++            super().serve()
++        finally:
++            self.synced = False
++            self.cluster = None
++
++    def receive(self, kind, body):
++        previous = self.context
++        super().receive(kind, body)
++        if self.context != previous:
++            self.cluster = None
++
++
+ class Navigation:
+     def __init__(self, options, output):
+         self.output, self.options = output, options
++        self.livi = livi_frame.configured(options, LIVE)
+         self.test = options.nav_fsg is not None
+         self.fixed = self.test and not options.nav_drive
+         self.when = datetime(2026, 12, 29, 10, 0, tzinfo=ZONE) if self.fixed else None
+@@ -205,6 +224,10 @@
+             peer = navigation.peer
+             offered = navigation.frame
+             if offered is None or offered[0]["video_host_us"] > now or not peer.context:
++                # Withdraw an unconsumed LIVI reference if no replacement can be sent.
++                if (navigation.livi is not None and self.events
++                        and self.events[-1].get("video_source") == livi_frame.SOURCE):
++                    (self.root / "csi.bin").unlink(missing_ok=True)
+                 return
+             self.due = now + FRAME_US
+             video = peer.context == peer.wanted != mmi_peer.CONTEXTS["computer"]
+@@ -229,13 +252,46 @@
+             if self.image is None:
+                 return 0, 0
+             self.video_id += 1
+-            crc = zlib.crc32(self.image)
+             temp = self.root / "csi-video.tmp"
+-            with temp.open("wb") as stream:
+-                stream.write(struct.pack("<II", self.video_id, crc))
+-                stream.write(self.image)
++
++            def stage(image):
++                crc = zlib.crc32(image)
++                with temp.open("wb") as stream:
++                    stream.write(struct.pack("<II", self.video_id, crc))
++                    stream.write(image)
++                return crc
++
++            if navigation.livi is None:
++                crc = stage(self.image)
++            else:
++                self.rollback = self.image, data.copy(), navigation.livi.last
++                self.image, crc = navigation.livi.offer(
++                    navigation.peer, data, self.image, stage, vehicle_root=self.root)
+             temp.replace(self.root / f"csi-video-{self.video_id & 1}.bin")
+             return self.video_id, crc
++
++        def finalize_csi(self, temp, data, pixels):
++            # Rebuild the map with the same packet id if the staged tile has expired.
++            feed = navigation.livi
++            try:
++                age = feed.authorize(navigation.peer, self.root, data)
++                return (data["livi_mono_ns"] + age) // 1000
++            except livi_frame.Rejected as exc:
++                self.image, original, feed.last = self.rollback
++                data.clear()
++                data.update(original, livi_status=str(exc))
++                crc = zlib.crc32(self.image)
++                ref = struct.pack("<II", self.video_id, crc)
++                raster = self.root / "csi-video.tmp"
++                with raster.open("wb") as stream:
++                    stream.write(ref)
++                    stream.write(self.image)
++                raster.replace(self.root / f"csi-video-{self.video_id & 1}.bin")
++                data.update(video_id=self.video_id, video_crc32=crc)
++                temp.write_bytes(k28.csi_packet(self.frame, data["host_us"], pixels, ref))
++                return k28.mono_us()
++            finally:
++                self.rollback = None
+ 
+     return PeerInput
+ 
+@@ -249,7 +305,8 @@
+     def partner(root, *, live, media, viewer):
+         if not live or viewer != LIVE:
+             raise ValueError("The synthetic peer needs a live run")
+-        navigation.peer = mmi_peer.Peer(root, output, options.mmi_peer, single=navigation.test)
++        peer_class = StationaryPeer if navigation.livi is not None else mmi_peer.Peer
++        navigation.peer = peer_class(root, output, options.mmi_peer, single=navigation.test)
+         (root / "mmi.log").write_text("No P3853 in this run. MMI end of the serial link: lab/mmi_peer.py, SIMULATED.\n")
+         navigation.peer.start()
+         service = (bap.Vehicle(root, output, navigation.state, fsg=navigation.fsg, fixed=navigation.fixed)
+--- a/tools/mmi_j285_lab.py
++++ b/tools/mmi_j285_lab.py
+@@ -849,8 +849,13 @@
+         body = csi_packet(self.frame, data["host_us"], pixels, reference)
+         temp = self.root / "csi.tmp"
+         temp.write_bytes(body)
+-        now = mono_us()
++        now = self.finalize_csi(temp, data, pixels) if "livi_seq" in data else mono_us()
+         temp.replace(self.root / "csi.bin")
++        if "livi_view" in data:
++            receipt = [data["video_id"], data["livi_mono_ns"], now]
++            with (self.output / "view-csi.jsonl").open("ab") as log:
++                os.fchmod(log.fileno(), 0o600)
++                log.write((json.dumps(receipt) + "\n").encode())
+         packed = bytearray(pixels)
+         packed[0::4], packed[2::4] = pixels[2::4], pixels[0::4]
+         self.events.append(dict(data, sent_us=now, crc32=zlib.crc32(pixels),

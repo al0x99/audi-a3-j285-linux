@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# Linux-only private incremental builds. Keep the transferred QEMU trees intact.
+set -euo pipefail
+umask 077
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1748390400 PYTHONNOUSERSITE=1
+# decodetree code generation depends on Python set iteration order.
+export PYTHONHASHSEED=1
+cd "$(dirname "$0")/.."
+base=$PWD
+cache=$base/.local-mmi/linux
+name=qemu-11.1.3
+work=$cache/build
+profile=${1:-reference}
+case $profile in
+    reference|vector|vector-dac|k29|k29-dac|k29-memo-dac) ;;
+    k29-kvm-memo-dac|k29-kvm-memo-refresh-dac|k29-kvm-memo-refresh-speaker-dac|\
+    k29-kvm-memo-refresh-speaker-y0-dac) work=$cache/build-kvm ;;
+    k29-kvm-memo-refresh-clock-dac|k29-kvm-memo-refresh-clock-ipu-dac|\
+    k29-kvm-memo-refresh-clock-ipu-opt-dac|k29-kvm-memo-refresh-clock-ipu-simd-dac|\
+    k29-kvm-memo-refresh-clock-ipu-simd-scan-dac|k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-dac|\
+    k29-kvm-memo-refresh-clock-ipu-simd-scan-records-dac|\
+    k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-mmio-dac|k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-count-dac|\
+    k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-dac|k29-kvm-memo-refresh-clock-ipu-simd-scan-signals-dac) work=$cache/build-clock ;;
+    k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-msr-dac) work=$cache/build-msr ;;
+    *) echo 'Unknown profile. See lab/run.py --help for Linux build names.' >&2; exit 2 ;;
+esac
+mkdir -p "$cache/wheels" "$cache/bin"
+exec 9>"$cache/build.lock"
+flock -n 9 || exit 73
+archive=$cache/$name.tar.xz
+if [[ ! -f $archive ]]; then
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-filesize 240000000 \
+        --max-time 600 "https://download.qemu.org/$name.tar.xz" -o "$archive.part"
+    mv "$archive.part" "$archive"
+fi
+printf '%s  %s\n' 5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22 "$archive" | sha256sum -c -
+printf '%s  %s\n' 0e89c9bad213eb4c06c8e9608d4694582ab8320c4db70f1835a29a08686b6884 tools/mmi_eu_cache.inc | sha256sum -c -
+if [[ -d $work && ! -f $work/config.sha256 ]]; then
+    mv -T "$work" "$work.interrupted.$(date -u +%s).$$"
+fi
+if [[ ! -d $work ]]; then
+    sed -n '/^pip==/,/^WHEELS$/{ /^WHEELS$/!p; }' tools/mmi-j285-build > "$cache/wheels.txt"
+    test "$(wc -l < "$cache/wheels.txt")" -eq 4
+    if ! (cd "$cache/wheels" && sha256sum --quiet -c ../wheels.sha256 2>/dev/null); then
+        python3 -m pip --isolated download --disable-pip-version-check --require-hashes \
+            --only-binary=:all: --dest "$cache/wheels" -r "$cache/wheels.txt"
+        (cd "$cache/wheels" && sha256sum ./*.whl > ../wheels.sha256)
+    fi
+    # Apply the same overlay, wheel pins and configure options as K28.
+    mkdir -p "$work/tools" "$work/stage"
+    cp tools/{*.patch,*.c,*.inc,*.h} "$work/tools"
+    sed -e 's@^work=$(mktemp .*@work=$project/stage@' -e '/^trap /d' \
+        -e 's@--isolated download @--isolated download --no-index --find-links="$project/../wheels" @' \
+        -e 's@--prefix="$work/qemu"@--prefix=/usr --extra-cflags="-ffile-prefix-map=$work=/build/a3"@' \
+        -e '/^nice -n 10 ninja/,$d' tools/mmi-j285-build > "$work/tools/mmi-j285-build"
+    if [[ $profile == *-kvm-* ]]; then
+        sed -i 's/--enable-plugins --enable-tcg /--enable-plugins --enable-tcg --enable-kvm /' "$work/tools/mmi-j285-build"
+    fi
+    J285_QEMU_SOURCE="$archive" J285_EU_CACHE="$base/tools/mmi_eu_cache.inc" bash "$work/tools/mmi-j285-build"
+    if [[ $profile == *-clock-* ]]; then
+        patch --batch --fuzz=0 -p1 -d "$work/stage/$name" < lab/patches/clock.patch
+        sha256sum lab/patches/clock.patch > "$work/clock.sha256"
+    fi
+    if [[ $profile == *-msr-* ]]; then
+        patch --batch --fuzz=0 -p1 -d "$work/stage/$name" < lab/patches/kvm-msr.patch
+        sha256sum lab/patches/kvm-msr.patch > "$work/msr.sha256"
+    fi
+    sha256sum tools/{mmi-j285-build,*.patch} > "$work/config.sha256"
+fi
+sha256sum --quiet -c "$work/config.sha256"
+if [[ $profile == *-clock-* ]]; then sha256sum --quiet -c "$work/clock.sha256"; fi
+if [[ $profile == *-msr-* ]]; then sha256sum --quiet -c "$work/msr.sha256"; fi
+src=$work/stage/$name
+obj=$work/stage/build
+out=$cache/bin/$profile
+mkdir -p "$out"
+if [[ $profile == k29* ]]; then
+    printf '%s  %s\n' f2d4ec4585497098d529ac9682834f0ca3d451e59fdddec29f8e81ebc8d4d4af source/tools/mmi_gen9_raster.inc | sha256sum -c -
+    cache29=$work/cache-k29.inc
+    if [[ ! -f $cache29 ]]; then
+        python3 -B lab/cache.py tools/mmi_eu_cache.inc "$cache29"
+    fi
+    printf '%s  %s\n' 3993fe2412fd2c301f30dc593111a362c0129896ca7d02ac1127c924e988526b "$cache29" | sha256sum -c -
+fi
+if [[ $profile == *-dac ]]; then
+    patch -s --batch --fuzz=0 -o "$work/lpss.c" tools/mmi_lpss.c < lab/patches/dac.patch
+    if [[ $profile == *-speaker-* ]]; then
+        patch -s --batch --fuzz=0 --no-backup-if-mismatch "$work/lpss.c" < lab/patches/speaker.patch
+    fi
+    if [[ $profile == *-refresh-* ]]; then
+        patch -s --batch --fuzz=0 --no-backup-if-mismatch "$work/lpss.c" < lab/patches/refresh.patch
+    fi
+    if [[ $profile == *-clock-* ]]; then
+        patch -s --batch --fuzz=0 --no-backup-if-mismatch "$work/lpss.c" < lab/patches/clock-device.patch
+    fi
+    if [[ $profile == *-scan-signals-* ]]; then
+        patch -s --batch --forward --fuzz=0 --no-backup-if-mismatch "$work/lpss.c" < lab/patches/signals.patch
+    fi
+    if [[ $profile == *-scan-records-* ]]; then
+        patch -s --batch --forward --fuzz=0 --no-backup-if-mismatch "$work/lpss.c" < lab/patches/records.patch
+    fi
+fi
+if [[ $profile == *-clock-ipu-* ]]; then
+    patch -s --batch --fuzz=0 -o "$work/ipu.c" tools/mmi_ipu.c < lab/patches/clock-ipu.patch
+fi
+raster=source/tools/mmi_gen9_raster.inc
+gfx=tools/mmi_gfx.c
+if [[ $profile == *-memo-* ]]; then
+    scratch=$work/overlay
+    mkdir -p "$scratch/hw/display"
+    cp "$gfx" "$raster" "$scratch/hw/display/"
+    patch -s -d "$scratch" --batch --fuzz=0 -p1 < lab/patches/memo.patch
+    if [[ $profile == *-ipu-simd-* ]]; then
+        grep -qm1 -w avx2 /proc/cpuinfo || { echo "Missing CPU flag avx2" >&2; exit 1; }
+        patch -s -d "$scratch" --batch --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/simd.patch
+        if [[ $profile == *-simd-scan-* ]]; then
+            patch -s -d "$scratch" --batch --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/frame-dir.patch
+            if [[ $profile == *-scan-cost-* ]]; then
+                patch -s -d "$scratch" --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/scan-cost.patch
+                if [[ $profile == *-cost-count-* ]]; then
+                    patch -s -d "$scratch" --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/scan-count.patch
+                    cmp -s lab/patches/scan-count.inc "$src/hw/display/scan-count.inc" || cp lab/patches/scan-count.inc "$src/hw/display/"
+                fi
+            elif [[ $profile == *-scan-serial-* ]]; then
+                patch -s -d "$scratch" --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/serial8.patch
+                cmp -s lab/patches/serial8.inc "$src/hw/display/serial8.inc" || cp lab/patches/serial8.inc "$src/hw/display/"
+            fi
+        fi
+        generated=$(mktemp -d "$scratch/kernels.XXXXXXXX")
+        trap 'rm -f "$generated/lab_kernels8.inc"; rmdir "$generated"' EXIT
+        python3 -B lab/simd.py "$cache29" "$generated/lab_kernels8.inc"
+        for module in lab/patches/{sample8,pixel8,output8,raster8}.inc "$generated/lab_kernels8.inc"; do
+            cmp -s "$module" "$src/hw/display/${module##*/}" || cp "$module" "$src/hw/display/"
+        done
+    fi
+    if [[ $profile == *-ipu-opt-* ]]; then
+        patch -s -d "$scratch" --batch --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/scan-compare.patch
+        patch -s -d "$scratch" --batch --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/small-draws.patch
+    fi
+    if [[ $profile == *-y0-* ]]; then
+        patch -s -d "$scratch" --batch --fuzz=0 --no-backup-if-mismatch -p1 < lab/patches/y0.patch
+    fi
+    gfx=$scratch/hw/display/mmi_gfx.c
+    raster=$scratch/hw/display/mmi_gen9_raster.inc
+    cmp -s lab/patches/memo.inc "$src/hw/display/memo.inc" || cp lab/patches/memo.inc "$src/hw/display/"
+fi
+for target in include/mmi_usb_link.h hw/arm/{mmi_samv71,mmi_kss}.c hw/usb/mmi_j285_usb.c \
+    hw/i2c/mmi_lpss.c hw/display/{mmi_ipu.c,mmi_gen9.inc,mmi_gen9_raster.inc,mmi_eu_cache.inc}; do
+    original=tools/${target##*/}
+    case $profile:$target in
+        *-clock-ipu-*:hw/display/mmi_ipu.c) original=$work/ipu.c ;;
+        k29*:hw/display/mmi_gen9_raster.inc) original=$raster ;;
+        k29*:hw/display/mmi_eu_cache.inc) original=$cache29 ;;
+        *-dac:hw/i2c/mmi_lpss.c) original=$work/lpss.c ;;
+    esac
+    cmp -s "$original" "$src/$target" || cp "$original" "$src/$target"
+done
+if [[ $profile != reference ]]; then
+    for flag in f16c fma; do
+        grep -qm1 -w "$flag" /proc/cpuinfo || { echo "Missing CPU flag $flag" >&2; exit 1; }
+    done
+    sed '/^#include "mmi_gen9_raster.inc"/i #pragma GCC push_options\n#pragma GCC target("f16c,fma")\n#pragma GCC optimize("fp-contract=off")
+         /^#include "mmi_gen9_raster.inc"/a #pragma GCC pop_options' "$gfx" > "$work/gfx.c"
+    if [[ $profile == *-ipu-simd-* ]]; then
+        sed -i 's/^#pragma GCC target("f16c,fma")$/#pragma GCC target("avx2,f16c,fma")/' "$work/gfx.c"
+    fi
+else
+    cp tools/mmi_gfx.c "$work/gfx.c"
+fi
+cmp -s "$work/gfx.c" "$src/hw/display/mmi_gfx.c" || cp "$work/gfx.c" "$src/hw/display/mmi_gfx.c"
+graph=build.ninja
+if [[ $profile == *-cost-mmio-* ]]; then
+    # Keep upstream cputlb.c and the configured Ninja graph intact. Changing
+    # the compiler input makes Ninja rebuild this object in both directions.
+    tcg=$src/accel/tcg
+    printf '%s  %s\n' f5aa5cc4d5752aa179cac7344b58164ebbdf1c0451154fe75dc73f2dcf1a3a37 "$tcg/cputlb.c" | sha256sum -c -
+    patch -s --batch --forward --fuzz=0 -o "$work/scan-mmio.c" "$tcg/cputlb.c" < lab/patches/scan-mmio.patch
+    for module in "$work/scan-mmio.c" lab/patches/scan-mmio.inc; do
+        cmp -s "$module" "$tcg/${module##*/}" || cp "$module" "$tcg/"
+    done
+    graph=build-scan-mmio.ninja
+    test "$(grep -Fc ": c_COMPILER ../$name/accel/tcg/cputlb.c ||" "$obj/build.ninja")" -eq 1
+    sed 's@/accel/tcg/cputlb\.c ||@/accel/tcg/scan-mmio.c ||@' "$obj/build.ninja" > "$obj/$graph"
+    test "$(grep -Fc ": c_COMPILER ../$name/accel/tcg/scan-mmio.c ||" "$obj/$graph")" -eq 1
+fi
+nice -n 10 ninja -C "$obj" -f "$graph" -j "${JOBS:-20}" qemu-system-x86_64 qemu-system-arm
+if [[ $profile == *-kvm-* ]]; then
+    "$obj/qemu-system-x86_64" -accel help | grep -Fx kvm
+fi
+"$obj/qemu-system-arm" -machine help > "$work/boards"
+for model in samv71-lab kss-lab; do
+    grep -q "^$model " "$work/boards"
+done
+"$obj/qemu-system-x86_64" -device help > "$work/models"
+for model in apollo-emmc apollo-uart{0,1,2,3} apollo-xhci sam-usb apollo-host \
+             apollo-505 apollo-500 apollo-hda apollo-i2c{0,1,2,3} apollo-spi{0,1}; do
+    grep -q "\"$model\"" "$work/models"
+done
+cp "$src"/pc-bios/{bios-256k,kvmvapic,multiboot_dma}.bin "$src/include/plugins/qemu-plugin.h" "$src/COPYING" "$out/"
+for binary in qemu-system-{x86_64,arm}; do
+    install -m 700 "$obj/$binary" "$out/$binary.new"
+    mv "$out/$binary.new" "$out/$binary"
+    "$out/$binary" -version
+done
+cp "$work/gfx.c" "$out/mmi_gfx.c"
+(
+    cd "$src"
+    sha256sum include/mmi_usb_link.h hw/arm/{mmi_samv71,mmi_kss}.c hw/usb/mmi_j285_usb.c \
+        hw/i2c/mmi_lpss.c hw/display/{mmi_gfx.c,mmi_ipu.c,mmi_gen9.inc,mmi_gen9_raster.inc,mmi_eu_cache.inc}
+    if [[ $profile == *-memo-* ]]; then sha256sum hw/display/memo.inc; fi
+    if [[ $profile == *-ipu-simd-* ]]; then
+        sha256sum hw/display/{sample8,pixel8,output8,raster8,lab_kernels8}.inc
+    fi
+    if [[ $profile == *-clock-* ]]; then
+        sha256sum include/qemu/timer.h accel/tcg/tcg-all.c system/cpu-timers.c util/qemu-timer.c
+    fi
+    if [[ $profile == *-msr-* ]]; then sha256sum target/i386/kvm/kvm.c; fi
+    if [[ $profile == *-cost-mmio-* ]]; then sha256sum accel/tcg/{cputlb.c,scan-mmio.c,scan-mmio.inc}; fi
+    if [[ $profile == *-cost-count-* ]]; then sha256sum hw/display/scan-count.inc; fi
+) > "$out/inputs.sha256"
+{
+    echo "profile=$profile"
+    gcc --version | head -n 1
+    ld --version | head -n 1
+    ninja --version
+    sha256sum "$work/tools/mmi-j285-build" | sed 's@  .*@  configured-recipe@'
+    sha256sum lab/build lab/cache.py tools/{mmi-j285-build,*.patch}
+    if [[ $profile == *-dac ]]; then sha256sum lab/patches/dac.patch; fi
+    if [[ $profile == *-refresh-* ]]; then sha256sum lab/patches/refresh.patch; fi
+    if [[ $profile == *-speaker-* ]]; then sha256sum lab/patches/speaker.patch; fi
+    if [[ $profile == *-y0-* ]]; then sha256sum lab/patches/y0.patch; fi
+    if [[ $profile == *-memo-* ]]; then sha256sum lab/patches/memo.{patch,inc}; fi
+    if [[ $profile == *-clock-* ]]; then sha256sum lab/patches/clock{,-device}.patch; fi
+    if [[ $profile == *-clock-ipu-* ]]; then sha256sum lab/patches/clock-ipu.patch; fi
+    if [[ $profile == *-ipu-opt-* ]]; then sha256sum lab/patches/{scan-compare,small-draws}.patch; fi
+    if [[ $profile == *-ipu-simd-* ]]; then
+        sha256sum lab/simd.py lab/patches/simd.patch lab/patches/{sample8,pixel8,output8,raster8}.inc
+        if [[ $profile == *-simd-scan-* ]]; then sha256sum lab/patches/frame-dir.patch; fi
+        if [[ $profile == *-scan-cost-* ]]; then sha256sum lab/patches/scan-cost.patch; fi
+        if [[ $profile == *-cost-mmio-* ]]; then sha256sum lab/patches/scan-mmio.{patch,inc}; fi
+        if [[ $profile == *-cost-count-* ]]; then sha256sum lab/patches/scan-count.{patch,inc}; fi
+        if [[ $profile == *-scan-serial-* ]]; then sha256sum lab/patches/serial8.{patch,inc}; fi
+        if [[ $profile == *-scan-signals-* ]]; then sha256sum lab/patches/signals.patch; fi
+        if [[ $profile == *-scan-records-* ]]; then sha256sum lab/patches/records.patch; fi
+        if [[ $profile == *-msr-* ]]; then sha256sum lab/patches/kvm-msr.patch; fi
+    fi
+} > "$out/provenance"
+(cd "$out" && sha256sum qemu-system-* *.bin *.h *.c inputs.sha256 provenance > MANIFEST)

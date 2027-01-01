@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A3 Virtual Lab</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-mode="livi">
+<header>
+  <div class="top">
+    <h1><span>A3</span> Virtual Lab</h1>
+    <div class="head-tools"><span id="status" role="status">Connessione</span>
+      <button id="capture" data-live><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg> Cattura</button>
+    </div>
+  </div>
+  <nav aria-label="Modalità del banco">
+    <button data-mode="livi" aria-pressed="true">LIVI</button>
+    <button data-mode="drive">Driving Simulator</button>
+    <button data-mode="audi">Audi Original</button>
+    <button data-mode="hybrid">Audi Hybrid</button>
+    <button data-mode="apple">Apple Simulator</button>
+    <button data-mode="ultra">Ultra Experimental</button>
+  </nav>
+</header>
+<main>
+  <section id="replay" hidden>
+    <div class="section-head"><h2 id="replayTitle"></h2><span id="runLabel"></span></div>
+    <div id="archive" hidden>
+      <label for="recording">Prova</label>
+      <select id="recording"></select>
+      <div id="chapters" role="group" aria-label="Vai alla scena"></div>
+    </div>
+    <video id="film" controls playsinline preload="metadata" aria-labelledby="replayTitle" aria-describedby="replayDesc"></video>
+    <p id="replayDesc"></p>
+  </section>
+  <section id="apple" hidden>
+    <h2>CarPlay Simulator</h2>
+    <div id="g04" hidden>
+      <div class="section-head">
+        <span id="g04Origin" class="subtitle"></span>
+        <button id="g04Action" type="button"></button>
+      </div>
+      <canvas id="g04Image" hidden aria-label="Finestra secondaria G04"></canvas>
+      <div class="g04-info"><span id="g04State"></span><span>Registrazione disattivata</span></div>
+      <p id="g04Privacy"></p>
+    </div>
+    <div id="appleHelp">
+    <p class="subtitle">Nessun flusso Apple attivo</p>
+    <ol>
+      <li>Collega l’iPhone al Mac con un cavo dati. Sbloccalo e silenzia le notifiche.</li>
+      <li>In Device Hub seleziona l’iPhone e apri <strong>Device → CarPlay Simulator</strong>.</li>
+      <li>Conferma sul telefono e scegli <strong>Widescreen Navigation</strong> per provare la seconda finestra.</li>
+    </ol>
+    <p>La cattura è disattivata. Il banco locale non riceve dati personali, microfono o schermo del telefono.</p>
+    </div>
+  </section>
+  <section id="workbench" aria-label="Veicolo simulato">
+    <div id="roadView" hidden>
+      <canvas id="windshield" aria-label="Strada virtuale vista dal posto di guida"></canvas>
+      <div id="roadOverlay"><b id="limit">—</b><span id="place"></span></div>
+      <p id="noRoad" hidden>WebGL non disponibile. Il veicolo simulato e gli strumenti restano attivi.</p>
+    </div>
+    <div class="section-head">
+      <h2 id="pairTitle">Strumentazione LIVI</h2><span id="origin">LIVI NATIVE · SIMULATED</span>
+    </div>
+    <div id="displayWall">
+      <figure id="leftDisplay">
+        <div class="surface">
+          <canvas id="cluster" width="1920" height="720" aria-label="Finestra Cluster di LIVI"></canvas>
+          <canvas id="plane" width="1920" height="720" aria-label="Piano A1 del J285 emulato" hidden></canvas>
+          <canvas id="concept" width="1920" height="720" aria-label="Quadro indipendente simulato" hidden></canvas>
+        </div>
+        <figcaption><span id="clusterLabel">Cluster</span><output id="clusterRate"></output></figcaption>
+      </figure>
+      <figure id="rightDisplay">
+        <div class="surface">
+          <canvas id="main" width="1280" height="720" aria-label="Display principale LIVI sensibile al tocco"></canvas>
+          <canvas id="navigator" width="1536" height="720" aria-label="Navigazione locale simulata" hidden></canvas>
+        </div>
+        <figcaption><span id="mainLabel">Main · 1280 × 720</span><output id="mainRate"></output></figcaption>
+      </figure>
+    </div>
+    <p id="disconnected" hidden>Banco spento. Per collegare i display, avvia <code>./audi-lab livi paired</code>.</p>
+    <div id="telemetry">
+      <div><small>Velocità</small><span><b id="kmh">—</b> km/h</span></div>
+      <div><small>Motore</small><span><b id="rpm">—</b> giri/min</span></div>
+      <div><small>Cambio</small><span><b id="gear">—</b></span></div>
+      <div><small>Autonomia</small><span><b id="range">—</b> km</span></div>
+      <div><small>Carburante</small><span><b id="fuel">—</b> l</span></div>
+      <div><small>Olio</small><span><b id="oil">—</b> °C</span></div>
+    </div>
+    <fieldset id="controls" disabled>
+      <legend>Comandi del banco</legend>
+      <section>
+        <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="m3 10 7 2m4 0 7-2m-9 4v7"/></svg>Guida</h3>
+        <div class="select" id="cycle">
+          <button data-scenario="park">Sosta</button><button data-scenario="city">Città</button>
+          <button data-scenario="highway">Autostrada</button><button data-scenario="manual">Manuale</button>
+        </div>
+        <div id="trip"><span id="progress"></span></div>
+        <p id="driveNote"></p>
+        <div id="manual" hidden>
+          <div class="select" aria-label="Selettore automatico">
+            <button data-gear="P">P</button><button data-gear="R">R</button><button data-gear="N">N</button>
+            <button data-gear="D">D</button><button data-gear="S">S</button>
+          </div>
+          <div class="row" id="pedals">
+            <button data-pedal="left" aria-label="Sterza a sinistra">←</button>
+            <button data-pedal="brake">Freno</button><button data-pedal="gas">Accelera</button>
+            <button data-pedal="right" aria-label="Sterza a destra">→</button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h3><svg viewBox="0 0 24 24"><path d="M9 17V5l12-2v12"/><ellipse cx="6" cy="17" rx="3" ry="3"/><ellipse cx="18" cy="15" rx="3" ry="3"/></svg>Multimedia</h3>
+        <div class="row" id="media">
+          <button data-key="previous" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M6 5v14m13-14L9 12l10 7Z"/></svg></button>
+          <button id="play">Riproduci</button>
+          <button data-key="next" aria-label="Successivo"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button>
+          <button id="listen" aria-pressed="false">Ascolta</button>
+        </div>
+        <div class="range"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="40"><output id="volumeText">—</output></div>
+        <p id="track"></p>
+      </section>
+      <section>
+        <h3><svg viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m0 14 1-4-4-1m18-4-4-1 1-4m0 14-1-4 4-1"/></svg>Abitacolo</h3>
+        <div class="row" id="climate">
+          <button id="tempDown" aria-label="Riduci temperatura">−</button><output id="temp">—</output>
+          <button id="tempUp" aria-label="Aumenta temperatura">+</button>
+          <button id="night" aria-pressed="false">Notte</button>
+          <button id="door" aria-pressed="false">Portiera</button>
+        </div>
+        <div class="range"><label for="fan">Ventola</label><input id="fan" type="range" min="0" max="6"><output id="fanText">—</output></div>
+        <p id="comfort"></p>
+      </section>
+      <section class="wide" id="steering">
+        <h3>Volante</h3>
+        <div class="row">
+          <button data-key="back">Indietro</button><button data-key="wheel_up" aria-label="Rotella su">↑</button>
+          <button data-key="ok">OK</button><button data-key="wheel_down" aria-label="Rotella giù">↓</button>
+          <button data-key="view">VIEW</button>
+        </div>
+        <button id="readback">Verifica segnali VSS</button>
+      </section>
+      <section class="wide" id="projection" hidden>
+        <h3>Sorgente simulata</h3>
+        <div class="row"><button data-source="map">Mappa</button><button data-source="music">Musica</button>
+          <button data-source="instruments">Strumenti</button><button data-source="video">Video in P</button></div>
+        <div class="row" id="callActions">
+          <button data-call="call" disabled>Simula chiamata</button>
+          <button data-call="answer" disabled>Rispondi</button>
+          <button data-call="hangup" disabled>Chiudi</button>
+        </div>
+        <p id="callHint" role="status"></p>
+      </section>
+      <section class="wide" id="simulation" hidden>
+        <h3>Proiezione locale</h3>
+        <div class="row"><button id="ring">Simula chiamata</button><button id="answer" hidden>Rispondi</button>
+          <button id="layout">Cambia quadranti</button><button id="disconnect">Scollega</button></div>
+      </section>
+    </fieldset>
+    <output id="notice" role="status"></output>
+  </section>
+</main>
+<footer><span id="scope">Segnali simulati · Nessuna vettura collegata</span><span>Based on LIVI by Lasse Heitgres (<a href="https://github.com/f-io/LIVI" target="_blank" rel="noopener noreferrer">https://github.com/f-io/LIVI</a>)</span></footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+vm=p3853-telemetry-vm
+web=p3853-telemetry
+run=(uv run --offline --no-project --python 3.12 --script tools/mmi_telemetry.py)
+
+case "${1:-start}" in
+  stop)
+    for service in "$web" "$vm"; do
+      if tmux has-session -t "=$service" 2>/dev/null; then
+        tmux kill-session -t "=$service"
+      fi
+    done
+    exit 0 ;;
+  status) exec "${run[@]}" --status ;;
+  start) ;;
+  *) echo 'Usage: mmi-telemetry [start|status|stop]' >&2; exit 2 ;;
+esac
+for cmd in qemu-system-aarch64 tmux uv curl; do
+  command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }
+done
+mkdir -p .local-mmi/telemetry
+for file in .local-mmi/{linux-jammy,ivi.cpio,backend/full.cpio}; do
+  test -s "$file" || { echo "Missing $file. Prepare the P3853 full profile first." >&2; exit 1; }
+done
+if ! tmux has-session -t "=$vm" 2>/dev/null; then
+  printf '%s  %s\n' 75b6003ed539bc2cd916f2a4a16585e40017c36ac47902bc8cc7e2b1a35f6dea .local-mmi/linux-jammy | shasum -a 256 -c -
+  tmux new-session -d -s "$vm" -c "$PWD" 'exec ./tools/mmi-backend --supervise telemetry'
+fi
+if ! tmux has-session -t "=$web" 2>/dev/null; then
+  tmux new-session -d -s "$web" -c "$PWD" "exec ${run[*]}"
+fi
+curl --noproxy '*' -fsS --retry 4 --retry-connrefused --retry-delay 1 --max-time 3 http://localhost:29734/ |
+  cmp -s - tools/mmi_telemetry.html || { echo 'Unexpected or unavailable telemetry display' >&2; exit 1; }
+exec "${run[@]}" --status --wait

@@ -1,0 +1,379 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+backend=$PWD/.local-mmi/backend
+kernel=.local-mmi/linux-jammy
+image=$backend/service.cpio
+umask 077
+
+stop_session() {
+  local service=$1 owner deadline
+  owner=$(tmux display-message -p -t "=$service:" '#{pane_pid}')
+  [[ $owner =~ ^[1-9][0-9]+$ ]] || exit 1
+  tmux kill-session -t "=$service"
+  # A new guest needs the previous supervisor to release its sockets.
+  deadline=$((SECONDS + 8))
+  while kill -0 "$owner" 2>/dev/null; do
+    if (( SECONDS >= deadline )); then
+      echo "$service still running (pid=$owner)" >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+}
+
+case "${1:-start}" in
+  sources)
+    shift
+    exec python3 -B tools/mmi_sources.py "$@" ;;
+  mcp)
+    if (( $# == 1 )); then exec node tools/mmi_status.mjs --mcp; fi
+    if (( $# == 2 )); then
+      case "$2" in
+        --build) exec python3 -B tools/mmi_mcp.py ;;
+        --j285) exec node tools/mmi_status.mjs --mcp --j285 ;;
+      esac
+    fi
+    echo 'Usage: mmi-backend mcp [--build|--j285]' >&2
+    exit 2 ;;
+  esel)
+    shift
+    exec python3 -B tools/mmi_esel_arm.py "$@" ;;
+  j285)
+    shift
+    case "${1:-}" in
+      --viewer)
+        shift
+        exec uv run --no-project --python 3.12 --script tools/mmi_j285_viewer.py "$@" ;;
+      --check-fpk)
+        shift
+        exec uv run --no-project --python 3.12 --script tools/mmi_j285_fpk.py "$@" ;;
+      --check-audio)
+        shift
+        exec uv run --no-project --python 3.12 --script tools/mmi_j285_audio.py "$@" ;;
+      --check|--cockpit)
+        (( $# == 1 )) || exit 2
+        exec node tools/mmi_status.mjs --j285 "$1" ;;
+      --start)
+        shift
+        options=
+        for arg in "$@"; do
+          case "$arg" in
+            --media|--telemetry|--hda|--dac) options+=" $arg" ;;
+            *) echo 'Usage: mmi-backend j285 --start [--media] [--telemetry] [--hda] [--dac]' >&2; exit 2 ;;
+          esac
+        done
+        if tmux has-session -t '=p3853-j285' 2>/dev/null; then
+          echo 'J285 session already started. Use j285 --status or j285 --stop.' >&2
+          exit 1
+        fi
+        if [[ ! -x .local-mmi/j285/qemu-apl/qemu-system-arm || ! -x .local-mmi/j285/qemu-apl/qemu-system-x86_64 ]]; then
+          echo 'Build both emulators with ./tools/mmi-backend j285 --build first.' >&2
+          exit 1
+        fi
+        if [[ $options == *" --dac"* ]]; then
+          PYTHONPATH="$PWD/tools" python3 -B -c '
+from mmi_j285_board import QEMU, require_dac
+try:
+    require_dac(QEMU)
+except RuntimeError as error:
+    raise SystemExit(error)'
+        fi
+        command -v uv >/dev/null
+        instance=$(python3 -c 'import time; print(time.monotonic_ns())')
+        tmux new-session -d -s p3853-j285 -c "$PWD" -e "MMI_J285_ROOT=$PWD" \
+          -e "MMI_J285_RUN=$instance" \
+          "exec ./tools/mmi-backend j285 --live$options"
+        echo 'Starting J285, SAMV71B and P3853. Check with ./tools/mmi-backend j285 --status'
+        if ! curl --noproxy '*' -fs --max-time 1 --retry 8 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3856/cluster | python3 -c '
+import json, sys
+try:
+    state = json.loads(sys.stdin.buffer.read(8192))
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if isinstance(state, dict) and state.get("native") is True
+         and state.get("instance") == sys.argv[1] else 1)' "$instance" ||
+            ! tmux has-session -t '=p3853-j285' 2>/dev/null; then
+          echo 'Cannot reach the J285 viewer. Check ./tools/mmi-backend j285 --status' >&2
+          exit 1
+        fi
+        if [[ $options == *" --telemetry"* ]]; then
+          echo 'http://localhost:3856/telemetry?display=both&central=map'
+          echo 'http://localhost:3856/telemetry?display=both&central=tilt'
+        else
+          echo 'http://localhost:3856/?display=both&map=osm&quadro=j285&central=map'
+        fi
+        if [[ -f .local-mmi/j285/esel/renderer.cpio ]]; then
+          echo 'The P3853 ESEL graphics guest will start after both peers synchronize.'
+        fi
+        exit ;;
+      --stop)
+        (( $# == 1 )) || exit 2
+        if tmux has-session -t '=p3853-j285' 2>/dev/null; then
+          root=$(tmux show-environment -t '=p3853-j285' MMI_J285_ROOT)
+          [[ $root == "MMI_J285_ROOT=$PWD" ]] || exit 1
+          stop_session p3853-j285
+        fi
+        exit 0 ;;
+    esac
+    for arg in "$@"; do
+      if [[ $arg == --live || $arg == --controls-test || $arg == --player ]]; then
+        exec uv run --no-project --python 3.12 --script tools/mmi_j285_board.py "$@"
+      fi
+    done
+    exec python3 -B tools/mmi_j285_board.py "$@" ;;
+  webradio)
+    if [[ $# -lt 2 || $# -gt 3 || ! $2 =~ ^[123]$ || ( $# == 3 && $3 != --listen ) ]]; then
+      echo 'Usage: mmi-backend webradio 1|2|3 [--listen]' >&2
+      exit 2
+    fi
+    url="https://icestreaming.rai.it/$2.mp3"
+    if [[ ${3:-} == --listen ]]; then
+      exec ffplay -nodisp -loglevel error -volume 20 "$url"
+    fi ;;
+  radio-menu)
+    shift
+    exec uv run --no-project --python 3.12 --script tools/mmi_radio_menu.py "$@" ;;
+  radio-audio)
+    if (( $# != 1 )); then echo 'Usage: mmi-backend radio-audio' >&2; exit 2; fi
+    MMI_RADIO_AUDIO=1 exec ./tools/mmi-backend easylink --radio ;;
+  easylink)
+    if [[ $# == 2 && $2 == --radio ]]; then
+      MMI_EASYLINK=1 exec ./tools/mmi-backend radio
+    fi
+    if (( $# != 1 )); then echo 'Usage: mmi-backend easylink [--radio]' >&2; exit 2; fi
+    exec uv run --no-project --python 3.12 --script tools/mmi_mailbox.py ;;
+  stop)
+    for service in p3853-rudi p3853-backend; do
+      if tmux has-session -t "=$service" 2>/dev/null; then
+        stop_session "$service"
+      fi
+    done
+    exit 0 ;;
+  status) exec node tools/mmi_status.mjs ;;
+  services) exec node tools/mmi_status.mjs --services ;;
+  check) exec node tools/mmi_status.mjs --check ;;
+  vehicle) exec node tools/mmi_status.mjs --vehicle ;;
+  cockpit)
+    if [[ -S $backend/cluster.sock ]]; then exec node tools/mmi_status.mjs --cockpit --cluster; fi
+    exec node tools/mmi_status.mjs --cockpit ;;
+  --supervise)
+    log="$backend/lifecycle.log"
+    if [[ ${2:-} == telemetry ]]; then log="$PWD/.local-mmi/telemetry/lifecycle.log"; fi
+    vm=
+    # shellcheck disable=SC2329 # Invoked by the signal trap below.
+    stop_vm() {
+      trap '' HUP TERM INT
+      if [[ -n $vm ]]; then
+        kill -TERM "$vm" 2>/dev/null || true
+        wait "$vm" || true
+        printf '%s VM stopped pid=%d\n' "$(date -u +%FT%TZ)" "$vm" >> "$log"
+      fi
+      exit 0
+    }
+    trap 'stop_vm' HUP TERM INT
+    failures=0
+    while (( failures < 3 )); do
+      start=$SECONDS
+      code=0
+      printf '%s VM starting\n' "$(date -u +%FT%TZ)" >> "$log"
+      # Bash defers signal traps during a foreground pipeline. A background
+      # child plus wait lets the supervisor forward a tmux hangup immediately.
+      ./tools/mmi-backend --vm "${2:-start}" > >(tee -a "$log") 2>&1 &
+      vm=$!
+      wait "$vm" || code=$?
+      vm=
+      elapsed=$((SECONDS - start))
+      printf '%s VM exited code=%d uptime=%ds\n' "$(date -u +%FT%TZ)" "$code" "$elapsed" >> "$log"
+      if (( elapsed < 120 )); then failures=$((failures + 1)); else failures=0; fi
+      if (( failures < 3 )); then sleep 3; fi
+    done
+    echo 'Repeated startup failures, see lifecycle.log' >&2
+    exit 1 ;;
+  --vm)
+    if [[ ${2:-} == cluster-radio || ${2:-} == cluster-media ]]; then
+      exec "${MMI_PYTHON:-python3}" -B tools/mmi_rstp.py --cluster-vm "--${2#cluster-}"
+    elif [[ ${2:-} == cluster ]]; then
+      exec "${MMI_PYTHON:-python3}" -B tools/mmi_rstp.py --cluster-vm
+    fi
+    name=MMI-Java
+    extra=()
+    memory=2560
+    socket=$backend/rudi.sock
+    if [[ ${2:-} == telemetry ]]; then
+      name=MMI-Telemetry
+      socket=$PWD/.local-mmi/telemetry/rudi.sock
+    fi
+    network="user,id=private,restrict=on,hostfwd=unix:$socket-10.0.2.15:14713"
+    if [[ ${2:-} == full || ${2:-} == telemetry ]]; then
+      image=$backend/full.cpio
+      memory=4096
+    elif [[ ${2:-} == diagnose || ${2:-} == native || ${2:-} == usb || ${2:-} == regional ]]; then
+      name=MMI-Diagnostics
+      network=user,id=private,restrict=on
+      if [[ $2 == native || $2 == usb || $2 == regional ]]; then
+        image=${3:?Missing native ramdisk}
+        memory=4096
+      fi
+      if [[ $2 == regional ]]; then memory=7168; fi
+      if [[ $2 == usb || $2 == regional ]]; then
+        [[ -f "$image.img" && ! -L "$image.img" ]] || exit 1
+        extra=(-device 'qemu-xhci,id=xhci' -drive "if=none,id=stick,format=raw,readonly=on,file=$image.img")
+        if [[ $2 == usb && ${MMI_USB_HUB:-} == 1 ]]; then
+          extra+=(-device 'usb-hub,bus=xhci.0,port=1' -device 'usb-storage,bus=xhci.0,port=1.1,drive=stick')
+        else
+          extra+=(-device 'usb-storage,bus=xhci.0,drive=stick')
+        fi
+      fi
+    fi
+    # Keep FPK output inside QEMU. No host serial device or external peer.
+    if [[ ${2:-} == full || ${2:-} == native ]]; then
+      extra+=(-chardev 'ringbuf,id=fpk,size=65536' -serial chardev:fpk)
+    fi
+    nic=(-netdev "$network" -device 'virtio-net-device,netdev=private')
+    if [[ ${2:-} == input ]]; then
+      name=MMI-Input
+      image=${3:?Missing input ramdisk}
+      memory=4096
+      nic=(-nic none)
+    fi
+    exec qemu-system-aarch64 -name "$name" -machine virt,accel=hvf -cpu host \
+      -smp 2 -m "$memory" -nodefaults -serial stdio -monitor none -display none \
+      "${nic[@]}" ${extra[@]+"${extra[@]}"} -no-reboot -kernel "$kernel" \
+      -initrd "$image" -append "console=ttyAMA0 rdinit=/init quiet panic=1 mmi_epoch=$(date +%s) mmi_mode=$name mmi_profile=${2:-start}" ;;
+  full|cluster)
+    if tmux has-session -t '=p3853-backend' 2>/dev/null; then
+      echo 'Stop the existing backend with ./tools/mmi-backend stop before switching profiles.' >&2
+      exit 1
+    fi
+    if [[ $1 == cluster ]]; then
+      if (( $# > 2 )) || [[ $# == 2 && $2 != --radio && $2 != --media ]]; then
+        echo 'Usage: mmi-backend cluster [--radio|--media]' >&2
+        exit 2
+      fi
+      if (( $# == 2 )); then
+        command -v javac >/dev/null || { echo 'Missing javac' >&2; exit 1; }
+        test -d .local-mmi/estrazione-p3853/Volumi/211-sys_root_C3 || { echo 'Missing local radio resources' >&2; exit 1; }
+      fi
+      if [[ ${2:-} == --media ]]; then
+        for cmd in mpartition mformat mcopy; do
+          command -v "$cmd" >/dev/null || { echo "Missing $cmd (mtools)" >&2; exit 1; }
+        done
+      fi
+      test -s "$backend/full.cpio" || { echo 'Prepare the full profile first.' >&2; exit 1; }
+      command -v go >/dev/null || { echo 'Missing Go' >&2; exit 1; }
+      command -v bsdtar >/dev/null || { echo 'Missing bsdtar' >&2; exit 1; }
+    fi ;;
+  start|diagnose|native|input|companion|rstp|radio|radio-live|tone|sounds|usb|usb-audio) ;;
+  *) echo 'Usage: mmi-backend [start|full|cluster [--radio|--media]|sources [--j285]|mcp [--build|--j285]|esel [--build|--check]|j285 [--build] [--kss [50|21|22|all]] [--paired] [--graphics] [--spi-test] [--video-test|--hmi-test|--controls-test] [--duration SEC] [--hda] [--dac] [--viewer [--capture RUN/DIR] [--scan RUN] [--fpk-video]|--check-fpk FOLDER...|--check-audio [--rudi|--paired]|--player COMMAND|--live|--start [--media] [--telemetry] [--hda] [--dac]|--status|--cockpit|--check|--stop]|status|services|check|vehicle|cockpit|diagnose|native|input|companion|easylink|rstp|radio|radio-audio|radio-live|radio-menu [--check|--listen]|webradio 1|2|3 [--listen]|tone|sounds [ID ...]|usb|usb-audio|stop]' >&2; exit 2 ;;
+esac
+for cmd in qemu-system-aarch64 tmux node python3; do
+  command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }
+done
+if [[ ${1:-start} != start ]] || ! tmux has-session -t '=p3853-backend' 2>/dev/null; then
+  printf '%s  %s\n' 75b6003ed539bc2cd916f2a4a16585e40017c36ac47902bc8cc7e2b1a35f6dea "$kernel" | shasum -a 256 -c -
+  test -s .local-mmi/ivi.cpio || { echo 'Missing IVI ramdisk' >&2; exit 1; }
+  # A paired run reuses the installed IVI and full images, including their
+  # guest runtime. It does not need to rebuild Java or reopen the TFFS files.
+  if [[ ${1:-} != cluster && ! ( ${1:-} == rstp && ${2:-} == --paired ) ]]; then
+    for input in tools/mmi_backend_{build.sh,init.sh,packages.txt} .local-mmi/ivi.cpio; do
+      if [[ ! -s $image || $input -nt $image ]]; then
+        tools/mmi_backend_build.sh
+        break
+      fi
+    done
+  fi
+  if [[ ${1:-} == diagnose ]]; then
+    exec ./tools/mmi-backend --vm diagnose
+  fi
+  if [[ ${1:-} == rstp ]]; then
+    shift
+    if [[ ${1:-} == --append-runtime || ${1:-} == --cluster-vm ]]; then exit 2; fi
+    exec "${MMI_PYTHON:-python3}" tools/mmi_rstp.py "$@"
+  fi
+  if [[ ${1:-} == radio ]]; then
+    exec uv run --no-project --python 3.12 --script tools/mmi_companion.py --radio
+  fi
+  if [[ ${1:-} == companion ]]; then
+    exec uv run --no-project --python 3.12 --script tools/mmi_companion.py
+  fi
+  if [[ ${1:-} == radio-live ]]; then
+    if (( $# != 1 )); then echo 'Usage: mmi-backend radio-live' >&2; exit 2; fi
+    exec "${MMI_PYTHON:-python3}" tools/mmi_radio.py
+  fi
+  if [[ ${1:-} == webradio ]]; then
+    exec "${MMI_PYTHON:-python3}" tools/mmi_tone.py --webradio "$url"
+  fi
+  if [[ ${1:-} == tone ]]; then
+    exec "${MMI_PYTHON:-python3}" tools/mmi_tone.py
+  fi
+  if [[ ${1:-} == sounds ]]; then
+    shift
+    exec "${MMI_PYTHON:-python3}" tools/mmi_tone.py --sounds "$@"
+  fi
+  if [[ ${1:-} == native || ${1:-} == full || ${1:-} == input || ${1:-} == usb || ${1:-} == usb-audio ]]; then
+    probe=$(mktemp "$backend/native.XXXXXXXX")
+    trap 'rm -f "$probe" "$probe.log" "$probe.img" "$probe.conf" "$probe.wav"' EXIT
+    if [[ $1 == usb || $1 == usb-audio ]]; then
+      # Use only an isolated FAT image. Never attach a physical drive.
+      if [[ $1 == usb-audio ]]; then
+        "${MMI_PYTHON:-python3}" tools/mmi_tone.py --signal > "$probe.wav"
+      else
+        bsdtar -xOf "$image" ./opt/audio/share/Wavefiles/01-Moon.wav > "$probe.wav"
+      fi
+      test -s "$probe.wav"
+      mkfile -n 64m "$probe.img"
+      export MTOOLSRC="$probe.conf"
+      printf 'drive x: file="%s" partition=1 fat_bits=16\n' "$probe.img" > "$MTOOLSRC"
+      mpartition -I x:
+      mpartition -c -h 64 -s 32 -b 2048 -l 129024 x:
+      mformat -v AUDI x:
+      mcopy "$probe.wav" x:TRACK.WAV
+      if [[ $1 == usb-audio ]]; then
+        bsdtar -xOf "$image" ./opt/audio/share/Wavefiles/01-Moon.wav > "$probe.wav"
+        mcopy "$probe.wav" x:MOON.WAV
+        "${MMI_PYTHON:-python3}" tools/mmi_tone.py --usb "$probe.img"
+        exit 0
+      fi
+    fi
+    if [[ $1 == full || $1 == native ]]; then
+      "${MMI_PYTHON:-python3}" tools/mmi_native.py "$probe" --managed
+    else
+      "${MMI_PYTHON:-python3}" tools/mmi_native.py "$probe"
+    fi
+    if [[ $1 == full || $1 == native || $1 == input ]]; then
+      "${MMI_PYTHON:-python3}" tools/mmi_hwr.py "$probe" "$1"
+    fi
+    if [[ $1 == input ]]; then
+      ./tools/mmi-backend --vm input "$probe" | tee "$probe.log"
+      grep -q '^DSITextInput it_IT prediction: buong -> buongiorno' "$probe.log"
+      grep -q '^DSITextInput it_IT handwriting: 25 points -> 1' "$probe.log"
+      exit 0
+    fi
+    if [[ $1 == native || $1 == usb ]]; then
+      ./tools/mmi-backend --vm "$1" "$probe" | tee "$probe.log"
+      if [[ $1 == usb ]]; then grep -q '^USB WAV verified' "$probe.log" || exit 1; fi
+      # QEMU can exit successfully after a guest panic.
+      grep -q '^Process navStartup ' "$probe.log" || { echo 'Native diagnostic incomplete' >&2; exit 1; }
+      exit 0
+    fi
+    mv "$probe" "$backend/full.cpio"
+    trap - EXIT
+  fi
+  profile=${1:-start}
+  if [[ $profile == cluster && $# == 2 ]]; then profile="cluster-${2#--}"; fi
+  tmux new-session -d -s p3853-backend -c "$PWD" -e "MMI_PYTHON=${MMI_PYTHON:-python3}" "exec ./tools/mmi-backend --supervise $profile"
+fi
+if ! tmux has-session -t '=p3853-rudi' 2>/dev/null; then
+  relay='exec python3 tools/mmi_rudi.py'
+  if [[ ${1:-} == cluster ]] && command -v uv >/dev/null &&
+      uv run --no-project --python 3.12 --script tools/mmi_rudi.py --help >/dev/null; then
+    relay='exec uv run --no-project --python 3.12 --script tools/mmi_rudi.py --clock'
+  fi
+  tmux new-session -d -s p3853-rudi -c "$PWD" "$relay"
+fi
+./tools/mmi-web
+echo 'Waiting for Audi RUDI services...'
+if [[ ${1:-} == cluster ]]; then exec node tools/mmi_status.mjs --wait --cluster "${@:2}"; fi
+exec node tools/mmi_status.mjs --wait

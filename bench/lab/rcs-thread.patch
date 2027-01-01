@@ -1,0 +1,890 @@
+diff --git a/accel/kvm/kvm-all.c b/accel/kvm/kvm-all.c
+index 5433a22..dc45d9f 100644
+--- a/accel/kvm/kvm-all.c
++++ b/accel/kvm/kvm-all.c
+@@ -2196,6 +2196,10 @@ void kvm_init_irq_routing(KVMState *s)
+ 
+ void kvm_irqchip_commit_routes(KVMState *s)
+ {
++    /* Every IOAPIC window write commits all routes, and the ioctl waits for an
++     * SRCU grace period. Masking a pin leaves the table unchanged, so skip it. */
++    static struct kvm_irq_routing *committed;
++    size_t size;
+     int ret;
+ 
+     if (kvm_gsi_direct_mapping()) {
+@@ -2207,9 +2211,17 @@ void kvm_irqchip_commit_routes(KVMState *s)
+     }
+ 
+     s->irq_routes->flags = 0;
++    size = sizeof(*s->irq_routes) +
++           s->irq_routes->nr * sizeof(s->irq_routes->entries[0]);
++    if (committed && committed->nr == s->irq_routes->nr &&
++        !memcmp(committed, s->irq_routes, size)) {
++        return;
++    }
+     trace_kvm_irqchip_commit_routes();
+     ret = kvm_vm_ioctl(s, KVM_SET_GSI_ROUTING, s->irq_routes);
+     assert(ret == 0);
++    g_free(committed);
++    committed = g_memdup2(s->irq_routes, size);
+ }
+ 
+ void kvm_add_routing_entry(KVMState *s,
+diff --git a/hw/display/memo.inc b/hw/display/memo.inc
+index c7ae5ca..6d65a43 100644
+--- a/hw/display/memo.inc
++++ b/hw/display/memo.inc
+@@ -1,6 +1,6 @@
+ /* SPDX-License-Identifier: GPL-2.0-or-later */
+ /* Memoize only proven identity transformations on fully staged draw inputs.
+- * The BQL still owns all translations, memory accesses, completion and IRQs.
++ * The thread that executes the context owns all translations and accesses.
+  * No frame, title, scene, CRC or guest address selects a cached outcome. */
+ typedef struct {
+     BxtRaster state;
+diff --git a/hw/display/mmi_gen9_raster.inc b/hw/display/mmi_gen9_raster.inc
+index 7cbb363..ae2455f 100644
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -719,8 +719,9 @@ static void gen9_pool_close(AplGfx *s)
+     g_clear_pointer(&s->raster_pool, g_free);
+ }
+ 
+-/* Gather through PPGTT under the BQL. An unused page may be absent, in
+- * which case the original demand-loaded path decides if the draw is valid.
++/* Gather through PPGTT on the thread that executes the context. An unused
++ * page may be absent, in which case the original demand-loaded path decides
++ * if the draw is valid.
+  * The destination is X-tiled, 128 pixels by eight rows per 4 KiB page. */
+ static bool gen9_gather(BxtRaster *r)
+ {
+@@ -1033,8 +1034,10 @@ static bool gen9_triangles(GpuJob *job, const uint32_t *draw)
+                 (unsigned)r.textures[0].uniform | ((unsigned)r.textures[1].uniform << 1));
+     }
+     if (!reason) {
+-        s->raster_draws++;
+-        s->raster_fragments += r.fragments;
++        seqlock_write_begin(&s->raster_seq);
++        qatomic_set(&s->raster_draws, s->raster_draws + 1);
++        qatomic_set(&s->raster_fragments, s->raster_fragments + r.fragments);
++        seqlock_write_end(&s->raster_seq);
+         s->raster_writes += r.changed;
+         if (r.dst.surf.fmt == BXT_BGRX8 && r.dst.surf.tile == BXT_TILE_X &&
+             r.dst.surf.width == 1920 && r.dst.surf.height == 720 && r.dst.surf.pitch == 7680) {
+diff --git a/hw/display/mmi_gfx.c b/hw/display/mmi_gfx.c
+index 805fb22..066b50f 100644
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -9,10 +9,14 @@
+ #include "qemu/timer.h"
+ #include "qemu/coroutine.h"
+ #include "qemu/thread.h"
++#include "qemu/seqlock.h"
+ #include "hw/pci/pci_device.h"
+ #include "hw/pci/msi.h"
+ #include "../i386/e820_memory_layout.h"
+ #include "system/address-spaces.h"
++#include "system/runstate.h"
++#include "qemu/main-loop.h"
++#include "qemu/rcu.h"
+ #include "hw/core/irq.h"
+ #include "hw/core/qdev-properties.h"
+ #include "hw/intc/ioapic.h"
+@@ -82,15 +86,24 @@ typedef struct {
+     unsigned elsp_index[4];
+     uint32_t elsp[4][4];
+     bool blocked[4];
+-    /* One active render submission and the next ELSP pair. Timers, DMA and
+-     * the command processor all run under the device's normal BQL context. */
++    /* One active render submission and the next ELSP pair, owned by the BQL.
++     * The command processor runs either as a coroutine under the BQL or, with
++     * x-rcs-thread, on its own thread. See render_main for the rules. */
+     uint32_t slice_us, resume_us, active_port[4], waiting_port[4];
+     QEMUTimer *rcs_timer;
+     Coroutine *rcs_work;
+     bool rcs_active, rcs_waiting, rcs_cancel;
+     int64_t slice_start;
+     unsigned slices, queued_ports;
+-    GHashTable *state;
++    bool rcs_threaded, rcs_busy, rcs_paused, rcs_exit;
++    QemuThread rcs_thread;
++    QemuSemaphore rcs_start;
++    QemuEvent rcs_quiet;
++    QemuCond rcs_wake;
++    QemuSeqLock raster_seq;
++    int64_t rcs_queued_us;
++    VMChangeStateEntry *rcs_vmstate;
++    GHashTable *state[4];
+ } AplGfx;
+ 
+ #define REG(a) s->regs[(a) / 4]
+@@ -289,9 +302,9 @@ static void probe_checkpoint(AplGfx *s)
+             "vmerged=%u fmerged=%u iir=%u\n",
+             p->ticks, p->missed, p->reads, p->lit, p->nonuniform, p->changes,
+             p->arms, p->latches, p->switches, p->aperture_writes, p->aperture_errors,
+-            p->null_draws, p->contexts[0], p->contexts[1], p->contexts[2], p->contexts[3],
++            qatomic_read(&p->null_draws), p->contexts[0], p->contexts[1], p->contexts[2], p->contexts[3],
+             p->port_words, p->invalid, p->ignored, s->unsupported, p->resets, p->recovered,
+-            p->empty_rings, p->blits, p->stores,
++            qatomic_read(&p->empty_rings), qatomic_read(&p->blits), qatomic_read(&p->stores),
+             p->vblank, p->vblank_ack, p->flip_irq, p->flip_ack,
+             p->vblank_merged, p->flip_merged, REG(0x44408) & 9);
+ }
+@@ -311,8 +324,8 @@ static void display_state(AplGfx *s, enum Scanout state, uint32_t rgb, uint32_t
+         cpu_to_le32(2), cpu_to_le32(s->frame[0]), cpu_to_le32(state),
+         cpu_to_le32(rgb & 0xffffff), cpu_to_le32(different),
+         cpu_to_le32(s->completed), cpu_to_le32(blocked),
+-        cpu_to_le32(s->empty_draws), cpu_to_le32(s->direct_draws),
+-        cpu_to_le32(s->indirect_draws), cpu_to_le32(s->plane_enables),
++        cpu_to_le32(qatomic_read(&s->empty_draws)), cpu_to_le32(qatomic_read(&s->direct_draws)),
++        cpu_to_le32(qatomic_read(&s->indirect_draws)), cpu_to_le32(s->plane_enables),
+         cpu_to_le32(s->frame[0]),
+     };
+     if (pwrite(s->status_fd, sample, sizeof(sample), 0) != sizeof(sample)) {
+@@ -371,6 +384,17 @@ static void verify_primary(AplGfx *s, uint32_t addr)
+     }
+ }
+ 
++/* The render thread may finish a draw during a scan. Read a matching pair. */
++static void raster_totals(AplGfx *s, uint64_t *draws, uint64_t *fragments)
++{
++    unsigned start;
++    do {
++        start = seqlock_read_begin(&s->raster_seq);
++        *draws = qatomic_read(&s->raster_draws);
++        *fragments = qatomic_read(&s->raster_fragments);
++    } while (seqlock_read_retry(&s->raster_seq, start));
++}
++
+ /* Measured 1920x720 XRGB8888 modes only, with no offset or rotation. */
+ static void read_primary(AplGfx *s)
+ {
+@@ -446,12 +470,14 @@ static void read_primary(AplGfx *s)
+     }
+     if (s->gen9_eu && s->probe.enabled && s->observed_latches != s->probe.latches) {
+         struct timespec now;
++        uint64_t draws, fragments;
++        raster_totals(s, &draws, &fragments);
+         clock_gettime(CLOCK_MONOTONIC, &now);
+         fprintf(stderr, "APL present us=%" PRIu64 " tick=%u frame=%u latch=%u live=%08x"
+                 " draws=%" PRIu64 " fragments=%" PRIu64 " changes=%u different=%u"
+                 " pending=%u resets=%u\n",
+                 (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000, s->probe.ticks,
+-                s->frame[0], s->probe.latches, addr, s->raster_draws, s->raster_fragments,
++                s->frame[0], s->probe.latches, addr, draws, fragments,
+                 s->probe.changes, different, s->unsupported, s->probe.resets);
+         s->observed_latches = s->probe.latches;
+     }
+@@ -471,7 +497,7 @@ static void read_primary(AplGfx *s)
+                         " live=%08x draws=%" PRIu64 " different=%u\n",
+                         path, s->probe.ticks, s->frame[0],
+                         (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000,
+-                        addr, s->raster_draws, different);
++                        addr, qatomic_read(&s->raster_draws), different);
+             }
+         }
+         s->recorded_changes = s->probe.changes;
+@@ -557,6 +583,7 @@ typedef struct {
+     uint32_t base, desc;
+     unsigned engine, budget, topology;
+     bool user_irq;
++    AplTarget *proof;
+ } GpuJob;
+ 
+ static bool ppgtt_page(GpuJob *job, uint64_t addr, bool write, uint64_t *page)
+@@ -590,19 +617,14 @@ static bool ppgtt_page(GpuJob *job, uint64_t addr, bool write, uint64_t *page)
+     return true;
+ }
+ 
++/* Checksum the finished target before anything announces its completion. */
+ static void record_target(GpuJob *job)
+ {
+     AplGfx *s = job->s;
+     if (!s->verify_plane || !job->render_target) {
+         return;
+     }
+-    if (!s->targets) {
+-        s->targets = g_new0(AplTarget, APL_PROOF_LIMIT);
+-    }
+-    AplTarget *t = &s->targets[s->target_next];
+-    t->valid = false;
+-    s->target_next = (s->target_next + 1) % APL_PROOF_LIMIT;
+-    s->target_count = MIN(s->target_count + 1, APL_PROOF_LIMIT);
++    AplTarget *t = job->proof = g_new0(AplTarget, 1);
+     t->draws = s->raster_draws;
+     t->context = job->desc;
+     t->address = job->render_target;
+@@ -618,13 +640,24 @@ static void record_target(GpuJob *job)
+             memcpy(linear + off, tile + row*512, 512);
+         }
+     }
+-    for (unsigned k = 0; k < s->target_count; ++k) {
++    t->crc = crc32(0, linear, APL_A1_PAGES * 4096);
++    t->valid = true;
++}
++
++/* BQL. The scan reads this table while the next context is drawn. */
++static void publish_target(AplGfx *s, const AplTarget *t)
++{
++    if (!s->targets) {
++        s->targets = g_new0(AplTarget, APL_PROOF_LIMIT);
++    }
++    for (unsigned k = 0; t->valid && k < s->target_count; ++k) {
+         if (s->targets[k].pages[0] == t->pages[0]) {
+             s->targets[k].valid = false;
+         }
+     }
+-    t->crc = crc32(0, linear, APL_A1_PAGES * 4096);
+-    t->valid = true;
++    s->targets[s->target_next] = *t;
++    s->target_next = (s->target_next + 1) % APL_PROOF_LIMIT;
++    s->target_count = MIN(s->target_count + 1, APL_PROOF_LIMIT);
+ }
+ 
+ static bool ppgtt_rw(GpuJob *job, uint64_t addr, void *data, size_t n,
+@@ -654,7 +687,7 @@ static bool job_rw(GpuJob *job, bool global, uint64_t addr, void *data, size_t n
+                        ppgtt_rw(job, addr, data, n, write);
+     /* A fence write is not evidence that the rendering surface changed. */
+     if (write && ok && job->s->probe.enabled) {
+-        job->s->probe.stores++;
++        qatomic_inc(&job->s->probe.stores);
+     }
+     return ok;
+ }
+@@ -676,7 +709,7 @@ static uint32_t gt_read(AplGfx *s, uint32_t offset)
+     if (offset == 0x2358 || offset == 0x235c) {
+         return gt_timestamp() >> (offset == 0x2358 ? 0 : 32);
+     }
+-    return REG(offset);
++    return qatomic_read(&REG(offset));
+ }
+ 
+ static bool post_sync(GpuJob *job, uint32_t flags, bool global,
+@@ -712,13 +745,13 @@ static bool register_list(AplGfx *s, uint32_t *words, unsigned length)
+             (offset >= 0x24d0 && offset <= 0x24d8) ||
+             offset == 0x4ab0 || offset == 0x2360 || offset == 0x2364 ||
+             offset == 0x9840 || offset == 0x9888) {
+-            REG(offset) = value;
++            qatomic_set(&REG(offset), value);
+         } else if ((offset >= 0xe180 && offset < 0xe500) ||
+                    (offset >= 0x7000 && offset < 0x7400) ||
+                    offset == 0x2088 || offset == 0x2090 || offset == 0x2b04 ||
+                    offset == 0x20c0 || offset == 0x2580 || (offset >= 0x20e0 && offset <= 0x20ec)) {
+             uint32_t mask = value >> 16;
+-            REG(offset) = (REG(offset) & ~mask) | (value & mask);
++            qatomic_set(&REG(offset), (qatomic_read(&REG(offset)) & ~mask) | (value & mask));
+         } else {
+             if (s->probe.enabled && s->unsupported < 8) {
+                 fprintf(stderr, "APL LRI pending reg=%08x value=%08x\n", words[j], value);
+@@ -885,9 +918,46 @@ static void trace_pipeline(GpuJob *job, uint32_t *w, bool speculative)
+ #include "mmi_gen9_raster.inc"
+ #pragma GCC pop_options
+ 
++/* The render thread holds the BQL everywhere except between render_release
++ * and render_acquire. rcs_quiet tells a BQL holder that no DMA is in flight. */
++static void render_release(AplGfx *s)
++{
++    qemu_event_reset(&s->rcs_quiet);
++    bql_unlock();
++}
++
++/* BQL. Wait while the machine is stopped. False if the job was cancelled. */
++static bool render_running(AplGfx *s)
++{
++    while (s->rcs_paused && !s->rcs_cancel) {
++        qemu_cond_wait_bql(&s->rcs_wake);
++    }
++    return !s->rcs_cancel;
++}
++
++static bool render_acquire(AplGfx *s)
++{
++    qemu_event_set(&s->rcs_quiet);
++    bql_lock();
++    return render_running(s);
++}
++
++static bool render_cancelled(GpuJob *job)
++{
++    return !job->engine && qatomic_read(&job->s->rcs_cancel);
++}
++
+ static bool render_checkpoint(GpuJob *job)
+ {
+     AplGfx *s = job->s;
++    if (s->rcs_threaded && !job->engine) {
++        if (likely(!qatomic_read(&s->rcs_cancel) && !qatomic_read(&s->rcs_paused))) {
++            return true;
++        }
++        bool resumed = render_acquire(s);
++        render_release(s);
++        return resumed;
++    }
+     if (job->engine || !s->rcs_work ||
+         qemu_clock_get_us(QEMU_CLOCK_VIRTUAL) - s->slice_start < s->slice_us) {
+         return true;
+@@ -907,12 +977,12 @@ static bool primitive(GpuJob *job, uint32_t *w, unsigned count)
+         return false;
+     }
+     if (w[0] & (1u << 10)) {
+-        s->indirect_draws++;
++        qatomic_inc(&s->indirect_draws);
+         return false;
+     }
+     /* A stream-output end offset is not a literal vertex count. */
+     if (w[1] & (1u << 9)) {
+-        s->direct_draws++;
++        qatomic_inc(&s->direct_draws);
+         return false;
+     }
+     unsigned topo = job->topology;
+@@ -921,13 +991,13 @@ static bool primitive(GpuJob *job, uint32_t *w, unsigned count)
+      * the same submission. This cannot identify the submitting process. */
+     if (s->probe.enabled && topo == 4 && count == 7 && w[0] == 0x7b000005 &&
+         w[1] == 4 && vertices == 1 && !w[3] && w[4] == 1 && !w[5] && !w[6]) {
+-        s->probe.null_draws++;
++        qatomic_inc(&s->probe.null_draws);
+     }
+     if (!vertices || !w[4] || ((topo == 4 || topo == 5 || topo == 6) && vertices < 3)) {
+-        s->empty_draws++;
++        qatomic_inc(&s->empty_draws);
+         return true;
+     }
+-    s->direct_draws++;
++    qatomic_inc(&s->direct_draws);
+     if (s->pipeline_trace && (topo == 15 ? s->direct_draws <= 2 :
+                               s->traced_triangles++ < 10)) {
+         trace_pipeline(job, w, false);
+@@ -954,7 +1024,7 @@ static bool command(GpuJob *job, uint32_t *w, unsigned n, unsigned depth)
+     AplGfx *s = job->s;
+     unsigned type = w[0] >> 29;
+     if (type == 2 && s->probe.enabled) {
+-        s->probe.blits++;
++        qatomic_inc(&s->probe.blits);
+     }
+     if (type == 3) {
+         unsigned op = w[0] >> 16;
+@@ -1155,7 +1225,7 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+     if (depth > 2) {
+         return false;
+     }
+-    while (job->budget) {
++    while (job->budget && !render_cancelled(job)) {
+         uint32_t w[513];
+         if (!job_rw(job, global, addr, w, 4, false)) {
+             return false;
+@@ -1175,7 +1245,7 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+             w[i] = le32_to_cpu(w[i]);
+         }
+         if (!command(job, w, n, depth)) {
+-            if (!job->s->rcs_cancel && job->s->probe.enabled && job->s->unsupported < 8) {
++            if (!render_cancelled(job) && job->s->probe.enabled && job->s->unsupported < 8) {
+                 fprintf(stderr, "APL batch pending base=%x depth=%u addr=%" PRIx64
+                         " op=%08x words=%u\n", job->base, depth, addr, w[0], n);
+                 report_pending(job, addr, global);
+@@ -1193,29 +1263,31 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+     return false;
+ }
+ 
+-static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
++/* Execute one ring up to its tail, including the fence stores in it and the
++ * head in the context image. The render thread does this without the BQL. */
++static bool run_context(GpuJob *job)
+ {
+-    uint32_t base = engines[index].base;
++    AplGfx *s = job->s;
++    uint32_t base = job->base, desc = job->desc;
++    GHashTable *contexts = s->state[job->engine];
+     uint64_t page = (desc & ~4095u) + 4096ULL;
+     uint8_t info[256];
+-    GpuJob job = { .s = s, .base = base, .engine = index, .desc = desc,
+-                   .budget = 1u << 18 };
+     if (!(desc & 1) || !gtt_rw(s, page, info, sizeof(info), false)) {
+         return false;
+     }
+     gpointer context = GUINT_TO_POINTER(desc & ~4095u);
+-    job.state = g_hash_table_lookup(s->state, context);
+-    if (!job.state) {
+-        if (g_hash_table_size(s->state) >= 128) {
++    job->state = g_hash_table_lookup(contexts, context);
++    if (!job->state) {
++        if (g_hash_table_size(contexts) >= 128) {
+             return false;
+         }
+-        job.state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
+-                                          (GDestroyNotify)g_bytes_unref);
+-        g_hash_table_insert(s->state, context, job.state);
++        job->state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
++                                           (GDestroyNotify)g_bytes_unref);
++        g_hash_table_insert(contexts, context, job->state);
+     }
+-    const uint32_t *topology = pipeline_state(&job, 0x784b, 2);
++    const uint32_t *topology = pipeline_state(job, 0x784b, 2);
+     if (topology) {
+-        job.topology = topology[1] & 63;
++        job->topology = topology[1] & 63;
+     }
+     uint32_t h = ldl_le_p(info + 0x14) & 0x1ffffc;
+     uint32_t t = ldl_le_p(info + 0x1c) & 0x1ffff8;
+@@ -1226,17 +1298,17 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         return false;
+     }
+     for (unsigned i = 0; i < 4; i++) {
+-        job.pdp[i] = ((uint64_t)ldl_le_p(info + 0xc4 - i * 16) << 32) |
++        job->pdp[i] = ((uint64_t)ldl_le_p(info + 0xc4 - i * 16) << 32) |
+                      ldl_le_p(info + 0xcc - i * 16);
+     }
+-    REG(base + 0x30) = t;
+-    REG(base + 0x34) = h;
+-    REG(base + 0x38) = addr;
+-    REG(base + 0x3c) = ldl_le_p(info + 0x2c);
++    qatomic_set(&REG(base + 0x30), t);
++    qatomic_set(&REG(base + 0x34), h);
++    qatomic_set(&REG(base + 0x38), addr);
++    qatomic_set(&REG(base + 0x3c), ldl_le_p(info + 0x2c));
+     if (s->probe.enabled && h == t) {
+-        s->probe.empty_rings++;
++        qatomic_inc(&s->probe.empty_rings);
+     }
+-    while (h != t && job.budget) {
++    while (h != t && job->budget && !render_cancelled(job)) {
+         uint32_t w[513];
+         unsigned space = h < t ? t - h : len - h;
+         if (!gtt_rw(s, (uint64_t)addr + h, w, 4, false)) {
+@@ -1244,7 +1316,7 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         }
+         w[0] = le32_to_cpu(w[0]);
+         unsigned n = get_length(w[0]);
+-        if (n > job.budget || n * 4 > space ||
++        if (n > job->budget || n * 4 > space ||
+             (n > 1 && !gtt_rw(s, (uint64_t)addr + h + 4, w + 1,
+                               (n - 1) * 4, false))) {
+             return false;
+@@ -1252,17 +1324,17 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         for (unsigned i = 1; i < n; i++) {
+             w[i] = le32_to_cpu(w[i]);
+         }
+-        job.budget -= n;
+-        if (!command(&job, w, n, 0)) {
+-            if (!s->rcs_cancel && s->probe.enabled && s->unsupported < 8) {
++        job->budget -= n;
++        if (!command(job, w, n, 0)) {
++            if (!render_cancelled(job) && s->probe.enabled && s->unsupported < 8) {
+                 fprintf(stderr, "APL ring pending base=%x head=%x op=%08x words=%u\n",
+                         base, h, w[0], n);
+-                report_pending(&job, (uint64_t)addr + h, true);
++                report_pending(job, (uint64_t)addr + h, true);
+             }
+             return false;
+         }
+         h = (h + 4 * n) % len;
+-        REG(base + 0x34) = h;
++        qatomic_set(&REG(base + 0x34), h);
+     }
+     if (h != t) {
+         return false;
+@@ -1271,8 +1343,19 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+     if (!gtt_rw(s, page + 0x14, &end, 4, true)) {
+         return false;
+     }
+-    record_target(&job);
+-    if (job.user_irq) {
++    record_target(job);
++    return true;
++}
++
++/* BQL. Every store of the context precedes these guest-visible steps. */
++static void finish_context(GpuJob *job)
++{
++    AplGfx *s = job->s;
++    unsigned index = job->engine;
++    if (job->proof) {
++        publish_target(s, job->proof);
++    }
++    if (job->user_irq) {
+         irq_raise(s, engines[index].irq, 1u << engines[index].shift);
+     }
+     if (s->probe.enabled) {
+@@ -1281,7 +1364,6 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+     if (++s->completed <= 12) {
+         fprintf(stderr, "APL context complete %u\n", s->completed);
+     }
+-    return true;
+ }
+ 
+ static void record_status(AplGfx *s, unsigned index, uint32_t code, uint32_t id)
+@@ -1295,39 +1377,171 @@ static void record_status(AplGfx *s, unsigned index, uint32_t code, uint32_t id)
+     irq_raise(s, engines[index].irq, 256u << engines[index].shift);
+ }
+ 
+-static void execute_port(AplGfx *s, unsigned i, const uint32_t *port)
++/* Host time of one context. Queued counts from the ELSP write or from the end
++ * of the context ahead of it, wait covers the lock before the completion. */
++static void render_time(AplGfx *s, int64_t start_us, int64_t drawn_us)
++{
++    int64_t now = g_get_monotonic_time();
++    if (s->probe.enabled) {
++        fprintf(stderr, "APL RCS context=%u end_us=%" PRId64 " queued_us=%" PRId64
++                " draw_us=%" PRId64 " wait_us=%" PRId64 " threaded=%u draws=%" PRIu64 "\n",
++                s->probe.contexts[0], now, start_us - s->rcs_queued_us,
++                drawn_us - start_us, now - drawn_us, s->rcs_threaded,
++                s->raster_draws);
++    }
++    s->rcs_queued_us = now;
++}
++
++static void start_port(AplGfx *s, unsigned i, const uint32_t *port)
+ {
+     uint32_t base = engines[i].base;
+-    unsigned count = (port[1] & 1) ? 2 : 1;
+     REG(base + 0x234) = 0x20008;
+     REG(base + 0x238) = port[2];
+     record_status(s, i, 1, 0);
++}
++
++/* Entered under the BQL. The render thread enters after render_release and
++ * holds the BQL again on return. */
++static void execute_port(AplGfx *s, unsigned i, const uint32_t *port)
++{
++    uint32_t base = engines[i].base;
++    unsigned count = (port[1] & 1) ? 2 : 1;
++    bool threaded = !i && s->rcs_threaded;
+     for (unsigned j = 0; j < count; j++) {
+         uint32_t id = port[2 - 2 * j];
+-        if (!run_context(s, i, port[3 - 2 * j])) {
+-            if (s->rcs_cancel) {
+-                return;
+-            }
++        GpuJob job = { .s = s, .base = base, .engine = i, .desc = port[3 - 2 * j],
++                       .budget = 1u << 18 };
++        g_autofree AplTarget *proof = NULL;
++        int64_t start_us = g_get_monotonic_time();
++        bool ok = run_context(&job);
++        int64_t drawn_us = g_get_monotonic_time();
++        proof = job.proof;
++        if (threaded) {
++            render_acquire(s);
++        }
++        if (!i && s->rcs_cancel) {
++            return;
++        }
++        if (!ok) {
+             if (s->unsupported++ < 8) {
+                 fprintf(stderr, "APL context pending on engine %u\n", i);
+             }
+             s->blocked[i] = true;
+             return;
+         }
++        finish_context(&job);
+         bool more = j + 1 < count;
+         REG(base + 0x234) = more ? 0x40010 : 0;
+         REG(base + 0x238) = more ? port[0] : 0;
+         record_status(s, i, more ? 0x14 : 0x18, id);
++        if (!i) {
++            render_time(s, start_us, drawn_us);
++        }
++        if (more && threaded) {
++            render_release(s);
++        }
+     }
+ }
+ 
+ static void coroutine_fn rcs_execute(void *opaque)
+ {
+     AplGfx *s = opaque;
++    start_port(s, 0, s->active_port);
+     execute_port(s, 0, s->active_port);
+     s->rcs_work = NULL;
+ }
+ 
++/* BQL. Take the pair queued behind the finished one, if there is any. */
++static bool next_port(AplGfx *s)
++{
++    if (!s->rcs_waiting || s->blocked[0]) {
++        s->rcs_active = false;
++        return false;
++    }
++    memcpy(s->active_port, s->waiting_port, sizeof(s->active_port));
++    s->rcs_waiting = false;
++    REG(0x2234) = 0x20008;
++    REG(0x2238) = s->active_port[2];
++    return true;
++}
++
++/* Render thread, x-rcs-thread=on.
++ *
++ * The BQL owns the registers that raise interrupts, the ELSP pairs, the
++ * context status buffer, blocked[], targets[] and the flags below. Between
++ * render_release and render_acquire the thread owns the running GpuJob, the
++ * render context states, the raster pool and its counters. In that window it
++ * touches guest memory by DMA, the ring and LRI registers by single atomic
++ * accesses, and nothing that can raise an interrupt.
++ *
++ * Completion order: pixels, fence stores and context head are plain DMA in
++ * program order. Taking the BQL orders them before the status entry, and the
++ * status entry precedes the interrupt. A guest CPU reads the status buffer
++ * under the BQL, so it also sees the stores.
++ *
++ * rcs_busy is set while the thread is not idle. A reset sets rcs_cancel and
++ * waits on rcs_quiet with the BQL held. The thread announces rcs_quiet before
++ * it asks for the BQL, so the wait ends within one draw and cannot deadlock.
++ * The cancelled job then unwinds without another guest-visible effect. */
++static void *render_main(void *opaque)
++{
++    AplGfx *s = opaque;
++
++    rcu_register_thread();
++    for (;;) {
++        qemu_sem_wait(&s->rcs_start);
++        if (qatomic_read(&s->rcs_exit)) {
++            break;
++        }
++        for (;;) {
++            execute_port(s, 0, s->active_port);
++            if (!s->rcs_cancel) {
++                next_port(s);
++            }
++            /* A submission after the reset can already be active. It must not
++             * start while the machine is stopped. */
++            do {
++                s->rcs_cancel = false;
++            } while (s->rcs_active && !render_running(s));
++            if (!s->rcs_active) {
++                break;
++            }
++            start_port(s, 0, s->active_port);
++            render_release(s);
++        }
++        s->rcs_busy = false;
++        bql_unlock();
++    }
++    rcu_unregister_thread();
++    return NULL;
++}
++
++/* BQL. The vCPU that writes ELSP hands the new pair over. After a reset the
++ * thread can still unwind the cancelled job, it then takes the pair itself. */
++static void render_kick(AplGfx *s)
++{
++    if (s->rcs_busy) {
++        return;
++    }
++    s->rcs_busy = true;
++    start_port(s, 0, s->active_port);
++    qemu_event_reset(&s->rcs_quiet);
++    qemu_sem_post(&s->rcs_start);
++}
++
++/* No DMA and no interrupt while the machine is stopped, for example during
++ * the shutdown of the process. */
++static void render_vmstate(void *opaque, bool running, RunState state)
++{
++    AplGfx *s = opaque;
++    qatomic_set(&s->rcs_paused, !running);
++    if (!running) {
++        qemu_event_wait(&s->rcs_quiet);
++    } else {
++        qemu_cond_broadcast(&s->rcs_wake);
++    }
++}
++
+ static void rcs_resume(void *opaque)
+ {
+     AplGfx *s = opaque;
+@@ -1344,14 +1558,9 @@ static void rcs_resume(void *opaque)
+                 !!s->rcs_work, s->queued_ports);
+     }
+     if (!s->rcs_work) {
+-        if (!s->rcs_waiting || s->blocked[0]) {
+-            s->rcs_active = false;
++        if (!next_port(s)) {
+             return;
+         }
+-        memcpy(s->active_port, s->waiting_port, sizeof(s->active_port));
+-        s->rcs_waiting = false;
+-        REG(0x2234) = 0x20008;
+-        REG(0x2238) = s->active_port[2];
+     }
+     timer_mod(s->rcs_timer, (now + s->resume_us) * 1000);
+ }
+@@ -1367,6 +1576,11 @@ static void rcs_stop(AplGfx *s)
+         assert(!s->rcs_work);
+         s->rcs_cancel = false;
+     }
++    if (s->rcs_busy) {
++        qatomic_set(&s->rcs_cancel, true);
++        qemu_cond_broadcast(&s->rcs_wake);
++        qemu_event_wait(&s->rcs_quiet);
++    }
+     s->rcs_active = s->rcs_waiting = false;
+ }
+ 
+@@ -1392,14 +1606,20 @@ static void submission(AplGfx *s, uint32_t base, uint32_t val)
+         REG(base + 0x234) |= 4;
+         return;
+     }
+-    if (i || !s->slice_us) {
++    if (i || !(s->slice_us || s->rcs_threaded)) {
++        start_port(s, i, port);
+         execute_port(s, i, port);
+     } else if (!s->rcs_active) {
+         memcpy(s->active_port, port, sizeof(s->active_port));
+         s->rcs_active = true;
++        s->rcs_queued_us = g_get_monotonic_time();
+         REG(base + 0x234) = 0x20008;
+         REG(base + 0x238) = port[2];
+-        timer_mod(s->rcs_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1);
++        if (s->rcs_threaded) {
++            render_kick(s);
++        } else {
++            timer_mod(s->rcs_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1);
++        }
+     } else if (!s->rcs_waiting) {
+         memcpy(s->waiting_port, port, sizeof(s->waiting_port));
+         s->queued_ports++;
+@@ -1737,10 +1957,13 @@ static void gfx_realize(PCIDevice *pci, Error **errp)
+                   0xffc0c0c0 : 0xffffc0c0;
+     REG(0x45400) = 1u << 29;
+     update_wells(s);
+-    s->state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
+-                                     (GDestroyNotify)g_hash_table_unref);
++    for (unsigned i = 0; i < G_N_ELEMENTS(s->state); i++) {
++        s->state[i] = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
++                                            (GDestroyNotify)g_hash_table_unref);
++    }
+     s->vblank = timer_new_ns(QEMU_CLOCK_VIRTUAL, scan_tick, s);
+-    if (s->slice_us) {
++    seqlock_init(&s->raster_seq);
++    if (s->slice_us && !s->rcs_threaded) {
+         s->rcs_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, rcs_resume, s);
+     }
+     for (unsigned r = 0x44304; r < 0x44500; r += 16) {
+@@ -1767,12 +1990,30 @@ static void gfx_realize(PCIDevice *pci, Error **errp)
+     pci_register_bar(pci, 2, PCI_BASE_ADDRESS_MEM_TYPE_64 | PCI_BASE_ADDRESS_MEM_PREFETCH,
+                      &s->aperture);
+     s->status_fd = open("scan.state", O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0600);
++    if (s->rcs_threaded) {
++        qemu_sem_init(&s->rcs_start, 0);
++        qemu_event_init(&s->rcs_quiet, true);
++        qemu_cond_init(&s->rcs_wake);
++        s->rcs_vmstate = qemu_add_vm_change_state_handler(render_vmstate, s);
++        qemu_thread_create(&s->rcs_thread, "j285-rcs", render_main, s, QEMU_THREAD_JOINABLE);
++    }
+ }
+ 
+ static void gfx_exit(PCIDevice *pci)
+ {
+     AplGfx *s = (AplGfx *)pci;
+     rcs_stop(s);
++    if (s->rcs_threaded) {
++        qatomic_set(&s->rcs_exit, true);
++        qemu_sem_post(&s->rcs_start);
++        bql_unlock();
++        qemu_thread_join(&s->rcs_thread);
++        bql_lock();
++        qemu_del_vm_change_state_handler(s->rcs_vmstate);
++        qemu_cond_destroy(&s->rcs_wake);
++        qemu_event_destroy(&s->rcs_quiet);
++        qemu_sem_destroy(&s->rcs_start);
++    }
+     gen9_pool_close(s);
+     if (s->rcs_timer) {
+         timer_free(s->rcs_timer);
+@@ -1784,7 +2025,9 @@ static void gfx_exit(PCIDevice *pci)
+     if (s->status_fd >= 0) {
+         close(s->status_fd);
+     }
+-    g_hash_table_unref(s->state);
++    for (unsigned i = 0; i < G_N_ELEMENTS(s->state); i++) {
++        g_hash_table_unref(s->state[i]);
++    }
+     memory_region_del_subregion(get_system_memory(), &s->stolen);
+     g_free(s->primary);
+     g_free(s->probe.previous);
+@@ -1808,6 +2051,7 @@ static const Property gfx_props[] = {
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+     DEFINE_PROP_UINT32("x-rcs-resume-us", AplGfx, resume_us, 100),
++    DEFINE_PROP_BOOL("x-rcs-thread", AplGfx, rcs_threaded, false),
+     DEFINE_PROP_BOOL("x-inspect-batch", AplGfx, inspect_batch, false),
+ };
+ 
+diff --git a/hw/i2c/mmi_lpss.c b/hw/i2c/mmi_lpss.c
+index 2aaa3f8..fb37b0d 100644
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -1059,7 +1059,8 @@ typedef struct {
+     qemu_irq irq, ready;
+     QEMUTimer *edge;
+     bool requested, level, asserted;
+-    unsigned pending, burst, blocks, requests, sequences, bytes, overruns;
++    unsigned pending, burst, blocks, requests, sequences, bytes, overruns, partial;
++    int64_t first;
+     KssPeer peer;
+     uint8_t fifo[64];
+     unsigned head;
+@@ -1087,10 +1088,12 @@ static void spi_edge(void *opaque)
+     qemu_set_irq(s->ready, s->level);
+ }
+ 
+-static void spi_schedule(AplSpi *s)
++static void spi_schedule(AplSpi *s, int64_t start)
+ {
+-    /* One test interval is the wire time of 32 bytes at 1 MHz. */
+-    timer_mod(s->edge, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 256000);
++    /* 32 bytes take 256 us at 1 MHz. The wire works while the driver fills and
++     * empties the FIFOs, so count from the first byte and leave the slave 20 us. */
++    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    timer_mod(s->edge, MAX(start + 256000, now + 20000));
+ }
+ 
+ static void spi_request(void *opaque, int pin, int level)
+@@ -1103,16 +1106,18 @@ static void spi_request(void *opaque, int pin, int level)
+     timer_del(s->edge);
+     if (level) {
+         s->requests++;
+-        s->blocks = 0;
++        s->blocks = s->burst = 0;
+         if (s->peer.limit) {
+             kss_begin(&s->peer);
+         }
+-        spi_schedule(s);
++        spi_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     } else {
+         spi_edge(s);
+         if (s->requests <= 2 || !(s->requests % 32)) {
+             fprintf(stderr, "APL SPI1 requests %u sequences %u bytes %u overruns %u\n",
+                     s->requests, s->sequences, s->bytes, s->overruns);
++            fprintf(stderr, "APL SPI1 partial=%u blocks=%u burst=%u\n",
++                    s->partial, s->blocks, s->burst);
+         }
+     }
+ }
+@@ -1124,9 +1129,13 @@ static void spi_drain(AplSpi *s)
+         if (++s->blocks == 5) {
+             s->sequences++;
+         }
+-        spi_schedule(s);
++        s->burst = 0;
++        spi_schedule(s, s->first);
++    } else if (s->burst) {
++        /* The interrupt handler may read while the driver still writes the
++         * same block. The slave counts clocked bytes, not FIFO levels. */
++        s->partial++;
+     }
+-    s->burst = 0;
+ }
+ 
+ static uint64_t spi_read(void *opaque, hwaddr off, unsigned size)
+@@ -1178,7 +1187,9 @@ static void spi_write(void *opaque, hwaddr off, uint64_t value, unsigned size)
+                 s->fifo[(s->head + s->pending) % 64] =
+                     s->peer.limit && s->requested ? kss_shift(&s->peer, value) : 0xff;
+                 s->pending++;
+-                s->burst++;
++                if (!s->burst++) {
++                    s->first = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++                }
+                 s->bytes++;
+             }
+         }

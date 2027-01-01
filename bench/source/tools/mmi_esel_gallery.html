@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audi A3 8Y · Scene del quadro 0088</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: var(--foreground, light-dark(#192127, #eef2f4));
+    --subtle: color-mix(in srgb, var(--ink) 81%, transparent);
+    --line: var(--border, light-dark(#b4bec5, #465057));
+    --key: var(--ring, light-dark(#145773, #b6e4f6));
+    --glass: #000;
+    --mask: #bec7cd;
+    --corner: var(--radius, 6px);
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; color: var(--ink); font: 16px/1.45 var(--font-sans, system-ui, sans-serif) }
+  main { max-width: 1440px; margin: auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) auto }
+  header, nav, footer { display: flex; align-items: center; gap: 10px }
+  header { min-width: 0 }
+  nav { gap: 6px }
+  label { display: grid; min-width: 0; flex: 1; font-size: 13px; font-weight: 550; gap: 3px }
+  select, button {
+    font: 500 15px/1.3 var(--font-sans, system-ui, sans-serif); color: inherit; background: transparent;
+    border: 1px solid var(--line); border-radius: var(--corner); min-height: 42px; padding: 6px 10px;
+    cursor: pointer; min-width: 0; max-width: 100%;
+  }
+  select { width: 100% }
+  option, optgroup { background: var(--background, Canvas); color: var(--ink) }
+  button:hover, select:enabled:hover { border-color: var(--ink) }
+  :focus-visible { outline: 2px solid var(--key); outline-offset: 2px }
+  select:disabled { cursor: auto; color: var(--subtle); opacity: 1 }
+  nav { align-self: end; padding: 2px 0 }
+  #zoom { min-width: 67px }
+  output { font-size: 14px; min-width: 58px; text-align: center; font-variant-numeric: tabular-nums }
+  figure { grid-column: 1/-1; margin: 0 }
+  #screen {
+    width: 100%; aspect-ratio: 8/3; overflow: hidden; background: var(--glass); border-radius: var(--corner);
+    display: grid; place-items: center;
+  }
+  #screen.light { background: var(--mask) }
+  #screen img { width: 100%; height: auto; display: block; cursor: zoom-in }
+  #screen.zoom { overflow: auto; display: block; place-items: normal }
+  #screen.zoom img { width: 1920px; height: 720px; max-width: none; margin: 0; cursor: zoom-out }
+  #screen p { color: white; background: var(--glass); padding: 8px; margin: 0; text-align: center }
+  figcaption, footer { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap }
+  figcaption { margin-top: 9px; font-size: 14px; color: var(--subtle); overflow-wrap: anywhere }
+  #file { color: var(--ink); font-weight: 550 }
+  footer { grid-column: 1/-1; font-size: 15px; border-top: 1px solid var(--line); padding-top: 10px }
+  @media (max-width: 705px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 10px }
+    nav { grid-row: 3; justify-content: space-between }
+    select { font-size: 16px; padding-inline: 5px }
+    figcaption { font-size: 13px; display: grid }
+    footer { font-size: 14px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <label>Scena
+      <select id="scene">
+        <optgroup label="Quadranti">
+          <option value="AU651_Tubes_RS">RS classico</option>
+          <option value="AU651_SportTubes_RS">RS Sport</option>
+          <option value="AU651_Sport_Tubes">Sport</option>
+          <option value="AU651_Tubes">Classico</option>
+          <option value="AU491_Tubes_Dynamik">Dynamik AU491</option>
+        </optgroup>
+        <optgroup label="Veicolo">
+          <option value="A3_Sportback_EnergyFlow">Flusso energia</option>
+          <option value="A3_Sportback_CarOutline">A3 Sportback</option>
+          <option value="A3_Limo_CarOutline">A3 Sedan</option>
+          <option value="FASLernscreen">Assistenza</option>
+          <option value="VZE">Segnali stradali</option>
+        </optgroup>
+        <optgroup label="Indicatori e livelli">
+          <option value="Logo">Logo</option>
+          <option value="DigitalDisplays">Cifre e marce</option>
+          <option value="BoardComputer">Computer di bordo</option>
+          <option value="StatusBar">Barra di stato</option>
+          <option value="TabBar">Schede</option>
+          <option value="oilBar">Olio</option>
+          <option value="NavStatusBar">Ombra mappa</option>
+          <option value="AU_BasicElements">Elementi base</option>
+          <option value="Misc">Altri livelli</option>
+        </optgroup>
+      </select>
+    </label>
+    <label>Segnali
+      <select id="point">
+        <option value="">Valori del file</option>
+        <option value="zero">Inizio scala</option>
+        <option value="rpm">Solo giri</option>
+        <option value="speed">Solo velocità</option>
+        <option value="half">Metà scala</option>
+        <option value="full">Fondo scala</option>
+        <option value="compact-rpm">Compatta, giri</option>
+        <option value="compact">Compatta, 50%</option>
+      </select>
+    </label>
+  </header>
+  <nav aria-label="Sfoglia le scene">
+    <button id="zoom" type="button" aria-controls="screen" aria-pressed="false" aria-label="Dimensioni originali">1:1</button>
+    <button id="back" type="button">Indietro</button>
+    <output id="position" aria-live="polite"></output>
+    <button id="next" type="button">Avanti</button>
+  </nav>
+  <figure>
+    <div id="screen" tabindex="0" role="region" aria-label="Fotogramma 1920 per 720"><noscript>Attiva JavaScript oppure apri i PNG nella stessa cartella.</noscript></div>
+    <figcaption><span id="file"></span><span>J285 0088 su ESEL ARM64 del P3853</span></figcaption>
+  </figure>
+  <footer id="note" aria-live="polite"></footer>
+  <template id="frames"><!--FRAMES--></template>
+</main>
+<script>
+  const scene = document.getElementById('scene')
+  const point = document.getElementById('point')
+  const screenBox = document.getElementById('screen')
+  const frames = document.getElementById('frames').content
+  const zoom = document.getElementById('zoom')
+  const count = scene.options.length
+  let lastLayout
+  function centerDetail(target) {
+    const compact = point.value.startsWith('compact')
+    const dial = point.value === 'speed' ? 1545 : 375
+    const detail = {
+      AU651_Tubes: [dial, compact ? 240 : 145],
+      AU651_Tubes_RS: [dial, compact ? 240 : 145],
+      AU491_Tubes_Dynamik: [dial, 405],
+      AU651_Sport_Tubes: compact ? [300, 440] : [910, 240],
+      AU651_SportTubes_RS: compact ? [300, 440] : [910, 240],
+      NavStatusBar: [465, 590],
+      StatusBar: [320, 605],
+      TabBar: [960, 105]
+    }
+    const [x, y] = target || detail[scene.value] || [960, 360]
+    screenBox.scrollLeft = x - screenBox.clientWidth / 2
+    screenBox.scrollTop = y - screenBox.clientHeight / 2
+  }
+  function show() {
+    const name = scene.value
+    point.disabled = !frames.getElementById(name + '-zero')
+    if (point.disabled) point.value = ''
+    const stem = point.value ? name + '-' + point.value : name
+    const source = frames.getElementById(stem)
+    document.getElementById('file').textContent = name + '.iaa'
+    document.getElementById('position').value = (scene.selectedIndex + 1) + ' / ' + count
+    screenBox.classList.toggle('light', name === 'NavStatusBar')
+    let note = point.value ? 'Segnali di prova. Le posizioni indicano la corsa degli strumenti, senza taratura stradale.'
+                           : 'Anteprima del singolo componente. Il display x86 del quadro è separato.'
+    if (name === 'NavStatusBar') note = 'Ombra nera su fondo chiaro. Questa scena non contiene la mappa.'
+    if (name === 'AU651_Tubes') note += ' Telecamera della scena Sportback.'
+    if (name.includes('Sport') && point.value === 'speed') {
+      note = 'Nella vista grande il solo segnale di velocità non cambia i pixel. Confronta le due viste compatte.'
+    }
+    document.getElementById('note').textContent = note
+    function unavailable() {
+      const error = document.createElement('p')
+      error.textContent = 'Immagine mancante. Ripristina ' + stem + '.png nella cartella della galleria.'
+      screenBox.replaceChildren(error)
+    }
+    if (!source) return unavailable()
+    const image = source.cloneNode()
+    image.alt = scene.selectedOptions[0].text + ', ' + point.selectedOptions[0].text.toLowerCase()
+    image.onerror = () => { if (image.parentNode === screenBox) unavailable() }
+    screenBox.replaceChildren(image)
+    const layout = name + (point.value.startsWith('compact') ? '-compact' : '')
+    if (screenBox.classList.contains('zoom') && layout !== lastLayout) centerDetail()
+    lastLayout = layout
+  }
+  function move(delta) {
+    scene.selectedIndex = (scene.selectedIndex + delta + count) % count
+    show()
+  }
+  function toggleZoom(target) {
+    const active = screenBox.classList.toggle('zoom')
+    zoom.setAttribute('aria-pressed', String(active))
+    zoom.textContent = active ? 'Adatta' : '1:1'
+    if (active) centerDetail(target)
+  }
+  zoom.onclick = () => toggleZoom()
+  screenBox.onclick = event => {
+    if (event.target.tagName !== 'IMG') return
+    const rect = event.target.getBoundingClientRect()
+    toggleZoom([(event.clientX - rect.left) * 1920 / rect.width, (event.clientY - rect.top) * 720 / rect.height])
+  }
+  document.getElementById('back').onclick = () => move(-1)
+  document.getElementById('next').onclick = () => move(1)
+  scene.onchange = point.onchange = show
+  show()
+</script>
+</body>
+</html>

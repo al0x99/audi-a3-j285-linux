@@ -1,0 +1,45 @@
+  <div id="lab-contexts" role="group" aria-label="Menu del quadro" hidden>
+    <button data-menu="BC">Quadro</button>
+    <button data-menu="Audio">Audio</button>
+    <button data-menu="Phone">Telefono</button>
+    <button data-menu="Navi">Navigazione</button>
+    <output id="menu-status" role="status"></output>
+    <output id="menu-reply" hidden></output>
+  </div>
+  <section class="instruments" aria-label="Diagnostica del banco">
+    <details id="difference" hidden>
+      <summary>Confronta fotogrammi A1</summary>
+      <div class="compare-actions">
+        <button id="pin-frame" disabled>Fissa riferimento</button>
+        <button id="compare-frame" disabled>Confronta</button>
+        <button id="reset-frame" disabled>Azzera confronto</button>
+      </div>
+      <output id="compare-status" role="status"></output>
+      <figure id="compare-result" hidden>
+        <figcaption id="compare-caption"></figcaption>
+        <canvas id="changed-pixels" width="1920" height="720" aria-label="Pixel RGB cambiati in bianco"></canvas>
+      </figure>
+    </details>
+    <div class="readouts">
+      <div><span>Prova</span><strong id="run-name">OFFLINE</strong></div>
+      <div><span>J285 · A1</span><strong id="plane-state">OFFLINE</strong></div>
+      <div><span>MMI · P3853</span><strong id="mmi-state">OFFLINE</strong></div>
+      <div><span>Contesto FPK</span><strong id="uart-state">In attesa</strong></div>
+      <div><span>Presentazioni A1</span><strong id="presentation">—</strong></div>
+      <div><span>Caricamenti browser</span><strong id="throughput">—</strong></div>
+      <div><span>Ultima conversione</span><strong id="conversion">—</strong></div>
+    </div>
+    <div id="listening" hidden>
+      <button id="listen" aria-pressed="false">Ascolta USB</button>
+      <span>SIMULATED · Audio nel browser</span>
+      <output id="audio-result" role="status"></output>
+    </div>
+    <details>
+      <summary>Eventi e prestazioni</summary>
+      <figure><figcaption>Presentazioni A1 al secondo nell’ultimo minuto (media su 10 s)</figcaption>
+        <canvas id="rates" width="900" height="100" aria-label="Presentazioni A1 al secondo"></canvas>
+      </figure>
+      <ol id="event-list" aria-label="Eventi della sessione"></ol>
+    </details>
+  </section>
+  <script defer src="/listen.js"></script>

@@ -102,13 +102,14 @@ Read [how it works](docs/how-it-works.md) for the path of a signal, the video li
 
 | Path | Content |
 |---|---|
+| [`bench`](bench) | [Bench code](bench/README.md): QEMU devices, launchers, simulated phone and car, and the readers that measure a run |
 | [`docs/drive`](docs/drive) | Python vehicle model, road in Three.js and dashboard in Canvas |
 | [`docs/models`](docs/models) | [Public records in JSON](docs/models/records.json), indexed by model, software and type of evidence |
 | [`docs/navigation`](docs/navigation) | Illustrated guide to turn arrows, built-in maps and phone maps, with sources for each report |
 | [`docs`](docs) | [Bench design](docs/how-it-works.md), [results](docs/results.md), [failed approaches](docs/dead-ends.md) and [measurement files](docs/results.md#check-the-measurements) |
 | [`tools`](tools) | [Read MMI settings](docs/firmware.md#read-your-own-configuration-locally), [compare PNGs](docs/results.md#choose-a-frame-comparison) and [rebuild the public tables](#questions-and-contributions) |
 
-Firmware, memory dumps and the bench code tied to them are not included, and I cannot provide them. You can run the demo from this repository, but not the original cluster.
+Firmware, memory dumps and files generated from them are not included, and I cannot provide them. You can run the demo and [build the bench's QEMU](bench/README.md#build-qemu-without-firmware) from this repository. Starting the original cluster takes your own copy of the exact firmware.
 
 ## Questions and contributions
 
@@ -127,6 +128,6 @@ python3 tools/build_reports.py --check
 
 ## Credits and licence
 
-The code is under the [MIT licence](LICENSE). The text in `docs` is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The demo includes [Three.js](https://threejs.org) under its own [MIT licence](docs/drive/vendor/LICENSE).
+The code is under the [MIT licence](LICENSE), except for `bench`, which follows QEMU and LIVI under [GPL licences](bench/README.md#licences). The text in `docs` is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The demo includes [Three.js](https://threejs.org) under its own [MIT licence](docs/drive/vendor/LICENSE).
 
 Screenshots and the clip show Audi's user interface and document the research. They are not covered by these licences. Audi, Apple and CarPlay are trademarks of their owners. This project is independent and has no connection with them.

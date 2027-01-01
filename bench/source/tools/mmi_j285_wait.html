@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avvio del quadro · Audi A3</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #050608; color: #f5f6f7 }
+  body { min-height: 100dvh; display: grid; place-items: center; margin: 0 }
+  main { width: min(30rem, calc(100% - 3rem)); padding: 2rem 0 }
+  header, li { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline }
+  header, p, li { color: #aeb8bf }
+  header { font-size: .9rem; font-variant-numeric: tabular-nums }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.2rem); font-weight: 450; margin: .4rem 0 1.4rem }
+  ol { padding: 0; border-top: 1px solid #333a3e }
+  li { border-bottom: 1px solid #333a3e; padding: .8rem 0 }
+  li[aria-current] { color: white; border-color: #9acadc }
+  span { font-size: .9rem; text-align: right }
+  li[aria-current] span { color: #b6e4f6 }
+  p { min-height: 3rem; margin-bottom: 0 }
+</style>
+<main>
+  <header>Audi A3 · Banco locale <time></time></header>
+  <h1>Avvio del quadro</h1>
+  <ol>
+    <li id="preparing">MMI P3853 <span></span></li>
+    <li id="storage">Quadro J285 0088 <span></span></li>
+    <li id="companion">Controller SAMV71B <span></span></li>
+    <li id="serial">Sincronizzazione <span></span></li>
+    <li id="renderer">Display <span></span></li>
+  </ol>
+  <p role="status">Attendo i dati dal banco locale.</p>
+</main>
+<script>
+const rows = [...document.querySelectorAll('li')];
+const note = document.querySelector('p');
+let failures = 0;
+async function refresh() {
+  try {
+    const response = await fetch('/cluster', {cache:'no-store', signal:AbortSignal.timeout(3000)});
+    if (!response.ok) throw Error();
+    const peer = await response.json();
+    if (peer.native && peer.available) return location.reload();
+    const boot = peer.starting;
+    if (!boot) throw Error();
+    failures = 0;
+    const index = rows.findIndex(row => row.id === boot.phase);
+    document.querySelector('time').textContent = Math.floor(boot.elapsed / 60) + ' min ' +
+      String(boot.elapsed % 60).padStart(2, '0') + ' s';
+    for (const [i, row] of rows.entries()) {
+      if (i === index) row.setAttribute('aria-current', 'step');
+      else row.removeAttribute('aria-current');
+      row.querySelector('span').textContent = i < index ? 'OK' :
+        i > index ? 'In attesa' : i === 1 ? 'Tentativo ' + boot.attempt + ' di ' + boot.limit : 'In corso';
+    }
+    const message = (boot.session > 1 ? 'Nuovo avvio ' + boot.session + ' di ' + boot.sessions + '. ' : '') +
+      (boot.phase === 'storage' && boot.attempt > 1 ? 'Riavvio il quadro da una copia pulita.' :
+        'I due display si apriranno automaticamente.');
+    if (note.textContent !== message) note.textContent = message;
+  } catch {
+    if (++failures === 3) note.textContent = 'Il banco non risponde. Controlla lo stato con ./tools/mmi-backend j285 --status';
+  }
+  setTimeout(refresh, failures ? 2500 : 800);
+}
+refresh();
+</script>
+</html>

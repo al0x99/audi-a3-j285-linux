@@ -1,0 +1,95 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -54,7 +54,7 @@
+     bool gt_port, pipeline_trace, gen9_rect, gen9_eu, inspect_batch;
+     unsigned rect_copies, rect_fills, traced_triangles;
+     uint64_t raster_draws, raster_fragments, raster_writes;
+-    uint32_t raster_workers;
++    uint32_t raster_workers, memo_mode;
+     BxtPool *raster_pool;
+     uint64_t parallel_draws, parallel_pixels;
+     unsigned recorded_changes, ccs_ops, observed_latches;
+@@ -1681,6 +1681,10 @@
+ static void gfx_realize(PCIDevice *pci, Error **errp)
+ {
+     AplGfx *s = (AplGfx *)pci;
++    if (s->memo_mode > 2 || (s->memo_mode && !s->raster_workers)) {
++        error_setg(errp, "x-memo-mode requires raster workers, 0=off, 1=verify, 2=use");
++        return;
++    }
+     if (s->raster_workers && (!s->gen9_eu || s->raster_workers < 2 || s->raster_workers > 8)) {
+         error_setg(errp, "Parallel rasterization needs Gen9 EU and 2..8 workers");
+         return;
+@@ -1752,6 +1756,7 @@
+     DEFINE_PROP_BOOL("x-verify-plane", AplGfx, verify_plane, false),
+     DEFINE_PROP_BOOL("x-gen9-rect", AplGfx, gen9_rect, false),
+     DEFINE_PROP_BOOL("x-gen9-eu", AplGfx, gen9_eu, false),
++    DEFINE_PROP_UINT32("x-memo-mode", AplGfx, memo_mode, 0),
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+     DEFINE_PROP_UINT32("x-rcs-resume-us", AplGfx, resume_us, 100),
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -595,7 +595,10 @@
+     bool ok;
+ } BxtWorker;
+
++#include "memo.inc"
++
+ struct BxtPool {
++    LabMemo *memo;
+     BxtWorker workers[8];
+ };
+
+@@ -636,6 +639,7 @@
+         qemu_sem_destroy(&w->start);
+         qemu_sem_destroy(&w->done);
+     }
++    g_clear_pointer(&s->raster_pool->memo, lab_memo_free);
+     g_clear_pointer(&s->raster_pool, g_free);
+ }
+
+@@ -711,6 +715,29 @@
+             qemu_sem_init(&w->start, 0);
+             qemu_sem_init(&w->done, 0);
+             qemu_thread_create(&w->thread, "j285-gen9", gen9_worker, w, QEMU_THREAD_JOINABLE);
++        }
++    }
++
++    LabDraw key;
++    LabMemoEntry *hit = NULL;
++    LabMemo *memo = NULL;
++    if (s->memo_mode && area >= 100000) {
++        if (!s->raster_pool->memo) {
++            s->raster_pool->memo = g_new0(LabMemo, 1);
++        }
++        memo = s->raster_pool->memo;
++        key = lab_draw_key(r, area, list->len);
++        hit = lab_lookup(memo, &key, r, list);
++        if (memo->tests % 128 == 0 || (hit && memo->hits <= 4)) {
++            fprintf(stderr, "APL memo mode=%u tests=%" PRIu64 " hits=%" PRIu64
++                    " fragments=%" PRIu64 " stores=%" PRIu64 " bytes=%zu\n",
++                    s->memo_mode, memo->tests, memo->hits, memo->fragments, memo->stores, memo->used);
++        }
++        if (hit && s->memo_mode == 2) {
++            r->fragments = hit->fragments;
++            r->work = area;
++            r->triangles = list->len;
++            return true;
+         }
+     }
+
+@@ -753,4 +780,13 @@
+     r->triangles = list->len;
+     r->parallel = ok;
++    if (memo && ok) {
++        if (!hit) {
++            lab_remember(memo, &key, r, list);
++        } else if (r->changed || r->fragments != hit->fragments ||
++                   !lab_memo_bytes(r, list, hit, false)) {
++            fprintf(stderr, "APL memo mismatch ps=%08x\n", r->ps->crc);
++            return false;
++        }
++    }
+     return ok;
+ }

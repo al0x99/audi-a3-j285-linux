@@ -1,0 +1,213 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -47,4 +47,10 @@
+
+ typedef struct {
++    uint64_t draws, reported, staged, tests, hits, stores, hit_pixels;
++    int64_t render_us, close_us, stage_us, lookup_us, shade_us, store_us;
++    int64_t hit_render_us, hit_shade_us;
++} LabDrawStats;
++
++typedef struct {
+     PCIDevice pci;
+     MemoryRegion mmio, gtt, aperture, stolen;
+@@ -56,4 +62,6 @@
+     uint64_t raster_draws, raster_fragments, raster_writes;
+     uint32_t raster_workers, memo_mode;
++    bool small_draws;
++    LabDrawStats draw_stats[2];
+     BxtPool *raster_pool;
+     uint64_t parallel_draws, parallel_pixels;
+@@ -1686,4 +1694,8 @@
+         return;
+     }
++    if (s->small_draws && !s->raster_workers) {
++        error_setg(errp, "x-small-draws requires raster workers");
++        return;
++    }
+     if (s->raster_workers && (!s->gen9_eu || s->raster_workers < 2 || s->raster_workers > 8)) {
+         error_setg(errp, "Parallel rasterization needs Gen9 EU and 2..8 workers");
+@@ -1758,4 +1770,5 @@
+     DEFINE_PROP_BOOL("x-gen9-eu", AplGfx, gen9_eu, false),
+     DEFINE_PROP_UINT32("x-memo-mode", AplGfx, memo_mode, 0),
++    DEFINE_PROP_BOOL("x-small-draws", AplGfx, small_draws, false),
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -598,4 +598,30 @@
+ #include "memo.inc"
+
++enum { LAB_SMALL_AREA = 32768, LAB_LARGE_AREA = 100000 };
++
++/* Keep all measurements outside BxtRaster, which is part of the memo key. */
++typedef struct {
++    bool staged, tested, hit, stored;
++    int64_t stage_us, lookup_us, shade_us, store_us;
++} LabDrawSample;
++
++static void lab_report_draws(AplGfx *s, unsigned large)
++{
++    LabDrawStats *d = &s->draw_stats[large];
++    if (d->reported == d->draws) {
++        return;
++    }
++    d->reported = d->draws;
++    fprintf(stderr, "APL draw-cost class=%s mode=%u draws=%" PRIu64 " staged=%" PRIu64
++            " tests=%" PRIu64 " hits=%" PRIu64 " stores=%" PRIu64
++            " render_us=%" PRId64 " close_us=%" PRId64 " stage_us=%" PRId64
++            " lookup_us=%" PRId64 " shade_us=%" PRId64 " store_us=%" PRId64
++            " hit_pixels=%" PRIu64 " hit_render_us=%" PRId64 " hit_shade_us=%" PRId64 "\n",
++            large ? "large" : "small", s->memo_mode, d->draws, d->staged,
++            d->tests, d->hits, d->stores, d->render_us, d->close_us, d->stage_us,
++            d->lookup_us, d->shade_us, d->store_us, d->hit_pixels,
++            d->hit_render_us, d->hit_shade_us);
++}
++
+ struct BxtPool {
+     LabMemo *memo;
+@@ -629,4 +655,7 @@
+ static void gen9_pool_close(AplGfx *s)
+ {
++    for (unsigned i = 0; i < ARRAY_SIZE(s->draw_stats); ++i) {
++        lab_report_draws(s, i);
++    }
+     if (!s->raster_pool) {
+         return;
+@@ -690,10 +719,12 @@
+ }
+
+-static bool gen9_shade_batch(AplGfx *s, BxtRaster *r, const GArray *list)
++static bool gen9_shade_batch(AplGfx *s, BxtRaster *r, const GArray *list,
++                             LabDrawSample *sample)
+ {
+     uint64_t area = r->work;
+     r->triangles = r->work = 0;
+     r->batch = NULL;
+-    if (area < 65536 || r->src[0].surf.size + r->src[1].surf.size > 24 * area) {
++    if (area < (s->small_draws ? LAB_SMALL_AREA : 65536) ||
++        r->src[0].surf.size + r->src[1].surf.size > 24 * area) {
+         return gen9_shade(r, list);
+     }
+@@ -702,6 +733,12 @@
+         return gen9_shade(r, list);
+     }
++    int64_t start_us = sample ? g_get_monotonic_time() : 0;
+     r->dst.dirty = g_new0(uint8_t, r->dst.count);
+-    if (!gen9_gather(r)) {
++    bool staged = gen9_gather(r);
++    if (sample) {
++        sample->staged = staged;
++        sample->stage_us = g_get_monotonic_time() - start_us;
++    }
++    if (!staged) {
+         return gen9_shade(r, list);
+     }
+@@ -722,5 +759,6 @@
+     LabMemoEntry *hit = NULL;
+     LabMemo *memo = NULL;
+-    if (s->memo_mode && area >= 100000) {
++    if (s->memo_mode && area >= (s->small_draws ? LAB_SMALL_AREA : LAB_LARGE_AREA)) {
++        start_us = sample ? g_get_monotonic_time() : 0;
+         if (!s->raster_pool->memo) {
+             s->raster_pool->memo = g_new0(LabMemo, 1);
+@@ -729,4 +767,9 @@
+         key = lab_draw_key(r, area, list->len);
+         hit = lab_lookup(memo, &key, r, list);
++        if (sample) {
++            sample->tested = true;
++            sample->hit = hit != NULL;
++            sample->lookup_us = g_get_monotonic_time() - start_us;
++        }
+         if (memo->tests % 128 == 0 || (hit && memo->hits <= 4)) {
+             fprintf(stderr, "APL memo mode=%u tests=%" PRIu64 " hits=%" PRIu64
+@@ -744,4 +787,5 @@
+     /* A worker owns every Nth scanline for the entire draw. Each pixel
+      * sees the submitted primitive order. No worker has a DMA handle. */
++    start_us = sample ? g_get_monotonic_time() : 0;
+     BxtWorker *workers = s->raster_pool->workers;
+     unsigned n = s->raster_workers;
+@@ -780,7 +824,16 @@
+     r->triangles = list->len;
+     r->parallel = ok;
++    if (sample) {
++        sample->shade_us = g_get_monotonic_time() - start_us;
++    }
+     if (memo && ok) {
+         if (!hit) {
++            uint64_t stores = memo->stores;
++            start_us = sample ? g_get_monotonic_time() : 0;
+             lab_remember(memo, &key, r, list);
++            if (sample) {
++                sample->stored = memo->stores != stores;
++                sample->store_us = g_get_monotonic_time() - start_us;
++            }
+         } else if (r->changed || r->fragments != hit->fragments ||
+                    !lab_memo_bytes(r, list, hit, false)) {
+@@ -792,5 +845,6 @@
+ }
+
+-static const char *gen9_submit(GpuJob *job, const uint32_t *draw, BxtRaster *r)
++static const char *gen9_submit(GpuJob *job, const uint32_t *draw, BxtRaster *r,
++                               LabDrawSample *sample)
+ {
+     const uint32_t *base = pipeline_state(job, 0x6101, 12);
+@@ -900,5 +954,5 @@
+         return "geometry";
+     }
+-    if (batch && !gen9_shade_batch(job->s, r, batch)) {
++    if (batch && !gen9_shade_batch(job->s, r, batch, sample)) {
+         return "staged-raster";
+     }
+@@ -911,7 +965,10 @@
+     AplGfx *s = job->s;
+     bool profile = s->pipeline_trace && (s->raster_draws & 4095) < 256;
+-    int64_t start_us = profile ? g_get_monotonic_time() : 0;
+-    const char *reason = gen9_submit(job, draw, &r);
+-    int64_t end_us = profile ? g_get_monotonic_time() : 0;
++    bool measure = s->small_draws && s->pipeline_trace;
++    LabDrawSample sample = {0};
++    int64_t start_us = profile || measure ? g_get_monotonic_time() : 0;
++    const char *reason = gen9_submit(job, draw, &r, measure ? &sample : NULL);
++    measure = measure && !reason && r.work >= LAB_SMALL_AREA;
++    int64_t end_us = profile || measure ? g_get_monotonic_time() : 0;
+     for (unsigned i = 0; i < 2; ++i) {
+         if (!gen9_close_image(&r.src[i], false) && !reason) {
+@@ -926,4 +983,30 @@
+         s->parallel_pixels += r.fragments;
+     }
++    int64_t close_us = profile || measure ? g_get_monotonic_time() - end_us : 0;
++    if (measure && !reason) {
++        /* Include serial fallbacks in the total. On verified hits, measure
++         * the worker time that mode 2 would skip, excluding the byte checks. */
++        unsigned large = r.work >= LAB_LARGE_AREA;
++        LabDrawStats *d = &s->draw_stats[large];
++        d->draws++;
++        d->staged += sample.staged;
++        d->tests += sample.tested;
++        d->hits += sample.hit;
++        d->stores += sample.stored;
++        d->render_us += end_us - start_us;
++        d->close_us += close_us;
++        d->stage_us += sample.stage_us;
++        d->lookup_us += sample.lookup_us;
++        d->shade_us += sample.shade_us;
++        d->store_us += sample.store_us;
++        if (sample.hit) {
++            d->hit_pixels += r.fragments;
++            d->hit_render_us += end_us - start_us;
++            d->hit_shade_us += sample.shade_us;
++        }
++        if (d->draws == 1 || !(d->draws % 256) || (sample.hit && d->hits == 1)) {
++            lab_report_draws(s, large);
++        }
++    }
+     if (profile) {
+         fprintf(stderr, "APL cost draw=%" PRIu64 " ps=%08x tris=%u work=%" PRIu64
+@@ -933,5 +1016,5 @@
+                 s->raster_draws + 1, r.ps ? r.ps->crc : 0, r.triangles,
+                 r.work, r.fragments, r.changed, r.src[0].surf.size, r.src[1].surf.size,
+-                end_us - start_us, g_get_monotonic_time() - end_us,
++                end_us - start_us, close_us,
+                 s->parallel_draws, s->parallel_pixels,
+                 (unsigned)r.textures[0].uniform | ((unsigned)r.textures[1].uniform << 1));

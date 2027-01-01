@@ -23,3 +23,9 @@ layerconfig.json
 # Output of the frame comparison examples
 /samples/
 /times.csv
+
+# Generated from a private firmware copy
+mmi_eu_cache.inc
+mmi_cuda_table.inc
+lab_kernels8.inc
+kernels.cuh

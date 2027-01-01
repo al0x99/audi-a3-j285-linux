@@ -1,0 +1,108 @@
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -368,6 +368,9 @@
+     uint16_t speed_kmh, tach_rpm;
+     uint32_t step_ms, hold_ms;
+     uint32_t command, confirmed;
++    uint32_t instrument_period_ms, settings_period_ms;
++    int64_t instrument_due_ms;
++    bool send_instruments;
+     int64_t run_ms, sample_ms, due_ms;
+     bool running, retry, high, vehicle_input;
+     bool clock_rome, italian, classic, mfl, base_coding, bap_audio;
+@@ -486,12 +489,17 @@
+     }
+     p->high = p->vehicle_input ||
+               (p->sample_ms >= p->step_ms && p->sample_ms - p->step_ms < p->hold_ms);
+-    if (p->speed_kmh != UINT16_MAX) {
++    /* Poll the host at the original rate. Transmit each new command, both
++     * edges of a wheel pulse and a bounded refresh of unchanged values. */
++    p->send_instruments = !p->instrument_period_ms ||
++        p->sample_ms >= p->instrument_due_ms || p->command > p->confirmed ||
++        p->key || p->key_down;
++    if (p->send_instruments && p->speed_kmh != UINT16_MAX) {
+         uint8_t speed[3] = {0};
+         stw_be_p(speed, p->high ? p->speed_kmh * 100 : 0);
+         size += l4c(b + 7 + size, 0xf0, speed, sizeof(speed));
+     }
+-    if (p->tach_rpm != UINT16_MAX) {
++    if (p->send_instruments && p->tach_rpm != UINT16_MAX) {
+         uint8_t tach[5] = {0};
+         stw_be_p(tach, p->high ? p->tach_rpm : 0);
+         stw_be_p(tach + 2, 2);
+@@ -499,9 +507,9 @@
+     }
+     if (p->sample_ms >= p->display_due_ms) {
+         size += display_settings(p, b + 7 + size);
+-        p->display_due_ms = p->sample_ms + 1000;
+-    }
+-    if (p->mfl || p->pulse) {
++        p->display_due_ms = p->sample_ms + p->settings_period_ms;
++    }
++    if (p->send_instruments && (p->mfl || p->pulse)) {
+         uint8_t wheel[8] = {p->key != 0, 0, 0, p->key, 0, 0, 0, 0};
+         size += l4c(b + 7 + size, 0xcc, wheel, sizeof(wheel));
+     }
+@@ -513,7 +521,7 @@
+         const uint8_t coding[27] = {0};
+         if (size + 8 + sizeof(coding) + (send_audio ? 8 : 0) <= sizeof(p->miso) - 7 - 4) {
+             size += l4c(b + 7 + size, 0x49, coding, sizeof(coding));
+-            p->coding_due_ms = p->sample_ms + 1000;
++            p->coding_due_ms = p->sample_ms + p->settings_period_ms;
+         }
+     }
+     unsigned used = 3;
+@@ -667,9 +675,14 @@
+                 p->clock_rome || p->italian || p->classic || p->pulse || p->base_coding ||
+                 p->equipment != UINT8_MAX || p->bap_audio) &&
+                qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) >= p->due_ms) {
+-        p->sending = KSS_INSTRUMENTS;
+-        kss_instruments(p, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+-        p->retry = true;
++        int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++        kss_instruments(p, now);
++        if (p->instrument_period_ms && !lduw_be_p(b)) {
++            p->due_ms = now + 100;
++        } else {
++            p->sending = KSS_INSTRUMENTS;
++            p->retry = true;
++        }
+     } else if (p->sending >= KSS_RESTORE) {
+         stw_be_p(b, 23);
+         stw_be_p(b + 3, 19);
+@@ -808,8 +821,12 @@
+             struct timespec host;
+             clock_gettime(CLOCK_MONOTONIC, &host);
+             int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+-            fprintf(stderr, "KSS instruments us=%" PRIu64 " virtual_ms=%" PRId64
++            if (p->send_instruments) {
++                p->instrument_due_ms = p->sample_ms + p->instrument_period_ms;
++            }
++            fprintf(stderr, "KSS %s us=%" PRIu64 " virtual_ms=%" PRId64
+                     " sample_ms=%" PRId64 " speed=%d rpm=%d seq=%u command=%u\n",
++                    p->send_instruments ? "instruments" : "settings",
+                     (uint64_t)host.tv_sec * 1000000 + host.tv_nsec / 1000, now, p->sample_ms,
+                     p->speed_kmh == UINT16_MAX ? -1 : (p->high ? p->speed_kmh : 0),
+                     p->tach_rpm == UINT16_MAX ? -1 : (p->high ? p->tach_rpm : 0),
+@@ -1037,6 +1054,12 @@
+         error_setg(errp, "KL15 requires a comm/run peer and a boolean value");
+         return;
+     }
++    if ((s->peer.instrument_period_ms && (!s->peer.vehicle_input ||
++         s->peer.instrument_period_ms < 100 || s->peer.instrument_period_ms > 30000)) ||
++        s->peer.settings_period_ms < 1000 || s->peer.settings_period_ms > 30000) {
++        error_setg(errp, "Unsupported synthetic signal refresh period");
++        return;
++    }
+     if (s->peer.vehicle_input) {
+         if (s->peer.speed_kmh != UINT16_MAX || s->peer.tach_rpm != UINT16_MAX) {
+             error_setg(errp, "Live instruments and scheduled steps cannot share the same peer");
+@@ -1118,6 +1141,8 @@
+     DEFINE_PROP_STRING("x-kss-bench", AplSpi, peer.profile),
+     DEFINE_PROP_UINT8("x-kl15", AplSpi, peer.ignition, 0xff),
+     DEFINE_PROP_BOOL("x-vehicle-input", AplSpi, peer.vehicle_input, false),
++    DEFINE_PROP_UINT32("x-instrument-period-ms", AplSpi, peer.instrument_period_ms, 0),
++    DEFINE_PROP_UINT32("x-settings-period-ms", AplSpi, peer.settings_period_ms, 1000),
+     DEFINE_PROP_BOOL("x-clock-rome", AplSpi, peer.clock_rome, false),
+     DEFINE_PROP_BOOL("x-italian", AplSpi, peer.italian, false),
+     DEFINE_PROP_BOOL("x-classic", AplSpi, peer.classic, false),

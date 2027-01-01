@@ -1,0 +1,152 @@
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -270,6 +270,25 @@
+     return (b->y < a->y || (b->y == a->y && b->x > a->x)) ? 0 : 1;
+ }
+
++/* Intersect integer offsets from x0 with value + k*delta >= 0.
++ * A negative start needs ceil(-value / delta). Divide nonnegative
++ * magnitudes only, and keep unclipped intersections in 64 bits. */
++static inline bool lab_span_edge(int64_t value, int64_t delta,
++                                 int64_t *first, int64_t *last)
++{
++    if (value < 0) {
++        if (delta <= 0) {
++            return false;
++        }
++        int64_t begin = 1 + (-1 - value) / delta;
++        *first = MAX(*first, begin);
++    } else if (delta < 0) {
++        int64_t end = value / -delta;
++        *last = MIN(*last, end);
++    }
++    return true;
++}
++
+ static bool gen9_raster(BxtRaster *r, const BxtVertex *aa, const BxtVertex *bb,
+                         const BxtVertex *cc)
+ {
+@@ -350,60 +369,61 @@
+         int64_t ea = gen9_edge(b, c, x0*256+128, sub_y);
+         int64_t eb = gen9_edge(c, a, x0*256+128, sub_y);
+         int64_t ec = gen9_edge(a, b, x0*256+128, sub_y);
+-        for (int x = x0; x <= x1; ++x) {
+-            if (span && x + 7 <= x1) {
+-                /* Affine edges bound the entire span. Keep all crossings and
+-                 * partial spans on the original scalar coverage path. */
+-                int64_t la = ea + 7*da, lb = eb + 7*db, lc = ec + 7*dc;
+-                bool full = ea >= ia && eb >= ib && ec >= ic &&
+-                            la >= ia && lb >= ib && lc >= ic;
+-                bool empty = (ea < ia && la < ia) || (eb < ib && lb < ib) ||
+-                             (ec < ic && lc < ic);
+-                if (full || empty) {
+-                    if (full) {
+-                        __m256 wa = lab_weight8(ea, da, a->inv_w);
+-                        __m256 wb = lab_weight8(eb, db, b->inv_w);
+-                        __m256 wc = lab_weight8(ec, dc, c->inv_w);
+-                        __m256 norm = _mm256_div_ps(_mm256_set1_ps(1.0f),
+-                            _mm256_add_ps(_mm256_add_ps(wa, wb), wc));
+-                        if (serial) {
+-                            LabSerial8Result result = lab_serial8_try(
+-                                &probe, r, span, x, y, wb * norm, wc * norm,
+-                                ea, eb, ec, a, b, c);
+-                            if (result == LAB_SERIAL8_MISS) {
+-                                goto scalar;
+-                            }
+-                            if (result == LAB_SERIAL8_MISMATCH) {
+-                                fprintf(stderr, "APL serial8 mismatch ps=%08x x=%d y=%d\n",
+-                                        r->ps->crc, x, y);
+-                                return false;
+-                            }
+-                            ++r->serial8_blocks;
+-                        } else {
+-                            __m256 out[4];
+-                            span(r->pixel, wb * norm, wc * norm, r->textures, out);
+-                            if (unlikely(r->pixel8_mode == 1)) {
+-                                if (!lab_verify8(r, x, y, ea, eb, ec, a, b, c, out)) {
+-                                    fprintf(stderr, "APL pixel8 mismatch ps=%08x x=%d y=%d\n",
+-                                            r->ps->crc, x, y);
+-                                    return false;
+-                                }
+-                            } else {
+-                                lab_output8(r, x, y, out);
+-                            }
+-                            ++r->pixel8_blocks;
++        int64_t first = 0, last = x1 - x0;
++        if (!lab_span_edge(ea - ia, da, &first, &last) ||
++            !lab_span_edge(eb - ib, db, &first, &last) ||
++            !lab_span_edge(ec - ic, dc, &first, &last) || first > last) {
++            continue;
++        }
++        /* Empty groups never cross the first covered center. Start there
++         * without alignment and keep the original scalar step on a miss. */
++        ea += first * da;
++        eb += first * db;
++        ec += first * dc;
++        int end = x0 + (int)last;
++        for (int x = x0 + (int)first; x <= end; ++x) {
++            if (span && x + 7 <= end) {
++                __m256 wa = lab_weight8(ea, da, a->inv_w);
++                __m256 wb = lab_weight8(eb, db, b->inv_w);
++                __m256 wc = lab_weight8(ec, dc, c->inv_w);
++                __m256 norm = _mm256_div_ps(_mm256_set1_ps(1.0f),
++                    _mm256_add_ps(_mm256_add_ps(wa, wb), wc));
++                if (serial) {
++                    LabSerial8Result result = lab_serial8_try(
++                        &probe, r, span, x, y, wb * norm, wc * norm,
++                        ea, eb, ec, a, b, c);
++                    if (result == LAB_SERIAL8_MISS) {
++                        goto scalar;
++                    }
++                    if (result == LAB_SERIAL8_MISMATCH) {
++                        fprintf(stderr, "APL serial8 mismatch ps=%08x x=%d y=%d\n",
++                                r->ps->crc, x, y);
++                        return false;
++                    }
++                    ++r->serial8_blocks;
++                } else {
++                    __m256 out[4];
++                    span(r->pixel, wb * norm, wc * norm, r->textures, out);
++                    if (unlikely(r->pixel8_mode == 1)) {
++                        if (!lab_verify8(r, x, y, ea, eb, ec, a, b, c, out)) {
++                            fprintf(stderr, "APL pixel8 mismatch ps=%08x x=%d y=%d\n",
++                                    r->ps->crc, x, y);
++                            return false;
+                         }
+-                        r->fragments += 8;
++                    } else {
++                        lab_output8(r, x, y, out);
+                     }
+-                    x += 7;
+-                    ea += 8*da;
+-                    eb += 8*db;
+-                    ec += 8*dc;
+-                    continue;
++                    ++r->pixel8_blocks;
+                 }
++                r->fragments += 8;
++                x += 7;
++                ea += 8*da;
++                eb += 8*db;
++                ec += 8*dc;
++                continue;
+             }
+ scalar:
+-            if (ea >= ia && eb >= ib && ec >= ic) {
++            {
+                 float wa = ea * a->inv_w, wb = eb * b->inv_w, wc = ec * c->inv_w;
+                 float norm = 1.0f / (wa + wb + wc);
+                 float lanes[4] = {0, 0, wb*norm, wc*norm};
+@@ -412,9 +432,9 @@
+                 gen9_output(r, x, y, rgba);
+                 ++r->fragments;
+             }
+-            ea += (int64_t)(b->y - c->y)*256;
+-            eb += (int64_t)(c->y - a->y)*256;
+-            ec += (int64_t)(a->y - b->y)*256;
++            ea += da;
++            eb += db;
++            ec += dc;
+         }
+     }
+     return true;

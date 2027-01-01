@@ -1,0 +1,77 @@
+:root {
+  --gutter: clamp(16px, 3vw, 52px);
+  --muted: #b6bec3;
+  --data: #95d6ef;
+  --quiet: #182126;
+  --error: #ffb585;
+}
+main { align-content: start; max-width: 1780px; padding: 0 var(--gutter) 32px }
+main > :is(header, footer, .meta, #vehicle, #contexts, #mfl, #recording) { margin-inline: 0 }
+main > * { min-width: 0 }
+main > header { margin-bottom: 12px }
+main > section.screen > img { height: auto; min-width: 0 }
+main > :is(#contexts, #mfl, footer) button { min-width: 44px; padding-inline: 7px }
+main #mfl { gap: 8px }
+main > #contexts { gap: 10px 12px; align-items: center }
+main #mfl span { color: var(--muted) }
+main #central { display: none }
+#lab-contexts:not([hidden]) { display: flex; flex-wrap: wrap; align-content: center; gap: 6px 12px; padding-block: 12px }
+#lab-contexts button { min-height: 44px; padding-inline: 8px }
+#lab-contexts output { flex-basis: 100%; color: var(--muted); font-size: 14px; min-height: 20px }
+#lab-contexts output[data-alert=true] { color: var(--error) }
+main > footer { flex-wrap: wrap }
+.instruments { border-top: 1px solid var(--line); margin-top: 12px }
+.readouts { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 16px; padding: 18px 0 }
+#listening:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 12px; font-size: 14px }
+#listening span { color: var(--muted) }
+#listening output { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums }
+#listen { color: var(--data); min-height: 44px }
+#listen[aria-pressed=true] { color: var(--error) }
+.readouts span, .readouts strong { display: block; font-size: 14px; font-weight: 400 }
+.readouts span, .instruments time, .instruments figcaption { color: var(--muted) }
+.readouts strong { margin-top: 4px; font-variant-numeric: tabular-nums }
+[data-alert=true] { color: var(--error) }
+summary { border-block: 1px solid var(--line); padding-block: 14px; cursor: pointer }
+.instruments figure { margin: 20px 0 0 }
+.instruments canvas { display: block; width: 100%; max-height: 120px; background: var(--quiet); margin-block: 10px }
+#difference summary { border-top: 0 }
+.compare-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-top: 8px }
+.compare-actions button { min-height: 44px; color: var(--data) }
+.compare-actions button:disabled { color: var(--muted); opacity: .6; cursor: default }
+#compare-status { display: block; font-size: 14px; padding-block: 4px; font-variant-numeric: tabular-nums }
+#difference figure { margin-top: 10px; font-size: 14px }
+#changed-pixels { height: auto; max-height: none; background: #000; border: 1px solid var(--line); box-sizing: border-box }
+.instruments ol { margin: 0; padding: 0; list-style: none }
+.instruments li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px }
+.instruments time { margin-right: 22px; font-variant-numeric: tabular-nums }
+@media (min-width: 1030px) {
+  main.paired {
+    display: grid; grid-template-columns: minmax(0, 192fr) minmax(0, 154fr);
+    column-gap: clamp(20px, 2.7vw, 52px);
+    grid-template-areas: "head head" "cluster mmi" "origin remote" "inputs context" "wheel audio" "diagnosis diagnosis";
+  }
+  main.paired > header { grid-area: head }
+  main.paired > .screen { grid-area: cluster; width: 100%; margin: auto }
+  main.paired > iframe { grid-area: mmi; width: 100%; margin: auto }
+  main.paired > .meta { grid-area: origin }
+  main.paired > footer { grid-area: remote; gap: 6px }
+  main.paired > :is(#contexts, #lab-contexts) { grid-area: context; justify-content: space-between }
+  main.paired > #vehicle { grid-area: inputs; grid-template-columns: minmax(116px,auto) 1fr 1fr auto; gap: 20px }
+  main.paired > #mfl { grid-area: wheel }
+  main.paired > .instruments { grid-area: diagnosis }
+  main.paired #contextResult { width: 100%; margin-top: 6px }
+}
+@media (min-width: 730px) and (max-width: 1199px) {
+  .readouts { grid-template-columns: repeat(4, minmax(0,1fr)) }
+}
+@media (max-width: 1029px) {
+  main.paired > .screen, main.paired > iframe { width: 100% }
+  main > #contexts { gap: 0 }
+  main > #mfl { flex-wrap: wrap }
+}
+@media (max-width: 729px) {
+  #lab-contexts:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #lab-contexts output { grid-column: 1 / -1 }
+  #listening output { flex-basis: 100% }
+  .readouts { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}

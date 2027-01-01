@@ -1,0 +1,200 @@
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -22,6 +22,7 @@
+     uint8_t audio_addr;
+     bool direct_irq, ub940;
+     bool dac_paged, dac_hot;
++    uint32_t speaker_ohms;
+     uint32_t irq_us, lvds_lock_ms;
+     qemu_irq pin;
+     QEMUTimer *timer;
+@@ -47,8 +48,7 @@
+     [3][0x10] = 0x81,
+ };
+
+-/* Handle page select and reset separately. With no MICDET input, keep the
+- * detector result in P0/R43.D6:5 independent of the guest configuration. */
++/* Handle page select and reset separately. P0/R43.D6:5 are read-only. */
+ static const DacControls dac_writable = {
+     [0] = {
+         [0x04] = 0x0f, [0x05] = 0xff, [0x06] = 0x3f, [0x07] = 0x3f,
+@@ -70,6 +70,10 @@
+     [3][0x10] = 0xff,
+ };
+
++typedef enum {
++    MICDET_INVALID, MICDET_SETTLING, MICDET_VALID,
++} MicdetState;
++
+ typedef struct {
+     I2CSlave slave;
+     uint8_t bytes[256];
+@@ -79,15 +83,72 @@
+     bool paged, hot, switching;
+     uint8_t page;
+     DacControls dac;
+-    uint32_t accesses, thermal_reads;
++    uint32_t speaker_ohms;
++    MicdetState micdet_state;
++    bool micdet_input;
++    uint8_t micdet_filter;
++    int64_t micdet_since_ns;
++    uint32_t accesses, thermal_reads, micdet_reads;
+ } AudioRegisters;
+
+ static void dac_reset(AudioRegisters *s)
+ {
+-    /* A register reset cannot cool the die or restart the bus counters. */
++    /* A register reset preserves external inputs and bus counters. */
+     s->page = 0;
+     memcpy(s->dac, dac_defaults, sizeof(s->dac));
+     s->switching = false;
++    s->micdet_state = MICDET_INVALID;
++}
++
++static void dac_micdet(AudioRegisters *s, bool awake)
++{
++    uint8_t *p0 = s->dac[0], bias = s->dac[1][0x2e];
++    unsigned filter = (p0[0x43] >> 2) & 7;
++    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++    /*
++     * TI SLAA540B Fig. 1, Table 1. Assume an ideal DC divider with three
++     * 100 kOhm resistors, no audio or capacitor transient. Zero denotes an
++     * open branch. For finite loads MICDET/MICBIAS = lower/total >= 2/3,
++     * so only codes 11 and 00 are reachable. Leave 0.90..0.91 undefined.
++     */
++    uint64_t lower = 200000ULL + s->speaker_ohms;
++    uint64_t total = lower + 100000;
++    bool present = s->speaker_ohms && 10 * lower < 9 * total;
++    bool absent = !s->speaker_ohms || 100 * lower > 91 * total;
++
++    /* Settle the prior input before processing a new control write. */
++    if (s->micdet_state == MICDET_SETTLING &&
++        now - s->micdet_since_ns >= (16 << s->micdet_filter) * SCALE_MS) {
++        uint8_t status = s->micdet_input ? 0x10 : 0;
++
++        if ((p0[0x2e] & 0x10) != status) {
++            p0[0x2c] |= 0x10;
++        }
++        p0[0x2e] = (p0[0x2e] & ~0x10) | status;
++        p0[0x43] = (p0[0x43] & ~0x60) | (s->micdet_input ? 0x60 : 0);
++        s->micdet_state = MICDET_VALID;
++    }
++
++    /*
++     * SLAS896A pp. 36-37, 72, 81-82. Assume AVDD while awake, no external
++     * MCLK or bias. D3 holds MICBIAS on before insertion. Keep the last
++     * result for eight full sample periods at the nominal 1 MHz reference.
++     * Missing prerequisites read as X (zero) without a removal event.
++     */
++    if (!awake || !(p0[0x43] & 0x80) || (s->dac[3][0x10] & 0x80) ||
++        !(bias & 3) || (!(bias & 8) && !(p0[0x2e] & 0x10)) ||
++        filter > 5 || (!present && !absent)) {
++        s->micdet_state = MICDET_INVALID;
++        p0[0x43] &= ~0x60;
++        p0[0x2e] &= ~0x10;
++    } else if (s->micdet_state == MICDET_INVALID ||
++               s->micdet_input != present || s->micdet_filter != filter) {
++        s->micdet_state = MICDET_SETTLING;
++        s->micdet_since_ns = now;
++        s->micdet_input = present;
++        s->micdet_filter = filter;
++    }
+ }
+
+ static void dac_update(AudioRegisters *s)
+@@ -112,12 +173,16 @@
+      * With the amplifier off, return the reset value of the invalid flag. */
+     p0[0x03] = powered && s->hot ? 0 : dac_defaults[0][0x03];
+     s->switching = powered && !s->hot && !(p1[0x20] & 1) && (p1[0x2a] & 4);
++    dac_micdet(s, awake);
+ }
+
+ static uint8_t dac_access(AudioRegisters *s, bool write, uint8_t data)
+ {
+     uint8_t page = s->page, reg = s->reg;
+-    bool sample = ++s->accesses <= 64;
++    MicdetState previous = s->micdet_state;
++    bool switching = s->switching;
++    uint8_t power = s->dac[0][0x25], detector = s->dac[0][0x43];
++    bool sample = ++s->accesses <= 96;
+     const char *result = "ok";
+
+     /* Ignore excess burst data past R7F to avoid an unintended page change. */
+@@ -140,6 +205,10 @@
+             dac_reset(s);
+             result = "reset";
+         } else if (mask) {
++            if ((page == 1 && (reg == 0x20 || reg == 0x2a || reg == 0x2e)) ||
++                (page == 3 && reg == 0x10)) {
++                sample |= ((s->dac[page][reg] ^ data) & mask) != 0;
++            }
+             s->dac[page][reg] = (s->dac[page][reg] & ~mask) | (data & mask);
+             dac_update(s);
+         } else {
+@@ -149,22 +218,32 @@
+         dac_update(s);
+         data = s->dac[page][reg];
+         if (page == 0 && (reg == 0x27 || reg == 0x2c)) {
++            sample |= data != 0;
+             s->dac[page][reg] = 0; /* Reading consumes sticky events. */
+         }
+         if (page == 0 && reg == 3) {
+             s->thermal_reads++;
+             sample |= is_power_of_2(s->thermal_reads);
+-        }
+-    }
+-    if (sample) {
++        } else if (page == 0 && reg == 0x43) {
++            s->micdet_reads++;
++            sample |= is_power_of_2(s->micdet_reads);
++        }
++    }
++    if (sample || previous != s->micdet_state || detector != s->dac[0][0x43] ||
++        power != s->dac[0][0x25] || switching != s->switching) {
+         bool powered = s->dac[0][0x25] & 0x10;
+
+         fprintf(stderr, "APL I2C2 DAC %c page=%u reg=%02x data=%02x result=%s "
+                 "enable=%d power=%d hot=%d ot_valid=%d mute=%d "
+-                "switching=%d n=%u\n",
++                "switching=%d n=%u speaker_ohms=%u micdet_wait=%d "
++                "micdet_valid=%d r43=%02x r2e=%02x r2c=%02x ms=%" PRId64 "\n",
+                 write ? 'W' : 'R', page, reg, data, result,
+                 !!(s->dac[1][0x20] & 0x80), powered, s->hot, powered,
+-                !(s->dac[1][0x2a] & 4), s->switching, s->accesses);
++                !(s->dac[1][0x2a] & 4), s->switching, s->accesses,
++                s->speaker_ohms, s->micdet_state == MICDET_SETTLING,
++                s->micdet_state == MICDET_VALID, s->dac[0][0x43],
++                s->dac[0][0x2e], s->dac[0][0x2c],
++                qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL));
+     }
+     return data;
+ }
+@@ -389,6 +468,10 @@
+     }
+     if (s->dac_hot && !s->dac_paged) {
+         error_setg(errp, "x-dac-hot requires x-dac-paged=on");
++        return;
++    }
++    if (s->speaker_ohms && !s->dac_paged) {
++        error_setg(errp, "x-speaker-ohms requires x-dac-paged=on");
+         return;
+     }
+     if (s->irq_us && !s->direct_irq) {
+@@ -443,6 +526,7 @@
+         if (s->dac_paged) {
+             audio->paged = true;
+             audio->hot = s->dac_hot;
++            audio->speaker_ohms = s->speaker_ohms;
+             dac_reset(audio);
+         }
+         if (s->audio_addr == 0x18) {
+@@ -470,6 +554,7 @@
+     DEFINE_PROP_UINT8("x-audio-addr", LpssI2C, audio_addr, 0x30),
+     DEFINE_PROP_BOOL("x-dac-paged", LpssI2C, dac_paged, false),
+     DEFINE_PROP_BOOL("x-dac-hot", LpssI2C, dac_hot, false),
++    DEFINE_PROP_UINT32("x-speaker-ohms", LpssI2C, speaker_ohms, 0),
+ };
+
+ static const Property lpss_receiver_props[] = {

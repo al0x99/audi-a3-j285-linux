@@ -1,0 +1,322 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -46,4 +46,13 @@
+
+ typedef struct BxtPool BxtPool;
++
++/* Host measurements are monotonic microseconds. The deadline is the
++ * virtual nanosecond value actually passed to the shared vblank timer. */
++typedef struct {
++    int64_t start_us, exit_us, report_us, deadline_ns;
++    int64_t line_us, count_us, arm_us;
++    uint32_t line, line_frame, count;
++    bool header;
++} ScanHistory;
+
+ typedef struct {
+@@ -90,4 +99,6 @@
+     unsigned slices, queued_ports;
+     GHashTable *state;
++    bool scan_cost;
++    ScanHistory scan_history;
+ } AplGfx;
+
+@@ -246,7 +257,18 @@
+ }
+
++/* Per invocation, in host monotonic microseconds. A skipped phase is -1.
++ * read_us includes DMA, verification and snapshot. snapshot_us includes write. */
++typedef struct {
++    int64_t start_us, read_start_us, read_us, checkpoint_us;
++    int64_t dma_us, verify_us, snapshot_us, write_start_us, write_us;
++    int64_t cpu_start_us;
++    uint32_t frame_before;
++    bool flip_pending, write_failed;
++} ScanCost;
++
+ /* The viewer holds an empty, private file open while requesting a sample.
+  * Unlink it before writing. A timeout cannot leave a previous frame to reuse. */
+-static void snapshot(AplGfx *s, unsigned pixels, unsigned different)
++static void snapshot(AplGfx *s, unsigned pixels, unsigned different,
++                     ScanCost *cost)
+ {
+     struct stat status;
+@@ -265,6 +287,13 @@
+             qemu_write_full(fd, trailer, sizeof(trailer)) != sizeof(trailer)) {
+             fprintf(stderr, "APL display incomplete sample\n");
++            if (cost) {
++                cost->write_failed = true;
++            }
+         }
+         gint64 duration = g_get_monotonic_time() - start;
++        if (cost) {
++            cost->write_start_us = start;
++            cost->write_us = duration;
++        }
+         if (duration >= 50000) {
+             fprintf(stderr, "APL slow snapshot frame=%u start_us=%" G_GINT64_FORMAT
+@@ -371,5 +400,5 @@
+
+ /* Measured 1920x720 XRGB8888 modes only, with no offset or rotation. */
+-static void read_primary(AplGfx *s)
++static void read_primary(AplGfx *s, ScanCost *cost)
+ {
+     const PrimaryLayout *layout = &s->active_layout;
+@@ -402,6 +431,11 @@
+         s->primary = g_new(uint32_t, pixels);
+     }
+-    if (!(x_tiled ? read_x_tiles(s, addr) :
+-                      gtt_rw(s, addr, s->primary, pixels * 4, false))) {
++    int64_t begin = cost ? g_get_monotonic_time() : 0;
++    bool mapped = x_tiled ? read_x_tiles(s, addr) :
++                            gtt_rw(s, addr, s->primary, pixels * 4, false);
++    if (cost) {
++        cost->dma_us = g_get_monotonic_time() - begin;
++    }
++    if (!mapped) {
+         display_state(s, APL_UNMAPPED, 0, 0);
+         if (!s->unmapped) {
+@@ -413,5 +447,9 @@
+     if (s->verify_plane && x_tiled && s->target_count &&
+         s->observed_latches != s->probe.latches) {
++        begin = cost ? g_get_monotonic_time() : 0;
+         verify_primary(s, addr);
++        if (cost) {
++            cost->verify_us = g_get_monotonic_time() - begin;
++        }
+     }
+     uint32_t initial = le32_to_cpu(s->primary[0]);
+@@ -441,5 +479,9 @@
+     }
+     if (s->live) {
+-        snapshot(s, pixels, different);
++        begin = cost ? g_get_monotonic_time() : 0;
++        snapshot(s, pixels, different, cost);
++        if (cost) {
++            cost->snapshot_us = g_get_monotonic_time() - begin;
++        }
+     }
+     if (s->gen9_eu && s->probe.enabled && s->observed_latches != s->probe.latches) {
+@@ -494,7 +536,112 @@
+ }
+
+-static void scan_at(AplGfx *s, int64_t now)
++static int64_t scan_cpu_us(void)
++{
++    struct timespec t;
++    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) {
++        return -1;
++    }
++    return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000;
++}
++
++static int64_t scan_age(int64_t start, int64_t stamp)
++{
++    return stamp ? start - stamp : -1;
++}
++
++static void report_scan_cost(AplGfx *s, const ScanCost *c, int64_t now,
++                             int64_t next, const char *source, unsigned reg)
++{
++    ScanHistory *h = &s->scan_history;
++    int64_t stop = g_get_monotonic_time();
++    int64_t elapsed = stop - c->start_us;
++    int64_t cpu = scan_cpu_us();
++    int64_t late = h->deadline_ns ? now - h->deadline_ns : INT64_MIN;
++    int64_t line_age = scan_age(c->start_us, h->line_us);
++    int64_t count_age = scan_age(c->start_us, h->count_us);
++    bool recent = (line_age >= 0 && line_age <= 12000) ||
++                  (count_age >= 0 && count_age <= 12000);
++
++    /* A 125 us virtual delay is 250 us on D2 and 500 us on D4. Keep
++     * short MMIO catch-ups and scans near reads even below both limits.
++     * Sample only once per call, never log inside a register polling loop. */
++    if (elapsed >= 500 || late >= 125000 || reg || recent) {
++        /* Only frame is committed. due_frame is evaluated without catching up. */
++        int64_t end = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++        uint32_t due = scan_count(s, 0, false, end);
++        uint32_t first = scan_count(s, 0, true, now);
++        uint32_t last = scan_count(s, 0, true, end);
++
++        /* The compact row keeps the existing viewer's 512 KiB tail useful.
++         * All columns are decimal except source. Offsets refer to start_us.
++         * deadline_ns = virtual_start_ns - late_ns if late_ns != INT64_MIN.
++         * Ignore previous values when the corresponding age is -1. */
++        if (!h->header) {
++            fprintf(stderr, "APL cost1_fields source reg start_us scan_us cpu_us"
++                    " period_us between_us prev_report_us virtual_start_ns"
++                    " virtual_delta_ns late_ns frame_before frame due_frame line_start"
++                    " line_end flip_pending read_offset_us read_us dma_us verify_us"
++                    " snapshot_us write_offset_us write_us write_failed checkpoint_us"
++                    " prev_line line_frame line_age_us prev_count count_age_us arm_age_us\n");
++            h->header = true;
++        }
++        fprintf(stderr, "APL cost1 %s %u %" PRId64 " %" PRId64 " %" PRId64
++                " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64
++                " %" PRId64 " %" PRId64 " %u %u %u %u %u %d"
++                " %" PRId64 " %" PRId64 " %" PRId64 " %" PRId64
++                " %" PRId64 " %" PRId64 " %" PRId64 " %d %" PRId64
++                " %u %u %" PRId64 " %u %" PRId64 " %" PRId64 "\n",
++                source, reg, c->start_us, elapsed,
++                c->cpu_start_us >= 0 && cpu >= 0 ? cpu - c->cpu_start_us : -1,
++                scan_age(c->start_us, h->start_us), scan_age(c->start_us, h->exit_us),
++                h->exit_us ? h->report_us : -1, now, end - now, late,
++                c->frame_before, s->frame[0], due, first, last, c->flip_pending,
++                c->read_start_us < 0 ? -1 : c->read_start_us - c->start_us,
++                c->read_us, c->dma_us, c->verify_us, c->snapshot_us,
++                c->write_start_us < 0 ? -1 : c->write_start_us - c->start_us,
++                c->write_us, c->write_failed, c->checkpoint_us,
++                h->line, h->line_frame, line_age, h->count, count_age,
++                scan_age(c->start_us, h->arm_us));
++        /* Keep the original C42 records and threshold for old readers. */
++        if (elapsed > 50000) {
++            fprintf(stderr, "APL slow_scan source=%s reg=%#x start_us=%" PRId64
++                    " scan_us=%" PRId64 " virtual_start_ns=%" PRId64
++                    " virtual_end_ns=%" PRId64 " frame_before=%u frame=%u due_frame=%u"
++                    " line_start=%u line_end=%u flip_pending=%d tick=%u missed=%u"
++                    " arms=%u latches=%u read_start_us=%" PRId64 " read_us=%" PRId64
++                    " dma_us=%" PRId64 " verify_us=%" PRId64 " snapshot_us=%" PRId64
++                    " write_start_us=%" PRId64 " write_us=%" PRId64
++                    " write_failed=%d checkpoint_us=%" PRId64 "\n",
++                    source, reg, c->start_us, elapsed, now, end, c->frame_before,
++                    s->frame[0], due,
++                    first, last,
++                    c->flip_pending, s->probe.ticks, s->probe.missed,
++                    s->probe.arms, s->probe.latches, c->read_start_us, c->read_us,
++                    c->dma_us, c->verify_us, c->snapshot_us, c->write_start_us,
++                    c->write_us, c->write_failed, c->checkpoint_us);
++        }
++    }
++    /* Include skipped calls in the history. between_us excludes diagnostic I/O. */
++    h->start_us = c->start_us;
++    h->deadline_ns = next == INT64_MAX ? 0 : next;
++    h->exit_us = g_get_monotonic_time();
++    h->report_us = h->exit_us - stop;
++}
++
++static void scan_at(AplGfx *s, int64_t now, const char *source, unsigned reg)
+ {
+     int64_t next = INT64_MAX;
++    ScanCost sample;
++    ScanCost *cost = s->scan_cost ? &sample : NULL;
++    if (cost) {
++        *cost = (ScanCost) {
++            .start_us = g_get_monotonic_time(),
++            .frame_before = s->frame[0], .flip_pending = s->flip[0],
++            .read_start_us = -1, .read_us = -1, .checkpoint_us = -1,
++            .dma_us = -1, .verify_us = -1, .snapshot_us = -1,
++            .write_start_us = -1, .write_us = -1,
++        };
++        cost->cpu_start_us = scan_cpu_us();
++    }
+     for (unsigned p = 0; p < 3; p++) {
+         uint32_t crtc = p * 0x1000;
+@@ -528,7 +675,17 @@
+             if (!p && (s->probe.enabled || !s->last_scan || count - s->last_scan >= 30)) {
+                 s->last_scan = count;
+-                read_primary(s);
++                if (cost) {
++                    cost->read_start_us = g_get_monotonic_time();
++                }
++                read_primary(s, cost);
++                if (cost) {
++                    cost->read_us = g_get_monotonic_time() - cost->read_start_us;
++                }
+                 if (s->probe.enabled) {
+                     probe_checkpoint(s);
++                    if (cost) {
++                        cost->checkpoint_us = g_get_monotonic_time() -
++                                              cost->read_start_us - cost->read_us;
++                    }
+                 }
+             }
+@@ -540,9 +697,12 @@
+         timer_mod(s->vblank, next);
+     }
++    if (cost) {
++        report_scan_cost(s, cost, now, next, source, reg);
++    }
+ }
+
+ static void scan_tick(void *opaque)
+ {
+-    scan_at(opaque, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++    scan_at(opaque, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), "timer", 0);
+ }
+
+@@ -1590,9 +1750,10 @@
+ /* A late main-loop timer must not let the driver see a new frame
+  * counter before latching the preceding flip and raising its interrupt. */
+-static void catch_up_pipe(AplGfx *s, unsigned p, int64_t now)
++static void catch_up_pipe(AplGfx *s, unsigned p, int64_t now,
++                          const char *source, unsigned reg)
+ {
+     if ((REG(0x70008 + p * 0x1000) & 0x80000000u) &&
+         scan_count(s, p, false, now) != s->frame[p]) {
+-        scan_at(s, now);
++        scan_at(s, now, source, reg);
+     }
+ }
+@@ -1609,7 +1770,20 @@
+         unsigned p = (off - 0x70000) / 4096;
+         int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-        catch_up_pipe(s, p, now);
++        catch_up_pipe(s, p, now, "read", off);
+         val = reg == 0 ? scan_count(s, p, true, now) :
+               reg == 0x40 ? s->frame[p] : REG(off);
++        /* Record completed 32-bit pipe A reads only. A triggering MMIO
++         * access is reported separately from the preceding observations. */
++        if (s->scan_cost && !p && size == 4 && !(off & 3)) {
++            ScanHistory *h = &s->scan_history;
++            if (reg == 0) {
++                h->line = val;
++                h->line_frame = s->frame[0];
++                h->line_us = g_get_monotonic_time();
++            } else if (reg == 0x40) {
++                h->count = val;
++                h->count_us = g_get_monotonic_time();
++            }
++        }
+     } else {
+         val = gt_read(s, off & ~3u);
+@@ -1623,5 +1797,6 @@
+     AplGfx *s = opaque;
+     if (off >= 0x70000 && off < 0x73000 && (off & 4095) == 0x19c) {
+-        catch_up_pipe(s, (off - 0x70000) / 4096, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++        catch_up_pipe(s, (off - 0x70000) / 4096,
++                      qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), "write", off);
+     }
+     int sh = 8*(off%4);
+@@ -1656,11 +1831,17 @@
+         }
+         if ((off & 4095) == 8 && (val & ~prev & 0x80000000u)) {
++            if (s->scan_cost && !p) {
++                s->scan_history = (ScanHistory) { 0 };
++            }
+             s->epoch[p] = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+             s->frame[p] = 0;
+-            scan_at(s, s->epoch[p]);
++            scan_at(s, s->epoch[p], "enable", off);
+         }
+         if ((off & 4095) == 8 && (prev & ~val & 0x80000000u)) {
+             s->frame[p] = 0;
+             if (!p) {
++                if (s->scan_cost) {
++                    s->scan_history = (ScanHistory) { 0 };
++                }
+                 display_state(s, APL_PLANE_OFF, 0, 0);
+                 s->last_scan = 0;
+@@ -1681,4 +1862,7 @@
+             }
+             s->flip[p] = true;
++            if (s->scan_cost && !p) {
++                s->scan_history.arm_us = g_get_monotonic_time();
++            }
+         }
+     }
+@@ -1787,4 +1971,5 @@
+     DEFINE_PROP_BOOL("x-live-frame", AplGfx, live, false),
+     DEFINE_PROP_STRING("x-frame-dir", AplGfx, frame_dir),
++    DEFINE_PROP_BOOL("x-scan-cost", AplGfx, scan_cost, false),
+     DEFINE_PROP_BOOL("x-scan-each", AplGfx, probe.enabled, false),
+     DEFINE_PROP_BOOL("x-gt-port", AplGfx, gt_port, false),

@@ -1,0 +1,230 @@
+--- a/lab/browser.py
++++ b/lab/browser.py
+@@ -19,9 +19,11 @@
+ from bench import LINUX, LIVE, RUNS, save
+ from mmi_j285_viewer import mmi_instance, read_private
+ import sync
+-
+-
+-ORIGIN = "http://127.0.0.1:3857"
++from interface_bench import profile
++
++
++PROFILE = profile()
++ORIGIN = "http://127.0.0.1:29734"
+ PAGE = "/?fpk=1&video=1&mmi=0&layers=1"
+ MENUS = ("Audio", "BC", "Navi", "Phone")
+ REPLY_WINDOW_US = 4_200_000
+@@ -53,7 +55,7 @@
+ def driver(root, run, instance):
+     status = json.loads(read_private(root.parent / "browser.json", 16384))
+     if (not instance or status["run"] != run or status["instance"] != instance
+-            or status["source"] != "P3853 BrowserFpk" or status["running"] is not True
++            or status["source"] != PROFILE or status["running"] is not True
+             or not 0 <= now() - status["observed_us"] <= 2_500_000):
+         raise ValueError("No current BrowserFpk sample")
+     return status
+@@ -102,7 +104,7 @@
+ async def route_local(route):
+     parsed = urlsplit(route.request.url)
+     if parsed.scheme in ("blob", "data") or (parsed.scheme == "http" and
+-            parsed.hostname in ("localhost", "127.0.0.1") and parsed.port == 3857):
++            parsed.hostname in ("localhost", "127.0.0.1") and parsed.port == 29734):
+         await route.continue_()
+     else:
+         await route.abort()
+@@ -218,7 +220,7 @@
+     owner, root, instance = await wait_session(run)
+     output = root.parent
+     counts = Counter()
+-    summary = dict(source="P3853 BrowserFpk", run=run, url=ORIGIN + PAGE, instance=instance,
++    summary = dict(source=PROFILE, run=run, url=ORIGIN + PAGE, instance=instance,
+                    started_us=now(), http=counts, running=True)
+     if projection:
+         summary["projection"] = "hybrid: local player pictures, original P3853 annotations"
+--- a/lab/start
++++ b/lab/start
+@@ -391,7 +391,7 @@
+
+
+ def viewer_get(path):
+-    with closing(http.client.HTTPConnection("127.0.0.1", 3857, timeout=2)) as conn:
++    with closing(http.client.HTTPConnection("127.0.0.1", 29734, timeout=2)) as conn:
+         conn.request("GET", path)
+         response = conn.getresponse()
+         if response.status != 200:
+@@ -409,5 +409,5 @@
+ def start_viewer(session, *, fresh=False):
+     import psutil
+
+-    ports = {3857, 14717}
++    ports = {29734, 14717}
+     listeners = [c for c in psutil.net_connections(kind="tcp")
+@@ -440,10 +440,13 @@
+             if not session.viewer or time.monotonic() >= deadline:
+                 raise
+             time.sleep(.2)
++    page = viewer_get("/?fpk=1&video=1&mmi=0&layers=1")
++    if b"/lab.js" not in page or b"/index.html#/fpk" not in page:
++        raise RuntimeError("Missing bench controls or BrowserFpk frame")
+     video = ROOT / "source/tools/mmi_j285_video.js"
+     if state.get("run") or viewer_get("/x86/browser-fpk.js") != video.read_bytes():
+         raise RuntimeError("Expected an idle J285 viewer with FPK video enabled")
+-    print(f"{'Started' if session.viewer else 'Reusing'} http://127.0.0.1:3857", flush=True)
++    print(f"{'Started' if session.viewer else 'Reusing'} http://127.0.0.1:29734", flush=True)
+
+
+ def populated(state, path):
+@@ -654,7 +657,8 @@
+                 exclusive(lock)
+     (LINUX / "runs").mkdir(mode=0o700, exist_ok=True)
+     session.enter("viewer")
+-    start_viewer(session, fresh=args.fresh_viewer)
++    os.environ["A3_UI_RUN"] = args.run if args.attach else ""
++    start_viewer(session, fresh=args.fresh_viewer or bool(args.attach))
+     session.enter("warmup")
+     if not args.attach:
+         flags = [opt for opt, on in (("--observe-mmi", args.observe_mmi), ("--trace-radio", args.trace_radio)) if on]
+--- a/lab/screen.py
++++ b/lab/screen.py
+@@ -135,8 +135,11 @@
+     from projection import PLAYER_DOM, PLAYER_TILE, PLAYER_TIMING, PlayerOutput, browser_module, decode_raster
+     base = BASE_VIEW(directory, *args, **kwargs)
+     plane = CompressedPlane(directory)
++    from interface_bench import Interface, PublisherUnavailable
++    interface = Interface.for_viewer(LINUX, os.environ.get("A3_UI_RUN"))
+
+     class LinuxView(base):
++        view_port = 29734
+         output = PlayerOutput(directory, base.vehicle)
+
+         def receive_video(self, length):
+@@ -188,7 +191,23 @@
+                 value = value.replace(" https://tile.openstreetmap.org", "")
+             super().send_header(keyword, value)
+
++        def do_HEAD(self):
++            try:
++                try:
++                    return super().do_HEAD()
++                except FileNotFoundError:
++                    self.send_error(404)
++                except PublisherUnavailable as exc:
++                    print(viewer.host_us(), str(exc), file=sys.stderr, flush=True)
++                    self.send_error(503)
++            except (BrokenPipeError, ConnectionResetError):
++                self.close_connection = True
++                print(viewer.host_us(), "Viewer response interrupted", file=sys.stderr, flush=True)
++
+         def document(self, path):
++            local = interface.document(path, viewer.mmi_instance(directory))
++            if local is not None:
++                return local
+             if (path == "/x86/browser-fpk.js" and kwargs.get("fpk_video")
+                     and self.headers.get("X-Lab-Player")
+                     and self.headers["X-Lab-Player"] == viewer.mmi_instance(directory)):
+--- a/lab/drive.py
++++ b/lab/drive.py
+@@ -146,3 +146,3 @@
+ def request(payload=None):
+-    conn = http.client.HTTPConnection("127.0.0.1", 3857, timeout=4)
++    conn = http.client.HTTPConnection("127.0.0.1", 29734, timeout=4)
+     try:
+@@ -150,3 +150,3 @@
+         conn.request("POST" if body else "GET", "/x86/vehicle", body,
+-                     {"Content-Type": "application/json", "Origin": "http://127.0.0.1:3857",
++                     {"Content-Type": "application/json", "Origin": "http://127.0.0.1:29734",
+                       "X-MMI-Control": "vehicle"})
+--- a/lab/menus.py
++++ b/lab/menus.py
+@@ -159,7 +159,7 @@
+         self.stream.write(json.dumps(dict(event=event, host_us=now(), **fields)) + "\n")
+
+     def check(self):
+-        from browser import mmi_instance
++        from browser import PROFILE, mmi_instance
+
+         if (load(ACTIVE) != self.owner or not self.instance or mmi_instance(self.root) != self.instance
+                 or (LIVE / "r.sock").resolve(strict=True) != self.root / "r.sock"):
+@@ -174,7 +174,7 @@
+         if self.started is None:
+             self.started = browser["started_us"]
+         if (browser["run"] != self.run or browser["instance"] != self.instance or not browser["running"]
+-                or browser["source"] != "P3853 BrowserFpk" or self.started != browser["started_us"]):
++                or browser["source"] != PROFILE or self.started != browser["started_us"]):
+             raise RuntimeError("BrowserFpk stopped or changed identity")
+         self.read_selections()
+         return browser
+--- a/lab/video_audit.py
++++ b/lab/video_audit.py
+@@ -184,8 +184,11 @@
+         out["reported"]["rudi_audio_200"] = sum(r["outcome"] == "accepted" and r["response_us"] <= stop
+                                                  for r in inserts)
+     if browser is not None:
++        from interface_bench import verify_profile
++        expected = verify_profile(directory, instance)
++        session["interface"] = expected
+         check((browser["run"], browser["instance"]) == (run, instance)
+-              and browser.get("source", "P3853 BrowserFpk") == "P3853 BrowserFpk"
++              and browser.get("source") == expected
+               and not browser.get("running") and not browser.get("error"), "Foreign or unfinished BrowserFpk session")
+         log, log_status = read_rows(directory / "browser.jsonl")
+         check(log_status in ("ok", "missing") and browser.get("events", len(rows)) == len(rows)
+--- a/lab/radio_proof.py
++++ b/lab/radio_proof.py
+@@ -127,9 +127,11 @@
+     record = json.loads(raw)
+     require(arm["provenance"] == sha256(raw).hexdigest() and record["boot"] == boot
+             and record["supervisor"] == status["supervisor"], "ARM provenance mismatch")
++    from interface_bench import verify_profile
+     browser = load(root / "browser.json")
++    interface = verify_profile(root, browser["instance"])
+     require(browser["run"] == root.name and browser["running"] is False and browser["instance"]
+-            and browser["source"] == "P3853 BrowserFpk" and not browser.get("error"), "Missing closed MMI instance")
++            and browser["source"] == interface and not browser.get("error"), "Missing closed MMI instance")
+     host = load(root / "host.json")
+     require(isinstance(host, list) and all(isinstance(row, list) and len(row) == 2 for row in host),
+             "Malformed host.json markers")
+@@ -152,5 +154,5 @@
+     require(ordered(record["started_us"], status["started_us"], attached["host_us"], arm["attached_us"],
+                     start, origin, stop, status["host_us"]) and stop <= end
+             and ordered(start, browser["started_us"], stop, browser["stopped_us"]), "Session clocks disagree")
+-    return dict(boot=boot, instance=browser["instance"], start_us=start, stop_us=stop,
++    return dict(boot=boot, instance=browser["instance"], interface=interface, start_us=start, stop_us=stop,
+                 catalog=registries(arm, directory, status, start, stop))
+--- a/lab/fade.py
++++ b/lab/fade.py
+@@ -249,3 +249,5 @@
+ def browser_session(directory, *, allow_empty=False):
++    from interface_bench import verify_profile
+     browser = load(directory, "browser")
++    interface = verify_profile(directory, browser["instance"])
+     rows, status = sync.read_rows(directory / "rudi-browser.jsonl")
+@@ -253,3 +255,3 @@
+     if (not valid_log or browser["running"] is not False or browser["run"] != directory.name
+-            or not browser["instance"] or browser["source"] != "P3853 BrowserFpk"
++            or not browser["instance"] or browser["source"] != interface
+             or any(r.get("instance") != browser["instance"] or r.get("run") != directory.name
+@@ -735,3 +737,3 @@
+         raise ValueError("Invalid, ambiguous or out-of-run selection")
+-    report = dict(run=directory.name, instance=browser["instance"], clock="host CLOCK_MONOTONIC",
++    report = dict(run=directory.name, instance=browser["instance"], interface=browser["source"], clock="host CLOCK_MONOTONIC",
+                   clock_divisor=args.get("clock_divisor"), origin_us=origin, observation_end_us=origin+end,
+--- a/lab/menu_timing.py
++++ b/lab/menu_timing.py
+@@ -430,3 +430,5 @@
+     before = snapshot(root)
++    from interface_bench import verify_profile
+     browser = fade.load(root, "browser")
++    interface = verify_profile(root, browser["instance"])
+     with retention.reader(root / "lifecycle.trace") as trace:
+@@ -437,3 +439,3 @@
+             or status != "ok" or browser["running"] is not False or browser["run"] != root.name
+-            or not browser["instance"] or browser["source"] != "P3853 BrowserFpk"
++            or not browser["instance"] or browser["source"] != interface
+             or any(r.get("instance") != browser["instance"] or r.get("run") != root.name
+@@ -448,3 +450,3 @@
+     events, beats, controls, suffix, prefix = serial(root, origin)
+-    report = dict(run=root.name, instance=browser["instance"], origin_us=origin, observation_end_us=end,
++    report = dict(run=root.name, instance=browser["instance"], interface=browser["source"], origin_us=origin, observation_end_us=end,
+                   clock="host CLOCK_MONOTONIC", status="observations" if requests else "no_inserts",

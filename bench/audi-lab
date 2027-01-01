@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$(readlink -f "$0")")"
+if [ -x .local-mmi/linux/venv/bin/python ]; then
+    exec .local-mmi/linux/venv/bin/python -B -m lab.livi.cli "$@"
+fi
+exec python3 -B -m lab.livi.cli "$@"

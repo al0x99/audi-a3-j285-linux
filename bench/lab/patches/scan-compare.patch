@@ -1,0 +1,132 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -21,7 +21,7 @@
+ /* Timed observations only. Do not equate elapsed refresh periods, surface
+  * latches, completed contexts or spatial variation with a new image. */
+ typedef struct {
+-    bool enabled;
++    bool enabled, compare;
+     uint32_t ticks, missed, reads, lit, nonuniform, changes;
+     uint32_t arms, latches, switches, aperture_writes, aperture_errors;
+     uint32_t null_draws, contexts[4];
+@@ -30,6 +30,8 @@
+     uint32_t vblank, vblank_ack, flip_irq, flip_ack;
+     uint32_t vblank_merged, flip_merged;
+     uint32_t *previous;
++    uint32_t previous_latch, previous_plane[6];
++    unsigned previous_different;
+ } ScanProbe;
+
+ typedef struct {
+@@ -357,9 +359,29 @@
+     }
+ }
+
++/* Limit comparison to clean Gen9 scans with only A1 enabled. */
++static bool can_compare_primary(const AplGfx *s)
++{
++    const ScanProbe *p = &s->probe;
++
++    if (!p->compare || !p->enabled || !s->gen9_eu || !s->verify_plane ||
++        !p->latches || s->plane_enables != (1u << 1) || p->resets ||
++        p->aperture_errors || s->unsupported) {
++        return false;
++    }
++    for (unsigned i = 0; i < G_N_ELEMENTS(s->blocked); i++) {
++        if (s->blocked[i]) {
++            return false;
++        }
++    }
++    return true;
++}
++
+ /* Measured 1920x720 XRGB8888 modes only, with no offset or rotation. */
+ static void read_primary(AplGfx *s)
+ {
++    ScanProbe *p = &s->probe;
++    uint32_t previous_latch = p->previous_latch;
+     const PrimaryLayout *layout = &s->active_layout;
+     uint32_t ctl = layout->ctl;
+     bool x_tiled = (ctl & 0x1c00) == 0x0400;
+@@ -367,6 +389,8 @@
+     const unsigned pixels = 1920 * 720;
+     uint32_t plane[] = { ctl, layout->stride, layout->pos, layout->size,
+                          layout->offset, REG(0x701ac) };
++    /* A failed scan must break reuse but keep the RGB change baseline. */
++    p->previous_latch = 0;
+     if (s->probe.enabled && s->plane_changes < 16 &&
+         memcmp(s->last_plane, plane, sizeof(plane))) {
+         memcpy(s->last_plane, plane, sizeof(plane));
+@@ -402,18 +426,32 @@
+         s->observed_latches != s->probe.latches) {
+         verify_primary(s, addr);
+     }
++    /*
++     * Compare all BGRX bytes after DMA. Even an X-only mismatch must
++     * fall back to both RGB tests, which deliberately ignore X.
++     */
++    bool comparable = x_tiled && can_compare_primary(s);
++    bool identical = comparable && previous_latch == p->latches &&
++                     p->previous &&
++                     !memcmp(p->previous_plane, plane, sizeof(plane)) &&
++                     !memcmp(p->previous, s->primary,
++                             pixels * sizeof(*s->primary));
+     uint32_t initial = le32_to_cpu(s->primary[0]);
+     unsigned different = 0;
+-    for (unsigned i = 1; i < pixels; i++) {
+-        different += ((le32_to_cpu(s->primary[i]) ^ initial) & 0xffffff) != 0;
++    if (identical) {
++        different = p->previous_different;
++    } else {
++        for (unsigned i = 1; i < pixels; i++) {
++            uint32_t pixel = le32_to_cpu(s->primary[i]);
++            different += ((pixel ^ initial) & 0xffffff) != 0;
++        }
+     }
+     display_state(s, different ? APL_PIXELS : APL_UNIFORM, initial, different);
+-    if (s->probe.enabled) {
+-        ScanProbe *p = &s->probe;
++    if (p->enabled) {
+         p->reads++;
+         p->lit += different != 0 || (initial & 0xffffff) != 0;
+         p->nonuniform += different != 0;
+-        if (p->previous) {
++        if (p->previous && !identical) {
+             for (unsigned i = 0; i < pixels; i++) {
+                 if ((s->primary[i] ^ p->previous[i]) & cpu_to_le32(0xffffff)) {
+                     p->changes++;
+@@ -474,10 +512,15 @@
+             }
+         }
+     }
+-    if (s->probe.enabled) {
+-        uint32_t *previous = s->probe.previous;
+-        s->probe.previous = s->primary;
++    if (p->enabled) {
++        uint32_t *previous = p->previous;
++        p->previous = s->primary;
+         s->primary = previous;
++        if (comparable) {
++            p->previous_latch = p->latches;
++            memcpy(p->previous_plane, plane, sizeof(plane));
++            p->previous_different = different;
++        }
+     }
+ }
+
+@@ -1650,6 +1693,7 @@
+         if ((off & 4095) == 8 && (prev & ~val & 0x80000000u)) {
+             s->frame[p] = 0;
+             if (!p) {
++                s->probe.previous_latch = 0;
+                 display_state(s, APL_PLANE_OFF, 0, 0);
+                 s->last_scan = 0;
+             }
+@@ -1751,6 +1795,7 @@
+ static const Property gfx_props[] = {
+     DEFINE_PROP_BOOL("x-live-frame", AplGfx, live, false),
+     DEFINE_PROP_BOOL("x-scan-each", AplGfx, probe.enabled, false),
++    DEFINE_PROP_BOOL("x-scan-compare", AplGfx, probe.compare, false),
+     DEFINE_PROP_BOOL("x-gt-port", AplGfx, gt_port, false),
+     DEFINE_PROP_BOOL("x-pipeline-trace", AplGfx, pipeline_trace, false),
+     DEFINE_PROP_BOOL("x-verify-plane", AplGfx, verify_plane, false),

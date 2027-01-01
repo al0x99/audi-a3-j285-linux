@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# One standalone cluster run (x86 plus SAM, no P3853) with the current best settings.
+#
+#   lab/quick NAME kvm|tcg|tcg-kss SECONDS "hypothesis" "control" "variable" [run.py options]
+#
+# A3_PROFILE selects the QEMU build. The default is the local lab/devbuild output.
+# kvm runs at real time without TCG plugins, so K28 checks stay NOT TESTED.
+# tcg-kss runs Denverton-v2 at divisor 2 without plugins. Check KSS and A1 separately.
+# tcg runs at divisor 2 with the full K28 observer. Summarize with lab/benchmark.py
+# or lab/analyze.py. The result directory is .local-mmi/linux/runs/NAME.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+(( $# >= 6 )) || { sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2; }
+name=$1 accel=$2 seconds=$3 hypothesis=$4 control=$5 variable=$6
+shift 6
+capture_ms=100
+case $accel in
+    kvm) mode=(--accel kvm --cpu Denverton-v2 --irqchip split --observer none --timing chain --loader-monitor) ;;
+    tcg) mode=(--accel tcg --clock-divisor 2 --observer full --timing window --app-trace --manager-trace) ;;
+    tcg-kss)
+        mode=(--accel tcg --cpu Denverton-v2 --clock-divisor 2 --observer none --timing chain
+              --loader-monitor --rcs-thread)
+        capture_ms=500 ;;
+    *) echo "Choose kvm, tcg or tcg-kss" >&2; exit 2 ;;
+esac
+status=0
+.local-mmi/linux/venv/bin/python -B lab/run.py "$name" --standalone --duration "$seconds" \
+    --profile "${A3_PROFILE:-k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-msr-dev-dac}" "${mode[@]}" \
+    --hpet --dac-mode paged --memo use --pixel8 use --serial8 --workers 8 --input --italian --clock \
+    --instrument-ms 3000 --settings-ms 8000 --capture-ms "$capture_ms" --confirm-plane --scan-store tmpfs --scan-poll-ms 2 \
+    --hypothesis "$hypothesis" --control "$control" --variable "$variable" "$@" || status=$?
+run=.local-mmi/linux/runs/$name
+echo "exit $status"
+tail -n 3 "$run/report.txt" 2>/dev/null || true
+# Uniform frames also log "APL present". Only different > 0 has visible pixels.
+visible=$(grep -acE "APL present .*different=[1-9]" "$run/qemu.log" 2>/dev/null || true)
+echo "Visible A1 presentations: ${visible:-0}"
+exit "$status"

@@ -1,0 +1,105 @@
+--- a/target/i386/kvm/kvm.c
++++ b/target/i386/kvm/kvm.c
+@@ -3335,12 +3335,53 @@
+     return ret;
+ }
+ 
++/* Laboratory option. TCG returns zero for an unimplemented MSR and drops the
++ * write, KVM injects #GP. INTEGRITY 11.4.4 treats that fault as fatal. Apply
++ * the TCG rule in user space for this VM only and list each MSR once. */
++static bool lab_msr;
++
++static int lab_msr_default(X86CPU *cpu, struct kvm_run *run, bool write)
++{
++    static QemuMutex lock;
++    static gsize ready;
++    static struct { uint32_t index; bool write; } seen[256];
++    static unsigned count;
++
++    if (g_once_init_enter(&ready)) {
++        qemu_mutex_init(&lock);
++        g_once_init_leave(&ready, 1);
++    }
++    qemu_mutex_lock(&lock);
++    unsigned i;
++    for (i = 0; i < count; i++) {
++        if (seen[i].index == run->msr.index && seen[i].write == write) {
++            break;
++        }
++    }
++    if (i == count && count < ARRAY_SIZE(seen)) {
++        seen[count].index = run->msr.index;
++        seen[count++].write = write;
++        fprintf(stderr, "LAB msr %s index=%x data=%" PRIx64 " reason=%u cpu=%d\n",
++                write ? "write" : "read", run->msr.index,
++                write ? (uint64_t)run->msr.data : 0, run->msr.reason,
++                CPU(cpu)->cpu_index);
++    }
++    qemu_mutex_unlock(&lock);
++    if (!write) {
++        run->msr.data = 0;
++    }
++    run->msr.error = 0;
++    return 0;
++}
++
+ static int kvm_vm_enable_userspace_msr(KVMState *s)
+ {
+     int ret;
+ 
+     ret = kvm_vm_enable_cap(s, KVM_CAP_X86_USER_SPACE_MSR, 0,
+-                            KVM_MSR_EXIT_REASON_FILTER);
++                            KVM_MSR_EXIT_REASON_FILTER |
++                            (lab_msr ? KVM_MSR_EXIT_REASON_UNKNOWN |
++                                       KVM_MSR_EXIT_REASON_INVAL : 0));
+     if (ret < 0) {
+         error_report("Could not enable user space MSRs: %s",
+                      strerror(-ret));
+@@ -6608,13 +6649,15 @@
+         break;
+     case KVM_EXIT_X86_RDMSR:
+         /* We only enable MSR filtering, any other exit is bogus */
+-        assert(run->msr.reason == KVM_MSR_EXIT_REASON_FILTER);
+-        ret = kvm_handle_rdmsr(cpu, run);
++        assert(lab_msr || run->msr.reason == KVM_MSR_EXIT_REASON_FILTER);
++        ret = run->msr.reason == KVM_MSR_EXIT_REASON_FILTER ?
++              kvm_handle_rdmsr(cpu, run) : lab_msr_default(cpu, run, false);
+         break;
+     case KVM_EXIT_X86_WRMSR:
+         /* We only enable MSR filtering, any other exit is bogus */
+-        assert(run->msr.reason == KVM_MSR_EXIT_REASON_FILTER);
+-        ret = kvm_handle_wrmsr(cpu, run);
++        assert(lab_msr || run->msr.reason == KVM_MSR_EXIT_REASON_FILTER);
++        ret = run->msr.reason == KVM_MSR_EXIT_REASON_FILTER ?
++              kvm_handle_wrmsr(cpu, run) : lab_msr_default(cpu, run, true);
+         break;
+ #ifdef CONFIG_XEN_EMU
+     case KVM_EXIT_XEN:
+@@ -7087,8 +7130,27 @@
+     s->honor_guest_pat = value;
+ }
+ 
++static bool lab_get_msr(Object *obj, Error **errp)
++{
++    return lab_msr;
++}
++
++static void lab_set_msr(Object *obj, bool value, Error **errp)
++{
++    if (KVM_STATE(obj)->fd != -1) {
++        error_setg(errp, "Cannot set properties after the accelerator has been initialized");
++        return;
++    }
++    lab_msr = value;
++}
++
+ void kvm_arch_accel_class_init(ObjectClass *oc)
+ {
++    object_class_property_add_bool(oc, "x-lab-msr", lab_get_msr, lab_set_msr);
++    object_class_property_set_description(oc, "x-lab-msr",
++                                          "Laboratory: read zero and ignore writes "
++                                          "for MSRs that KVM does not implement");
++
+     object_class_property_add_enum(oc, "notify-vmexit", "NotifyVMexitOption",
+                                    &NotifyVmexitOption_lookup,
+                                    kvm_arch_get_notify_vmexit,

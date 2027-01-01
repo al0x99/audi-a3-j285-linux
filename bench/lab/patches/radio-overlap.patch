@@ -1,0 +1,302 @@
+--- a/lab/start
++++ b/lab/start
+@@ -52,6 +52,8 @@
+                         help="Select an isolated GPU build. simd-verify also runs the scalar pixel path.")
+     parser.add_argument("--objective", choices=["full", "instruments"], default="full",
+                         help="full requires P100 media composition. instruments requires rendering and CSI annotations")
++    parser.add_argument("--overlap-radio", action="store_true",
++                        help="Observe the normal radio grace period alongside a new instruments session")
+     parser.add_argument("--observer", choices=["full", "lifecycle"], default="full")
+     startup = parser.add_mutually_exclusive_group()
+     startup.add_argument("--manager-trace", action="store_true", help="Measure the GSS to HMI startup handshake")
+@@ -93,6 +95,8 @@
+         parser.error("Choose a new L-number with 3 to 5 digits")
+     if args.attach is not None and not re.fullmatch(r"A[0-9]{3,5}", args.attach):
+         parser.error("Choose an ARM A-number with 3 to 5 digits")
++    if args.overlap_radio and (args.objective != "instruments" or args.attach):
++        parser.error("--overlap-radio requires --objective instruments and a new ARM boot")
+     if args.attach and (args.runtime or args.observe_mmi or args.trace_radio):
+         parser.error("An existing ARM boot cannot change runtime or probes")
+     if args.trace_radio and not args.observe_mmi:
+@@ -223,6 +227,7 @@
+         self.viewer = None
+         self.reused_viewer = None
+         self.arm = None
++        self.radio = RadioWindow() if args.overlap_radio else None
+
+     def interrupt(self, signum, frame):
+         # No I/O or exceptions between creating a child and recording ownership.
+@@ -242,14 +247,17 @@
+             with suppress(OSError):
+                 print("start: launcher journal incomplete", file=sys.stderr)
+
+-    def event(self, event, **fields):
++    def event(self, event, *, _when=None, **fields):
+         while self.pending:
+             self.write(self.pending.popleft())
+-        self.write(dict(event=event, phase=self.phase, **stamp(), **fields))
++        self.write(dict(event=event, phase=self.phase, **(_when or stamp()), **fields))
+
+     def enter(self, phase, **fields):
++        when = stamp() if phase == "publication" and self.radio else None
++        if when:
++            self.radio.poll(self, publication=when)
+         self.phase = phase
+-        self.event("phase", **fields)
++        self.event("phase", _when=when, **fields)
+
+     def reuse(self, role, pid, proc=None):
+         import psutil
+@@ -300,6 +308,8 @@
+                 self.check_exit(proc)
+         if self.reused_viewer and not self.reused_viewer.is_running():
+             raise RuntimeError("The existing viewer exited")
++        if self.radio:
++            self.radio.poll(self)
+
+     def launch(self, role, script, *args):
+         self.check()
+@@ -311,6 +321,8 @@
+         return proc
+
+     def close(self):
++        if self.radio and self.radio.result is None:
++            self.radio.finish(self, "INCOMPLETE", "pending" if self.radio.last else "before_arm_ready")
+         self.enter("teardown", previous_phase=self.phase)
+         for proc, info in reversed(self.owned.items()):
+             if self.poll(proc) is not None:
+@@ -340,6 +352,8 @@
+         elif error is not None:
+             code = 1
+             self.outcome = dict(reason="error", error=type(error).__name__)
++        if self.radio:
++            self.outcome["radio_result"] = self.radio.result
+         self.event("launcher_exit", exit_code=code, received_signal=self.interrupted,
+                    elapsed_us=time.monotonic_ns() // 1000 - self.started_us, **self.outcome)
+
+@@ -413,7 +427,204 @@
+     return state
+
+
++class RadioWindow:
++    """Observe the ordered supervisor log. Status only identifies the ARM and seals completed writes."""
++
++    def __init__(self):
++        self.result = self.last = self.deadline_us = self.cutoff_us = None
++        self.gate_us = self.next_us = None
++        self.rows, self.prefix, self.watermark = [], b"", 0
++
++    @staticmethod
++    def now():
++        return time.monotonic_ns() // 1000
++
++    @staticmethod
++    def integer(value):
++        return type(value) is int and value >= 0
++
++    @staticmethod
++    def unique(pairs):
++        row = dict(pairs)
++        if len(row) != len(pairs):
++            raise ValueError("Duplicate ARM observation field")
++        return row
++
++    def read(self, state):
++        identity = tuple(state[key] for key in ("pid", "birth", "started_us", "qmp_ready_us", "expires_us", "runtime"))
++        if self.identity is None:
++            self.identity = identity
++        if (identity != self.identity or not self.integer(state["host_us"])
++                or not self.watermark <= state["host_us"] <= self.now()):
++            raise RuntimeError("Changed ARM identity or clock during radio overlap")
++        self.watermark = state["host_us"]
++        path = self.boot / "services.jsonl"
++        with path.open("rb") as stream:
++            raw = stream.read((1 << 20) + 1)
++        if len(raw) > 1 << 20 or not raw.startswith(self.prefix):
++            raise RuntimeError("Changed or oversized ARM probe history")
++        complete = raw.rfind(b"\n") + 1
++        for line in raw[len(self.prefix):complete].splitlines():
++            row = json.loads(line, object_pairs_hook=self.unique)
++            if not isinstance(row, dict):
++                raise ValueError("Invalid ARM observation")
++            start, end = row["start_us"], row["host_us"]
++            if (not self.integer(start) or not self.integer(end)
++                    or not state["qmp_ready_us"] <= start <= end <= self.now()
++                    or (self.rows and self.rows[-1]["host_us"] >= start)):
++                raise RuntimeError("Invalid ARM probe order")
++            if self.deadline_us is None or end <= self.deadline_us:
++                if row.get("ready") is not self.confirmed(row):
++                    raise ValueError("Inconsistent ARM KombiSync confirmation")
++            self.rows.append(row)
++        # A committed checkpoint must have a matching complete row. Ignore
++        # any newer rows when checking the watermark read before opening the log.
++        checkpoint = next((r["host_us"] for r in reversed(self.rows) if r["host_us"] <= self.watermark), None)
++        if checkpoint is None or checkpoint != state["checked_us"]:
++            raise RuntimeError("Missing committed ARM probe")
++        self.prefix = raw[:complete]
++        return complete != len(raw)
++
++    def confirmed(self, row):
++        paths, checks = row.get("registry"), row.get("checks")
++        if not isinstance(checks, dict) or not isinstance(paths, list):
++            return False
++        check = checks.get("/kombisync/mmidisplaystatuses")
++        if (row.get("error") or not isinstance(check, dict) or check.get("status") != 200
++                or not self.integer(check.get("items")) or "/kombisync" not in paths
++                or not all(isinstance(p, str) and p.startswith("/") for p in paths)):
++            return False
++        utc = row.get("utc")
++        return (row.get("port") == 31853 and isinstance(utc, str) and utc.endswith("Z")
++                and abs(datetime.fromisoformat(utc).timestamp() - self.epoch - row["start_us"] / 1e6) < 1)
++
++    def media_pair(self, index):
++        row, previous = self.rows[index], self.rows[index - 1]
++        if not (index > 0 and previous["ready"] and row["ready"]
++                and all(isinstance(row["checks"].get(path), dict) and populated(row, path)
++                        for path in ("/entertainmentcontrol/sources", "/media/players"))):
++            return False
++        period = (15 if index >= 2 and self.rows[index - 2]["ready"] is True else 6) * 1_000_000
++        spacing = row["start_us"] - previous["host_us"]
++        if not period <= spacing < 2 * period or row["host_us"] - previous["host_us"] > 60_000_000:
++            raise RuntimeError("Incomplete ARM probe coverage")
++        return True
++
++    @classmethod
++    def radio_sample(cls, row):
++        sample = dict(checked_us=row["host_us"])
++        for name in ("stations", "tuners"):
++            entry = row["checks"]["/radio/" + name]
++            if not isinstance(entry, dict):
++                raise ValueError("Invalid ARM radio response")
++            code, items = entry["status"], entry.get("items")
++            if (not cls.integer(code) or not 100 <= code <= 599
++                    or not (cls.integer(items) or (items is None and code != 200))):
++                raise ValueError("Incomplete ARM radio response")
++            sample[name] = dict(status=code, items=items)
++        ready = all(sample[k]["status"] == 200 and sample[k]["items"] > 0 for k in ("stations", "tuners"))
++        return sample, ready
++
++    def wait(self, session, boot, duration, min_warmup):
++        start = stamp()
++        wait_started = start["monotonic_us"]
++        self.epoch = datetime.fromisoformat(start["utc"]).timestamp() - wait_started / 1e6
++        wait_limit = wait_started + WARMUP * 1_000_000
++        self.boot, self.identity = boot, None
++        arm_limit = wait_limit
++        while True:
++            session.check()
++            now = self.now()
++            if now >= wait_limit:
++                raise TimeoutError("ARM overlap warmup expired")
++            if (boot / "status.json").is_file():
++                state = arm_state(boot, session.arm, duration)
++                birth = state["started_us"]
++                arm_limit = birth + WARMUP * 1_000_000
++                if now >= arm_limit:
++                    raise TimeoutError("ARM overlap lifetime cap reached")
++                if ("expires_us" in state and now >= birth + min_warmup * 1_000_000
++                        and (boot / "services.jsonl").is_file()):
++                    pending = self.read(state)
++                    gate = self.now()
++                    i = len(self.rows) - 1
++                    if not pending and i >= 1 and self.media_pair(i):
++                        checked = self.rows[i]["host_us"]
++                        if gate - checked > 60_000_000:
++                            raise TimeoutError("Stale ARM gate sample")
++                        radio_limit = gate + RADIO_GRACE * 1_000_000
++                        self.deadline_us = min(wait_limit, arm_limit, radio_limit)
++                        if gate >= self.deadline_us:
++                            raise TimeoutError("ARM deadline reached before overlap")
++                        self.index, self.gate_us, self.next_us = i, gate, gate
++                        self.last, self.initial = self.radio_sample(self.rows[i])
++                        session.enter("radio_overlap", boot=boot.name, arm_pid=state["pid"], gate_us=gate,
++                                      checked_us=checked, wait_arm_started_us=wait_started,
++                                      wait_deadline_us=wait_limit, arm_deadline_us=arm_limit,
++                                      radio_deadline_us=radio_limit, deadline_us=self.deadline_us)
++                        return "ready" if self.initial else "PENDING"
++            time.sleep(min(500_000, max(0, min(wait_limit, arm_limit) - self.now())) / 1e6)
++
++    def poll(self, session, publication=None):
++        if self.gate_us is None or self.result is not None or (session.phase == "radio_overlap" and not publication):
++            return
++        now = publication["monotonic_us"] if publication else self.now()
++        if now < self.next_us:
++            return
++        state = arm_state(self.boot, session.arm, session.duration)
++        pending = self.read(state)
++        self.cutoff_us = min(now, self.deadline_us)
++        self.next_us = min(now + 500_000, self.deadline_us) if now < self.deadline_us else now + 200_000
++        if pending and self.watermark <= self.cutoff_us and self.rows[-1]["host_us"] < self.cutoff_us:
++            if publication or now - self.rows[-1]["host_us"] > 60_000_000:
++                raise RuntimeError("Unfinished ARM probe at publication or stale partial record")
++            return
++        if publication and now >= self.deadline_us:
++            raise TimeoutError("ARM deadline reached before publication")
++        first = None
++        for i in range(self.index, len(self.rows)):
++            row = self.rows[i]
++            if row["host_us"] > self.cutoff_us:
++                break
++            if (i > self.index and row["host_us"] <= self.gate_us) or not self.media_pair(i):
++                raise RuntimeError("Lost media or KombiSync during radio observation")
++            latest = row["host_us"]
++            if first is None:
++                self.last, ready = self.radio_sample(row)
++                if ready:
++                    first = self.last
++        if self.cutoff_us - latest > 60_000_000:
++            raise TimeoutError("Stale ARM probe at radio cutoff")
++        if publication and not self.initial:
++            self.next_us = now
++            return
++        if first:
++            decision = publication or stamp()
++            if decision["monotonic_us"] - first["checked_us"] > 60_000_000:
++                raise TimeoutError("Stale ARM radio confirmation")
++            self.finish(session, "ready", "populated", decision)
++        elif now >= self.deadline_us:
++            # arm.py flushes a complete row before updating status.host_us.
++            # A probe can finish exactly at the deadline and appear in a later poll.
++            if self.rows[-1]["host_us"] < self.deadline_us and state["host_us"] <= self.deadline_us:
++                if now - latest > 60_000_000:
++                    raise TimeoutError("Missing ARM completion watermark")
++                return
++            following = next((r for r in self.rows if r["host_us"] > self.deadline_us), None)
++            covered = min(following["start_us"], self.deadline_us) if following else self.deadline_us
++            if covered - latest >= 30_000_000:
++                raise RuntimeError("Unconfirmed final ARM probe")
++            self.finish(session, "DEGRADED (radio unavailable)", "deadline")
++
++    def finish(self, session, result, reason, when=None):
++        self.result = result
++        session.event("radio_result", _when=when, radio=result, reason=reason, deadline_us=self.deadline_us,
++                      cutoff_us=self.cutoff_us, sample=self.last)
++
++
+ def wait_arm(session, boot, duration, min_warmup):
++    if session.radio:
++        return session.radio.wait(session, boot, duration, min_warmup)
+     path = boot / "status.json"
+     deadline = time.monotonic() + WARMUP
+     radio_deadline = None
+@@ -541,7 +752,7 @@
+     boot = LINUX / "p" / (args.attach or "A" + args.run[1:])
+     session.event("launcher_start", ppid=os.getppid(), boot=boot.name, attach=bool(args.attach),
+                   requested_s=args.duration, min_warmup_s=args.min_warmup, objective=args.objective,
+-                  a1_compression=args.a1_compression)
++                  a1_compression=args.a1_compression, **({"overlap_radio": True} if session.radio else {}))
+     require_new(ACTIVE)
+     for name in ("r.sock", "app.sock", "media.sock"):
+         require_new(LIVE / name)
+@@ -568,6 +779,11 @@
+     radio = wait_arm(session, boot, args.duration, args.min_warmup)
+     print(f"{boot.name} {radio}, starting {args.run}", flush=True)
+     observe(session, args, boot, radio)
++    # A short run can finish before the original grace period. Keep the owned ARM under supervision.
++    while session.radio and session.radio.result is None:
++        session.check()
++        if session.radio.result is None:
++            time.sleep(max(0, session.radio.next_us - time.monotonic_ns() // 1000) / 1e6)
+
+
+ def main():

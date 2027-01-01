@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guida · Audi A3 8Y</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/road.css">
+</head>
+<body>
+<main>
+  <section id="road" aria-label="Strada simulata">
+    <canvas id="view" aria-label="Vista dal posto di guida"></canvas>
+    <div id="top">
+      <div id="route">
+        <b id="limit" aria-label="Limite di velocità">50</b>
+        <p><strong id="place">Città</strong><span id="terrain"></span></p>
+      </div>
+      <dl id="measures">
+        <div><dt>Strada <em>SIMULATED</em></dt><dd id="road-fps">–</dd></div>
+        <div><dt>Quadro <em id="origin">–</em></dt><dd id="cluster-fps">–</dd></div>
+        <div><dt>Pedale <span>→ lancetta</span></dt><dd id="pedal-ms">–</dd></div>
+      </dl>
+    </div>
+    <p id="note" role="status"></p>
+  </section>
+
+  <section id="dash" aria-label="Posto di guida">
+    <div id="middle">
+    <div id="cluster">
+      <canvas id="plane" width="1920" height="720" aria-label="Quadro strumenti disegnato dal firmware"></canvas>
+      <video id="film" muted playsinline hidden></video>
+      <div id="idle">
+        <p id="idle-text">Collegamento al banco…</p>
+        <p id="without" hidden>SIMULATED <b id="sim-speed">0</b> km/h <b id="sim-rpm">0</b> giri/min <b id="sim-gear">P</b></p>
+        <div id="idle-actions" hidden>
+          <button id="watch" type="button">Rivedi una guida registrata</button>
+        </div>
+      </div>
+    </div>
+    <p id="tag" hidden></p>
+    <div id="pedals" aria-hidden="true">
+      <span>Freno</span><i id="brake-bar"><b></b></i>
+      <span>Sterzo</span><i id="steer-bar"><b></b></i>
+      <span>Acceleratore</span><i id="throttle-bar"><b></b></i>
+    </div>
+
+    <div id="replay" hidden>
+      <button id="play" type="button">Pausa</button>
+      <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Punto della registrazione">
+      <output id="clock">0:00</output>
+      <button id="leave" type="button">Torna alla guida</button>
+    </div>
+
+    </div>
+
+    <div id="left" class="controls">
+      <fieldset id="blink">
+        <legend>Frecce</legend>
+        <button type="button" data-blink="left" aria-pressed="false" aria-label="Freccia sinistra" title="Q">◀</button>
+        <button type="button" data-blink="hazard" aria-pressed="false" aria-label="Quattro frecce" title="X">▲</button>
+        <button type="button" data-blink="right" aria-pressed="false" aria-label="Freccia destra" title="E">▶</button>
+      </fieldset>
+      <fieldset id="lights">
+        <legend>Luci</legend>
+        <button type="button" data-lights="off" aria-pressed="true" title="B">Spente</button>
+        <button type="button" data-lights="parking" aria-pressed="false" title="B">Posizione</button>
+        <button type="button" data-lights="low" aria-pressed="false" title="B">Anabb.</button>
+        <button type="button" id="high" aria-pressed="false" title="N">Abbagl.</button>
+      </fieldset>
+      <fieldset id="wheel">
+        <legend>Tasti del volante</legend>
+        <button type="button" data-key="left" aria-label="Sinistra" title="J">←</button>
+        <button type="button" data-key="up" aria-label="Su" title="I">↑</button>
+        <button type="button" data-key="down" aria-label="Giù" title="K">↓</button>
+        <button type="button" data-key="right" aria-label="Destra" title="L">→</button>
+        <button type="button" data-key="ok" title="O">OK</button>
+        <button type="button" data-key="view" title="V">VIEW</button>
+      </fieldset>
+    </div>
+
+    <div id="right" class="controls">
+      <fieldset id="selector">
+        <legend>Cambio</legend>
+        <button type="button" data-selector="P" aria-pressed="true" title="1">P</button>
+        <button type="button" data-selector="R" aria-pressed="false" title="2">R</button>
+        <button type="button" data-selector="N" aria-pressed="false" title="3">N</button>
+        <button type="button" data-selector="D" aria-pressed="false" title="4">D</button>
+        <button type="button" data-selector="S" aria-pressed="false" title="5">S</button>
+      </fieldset>
+      <button id="ignition" type="button" title="M">Avvia motore</button>
+      <dl id="trip">
+        <div><dt>Consumo</dt><dd id="rate">–</dd></div>
+        <div><dt>Viaggio</dt><dd id="distance">–</dd></div>
+        <div><dt>Media</dt><dd id="mean">–</dd></div>
+      </dl>
+      <div id="more">
+        <button type="button" data-open="conditions">Condizioni</button>
+        <button type="button" data-open="help">Comandi</button>
+      </div>
+    </div>
+
+    <div id="touch" hidden>
+      <button type="button" data-pedal="brake">Freno</button>
+      <button type="button" data-pedal="throttle">Acceleratore</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="conditions" aria-labelledby="conditions-title">
+  <form method="dialog">
+    <h2 id="conditions-title">Condizioni della strada</h2>
+    <label class="row"><span>Notte</span><input type="checkbox" name="night"></label>
+    <label class="row"><span>Traffico</span><input type="checkbox" name="traffic" checked></label>
+    <label class="row"><span>Assistenza di corsia</span><input type="checkbox" name="assist" checked></label>
+    <label>Vento <output name="wind_text"></output><input type="range" name="wind_kmh" min="0" max="80" step="5" value="0"></label>
+    <label>Il vento arriva
+      <select name="wind_from_deg">
+        <option value="0">di fronte alla partenza</option><option value="90">da destra</option>
+        <option value="180">da dietro</option><option value="270">da sinistra</option>
+      </select>
+    </label>
+    <label>Temperatura esterna <output name="ambient_text"></output><input type="range" name="ambient_c" min="-20" max="45" step="1" value="20"></label>
+    <p>Vento e pendenza cambiano la potenza richiesta al motore e il consumo.</p>
+    <footer><button type="button" id="restart">Riparti dalla città</button><button value="close">Chiudi</button></footer>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">Comandi</h2>
+    <table>
+      <thead><tr><th scope="col">Azione</th><th scope="col">Tastiera</th><th scope="col">Gamepad</th></tr></thead>
+      <tbody>
+        <tr><td>Acceleratore, freno</td><td><kbd>W</kbd> <kbd>S</kbd> o <kbd>↑</kbd> <kbd>↓</kbd></td><td>Grilletti RT, LT</td></tr>
+        <tr><td>Sterzo</td><td><kbd>A</kbd> <kbd>D</kbd> o <kbd>←</kbd> <kbd>→</kbd></td><td>Leva sinistra</td></tr>
+        <tr><td>Motore</td><td><kbd>M</kbd></td><td>Start</td></tr>
+        <tr><td>Cambio P R N D S</td><td><kbd>1</kbd> … <kbd>5</kbd></td><td>B avanti, X indietro</td></tr>
+        <tr><td>Frecce, emergenza</td><td><kbd>Q</kbd> <kbd>E</kbd>, <kbd>X</kbd></td><td>LB, RB</td></tr>
+        <tr><td>Luci, abbaglianti</td><td><kbd>B</kbd>, <kbd>N</kbd></td><td>Leva destra premuta</td></tr>
+        <tr><td>Volante, frecce del menu</td><td><kbd>I</kbd> <kbd>K</kbd> <kbd>J</kbd> <kbd>L</kbd></td><td>Croce</td></tr>
+        <tr><td>Volante, OK e VIEW</td><td><kbd>O</kbd>, <kbd>V</kbd></td><td>A, Y</td></tr>
+      </tbody>
+    </table>
+    <p>Con il mouse tieni premuto sulla strada. Su accelera, giù frena, a destra e sinistra sterza.</p>
+    <footer><button value="close">Chiudi</button></footer>
+  </form>
+</dialog>
+<script type="module" src="/road.js"></script>
+</body>
+</html>

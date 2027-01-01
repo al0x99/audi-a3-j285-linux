@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# Isolated bench cells. A cell sees this repository at its normal path with
+# private writes (overlayfs), private ports (network namespace), private locks and
+# a private /dev/shm, which is freed with the cell.
+# Nothing written inside a cell reaches the main tree.
+#
+#   lab/cell base                 freeze the current tree as the read-only base
+#   lab/cell up ID [CPUS]         create a cell, optionally pinned, e.g. 40-55
+#   lab/cell exec ID COMMAND...   run a command inside, as the normal user plus group kvm
+#   lab/cell ps ID                list the processes of one cell
+#   lab/cell diff ID              list files changed under lab, tools, source and docs
+#   lab/cell down ID              stop the processes of one cell and unmount it, keep its files
+#   lab/cell rm ID                down, then delete the private files of the cell
+#   lab/cell list                 list cells with their processes and size
+#   lab/cell room x86|arm|build   wait for a free host slot before starting a VM or a build
+#
+# Edit files through CELLS/ID/root. Run them only through exec.
+# The coordinator can leave one message for a cell in CELLS/ID/notice. The next exec or ps
+# of that cell prints it once on standard error.
+set -euo pipefail
+repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)
+cells=${A3_CELLS:-$(dirname "$repo")/audi-a3-cells}
+ns=/run/a3-cells
+umask 077
+
+die() { echo "cell: $*" >&2; exit 2; }
+name() { [[ ${1:-} =~ ^[A-Z][A-Z0-9]{1,11}$ ]] || die "use an upper-case identifier such as P01"; }
+mounted() { sudo test -e "$ns/$1.net" && mountpoint -q "$cells/$1/root"; }
+pids() {
+    local want
+    want=$(sudo stat -Lc %i "$ns/$1.net" 2>/dev/null) || return 0
+    # Processes may exit during the walk, so ignore its status.
+    { sudo sh -c "find -L /proc/[0-9]*/ns/net -maxdepth 0 -inum $want -printf '%p\n'" 2>/dev/null || true; } |
+        cut -d/ -f3
+}
+
+base() {
+    [[ $repo != "$cells"* ]] || die "run base from the main tree"
+    local stamp out
+    stamp=$(date -u +%Y%m%dT%H%M%SZ)
+    out=$cells/_base/$stamp
+    mkdir -p "$out/.local-mmi/linux"
+    # Large laboratory assets are hard links. The overlay never writes to them.
+    (cd "$repo" && find . -mindepth 1 -maxdepth 1 ! -name .local-mmi -exec cp -a -t "$out" {} +)
+    (cd "$repo/.local-mmi" && find . -mindepth 1 -maxdepth 1 ! -name linux -exec cp -al -t "$out/.local-mmi" {} +)
+    (cd "$repo/.local-mmi/linux" && find . -mindepth 1 -maxdepth 1 ! -name active.json ! -name '*.lock' \
+        ! -name live ! -name archive -exec cp -al -t "$out/.local-mmi/linux" {} +)
+    # Builds write in place, so the tree they use must not share files with the base.
+    local own
+    for own in build-msr bin/k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-msr-dev-dac; do
+        rm -rf "${out:?}/.local-mmi/linux/$own"
+        cp -a "$repo/.local-mmi/linux/$own" "$out/.local-mmi/linux/$own"
+    done
+    mkdir -p "$out/.local-mmi/linux/live"
+    ln -sfn "$stamp" "$cells/_base/current"
+    echo "$out"
+}
+
+up() {
+    name "$1"; mounted "$1" && die "$1 is already up"
+    local lower=$cells/_base/current dir=$cells/$1
+    [[ -d $lower ]] || die "run lab/cell base first"
+    mkdir -p "$dir"/{upper,work,root}
+    if [[ ! -L $dir/base ]]; then ln -s "$(readlink -f "$lower")" "$dir/base"; fi
+    echo "${2:-}" > "$dir/cpus"
+    sudo mkdir -p "$ns"
+    mountpoint -q "$ns" || sudo mount --bind "$ns" "$ns"
+    # The bind may have arrived from another mount namespace, for example a login shell, still shared.
+    sudo mount --make-private "$ns"
+    sudo mount -t overlay "a3-$1" -o "lowerdir=$(readlink -f "$dir/base"),upperdir=$dir/upper,workdir=$dir/work,redirect_dir=on" "$dir/root"
+    sudo touch "$ns/$1.mnt" "$ns/$1.net"
+    # The base shares inodes with closed runs, so a cell must not write to it directly.
+    local base
+    base=$(readlink -f "$dir/base")
+    # Linux 6.18 numbers namespaces in per-CPU batches and pins only a mount namespace
+    # numbered above the caller's. Whether that holds depends on the CPU, so try each.
+    local cpu error
+    for ((cpu = 0; cpu < $(nproc --all); cpu++)); do
+        if error=$(sudo taskset -c "$cpu" unshare "--mount=$ns/$1.mnt" "--net=$ns/$1.net" --propagation private \
+            sh -c "mount --bind '$dir/root' '$repo' && mount --bind '$base' '$base' && mount -o remount,bind,ro '$base' \
+                && mount -t tmpfs -o mode=1777 a3-$1 /dev/shm && ip link set lo up" 2>&1); then
+            echo "$dir/root"
+            return 0
+        fi
+        sudo umount "$ns/$1.mnt" 2>/dev/null || true
+        sudo umount "$ns/$1.net" 2>/dev/null || true
+    done
+    down "$1"
+    die "cannot create the namespaces of $1: $error"
+}
+
+notice() {
+    local file=$cells/$1/notice
+    if [[ -f $file ]] && mv "$file" "$file.read" 2>/dev/null; then
+        { echo "--- message from the lab coordinator for $1"; cat "$file.read"; echo "---"; } >&2
+    fi
+}
+
+enter() {
+    name "$1"; mounted "$1" || die "$1 is not up"
+    notice "$1"
+    local id=$1 cpus; shift
+    cpus=$(cat "$cells/$id/cpus")
+    exec sudo nsenter "--mount=$ns/$id.mnt" "--net=$ns/$id.net" "--wdns=$repo" -- \
+        setpriv "--reuid=$(id -u)" "--regid=$(id -g)" "--groups=$(id -G | tr ' ' ,),$(getent group kvm | cut -d: -f3)" -- \
+        env "HOME=$HOME" "PATH=$PATH" "A3_CELL=$id" ${cpus:+taskset -c "$cpus"} "$@"
+}
+
+down() {
+    name "$1"
+    local found signal
+    for signal in TERM KILL; do
+        found=$(pids "$1"); [[ -z $found ]] && break
+        # shellcheck disable=SC2086
+        sudo kill -$signal $found 2>/dev/null || true
+        for _ in {1..50}; do [[ -z $(pids "$1") ]] && break; sleep .1; done
+    done
+    for f in "$ns/$1.mnt" "$ns/$1.net"; do
+        sudo test -e "$f" && { sudo umount "$f" 2>/dev/null || true; sudo rm -f "$f"; }
+    done
+    if mountpoint -q "$cells/$1/root"; then sudo umount "$cells/$1/root"; fi
+}
+
+headroom() {
+    # GiB left before the tightest memory limit above this shell starts to throttle it.
+    local path least high used
+    path=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup | tail -1)
+    least=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+    while [[ $path == /sys/fs/cgroup/?* ]]; do
+        high=$(cat "$path/memory.high" 2>/dev/null || echo max)
+        if [[ $high != max ]]; then
+            # The file cache can be dropped. Anonymous, shared and kernel memory cannot.
+            used=$(awk '$1 == "anon" || $1 == "shmem" || $1 == "kernel" { sum += $2 }
+                        $1 == "slab_reclaimable" { sum -= $2 }
+                        END { printf "%d", sum }' "$path/memory.stat")
+            if (( (high - used) / 2**30 < least )); then least=$(( (high - used) / 2**30 )); fi
+        fi
+        path=$(dirname "$path")
+    done
+    echo "$least"
+}
+
+room() {
+    local limit reserve used free gate last end=$((SECONDS + 2400))
+    case ${1:-} in
+        x86) limit=6; reserve=6 ;;
+        arm) limit=4; reserve=12 ;;
+        build) limit=4; reserve=6 ;;
+        *) die "room x86, arm or build" ;;
+    esac
+    gate=$cells/_base/room.$1
+    exec 9> "$gate.lock"
+    while (( SECONDS < end )); do
+        # Count by process name. Command lines of waiting shells also contain the program names.
+        case $1 in
+            x86) used=$(ps -C qemu-system-x86 -o args= | grep -c -- apollo- || true) ;;
+            arm) used=$(pgrep -xc qemu-system-aar || true) ;;
+            build) used=$(pgrep -xc ninja || true) ;;
+        esac
+        free=$(headroom)
+        # One grant every eight seconds, so the next waiter sees the machine just started.
+        if (( used < limit && free > reserve )) && flock -n 9; then
+            last=$(stat -c %Y "$gate" 2>/dev/null || echo 0)
+            if (( $(date +%s) - last >= 8 )); then
+                touch "$gate"
+                echo "$1 slot free: $used in use, $free GiB available"
+                return 0
+            fi
+            flock -u 9
+        fi
+        sleep $((2 + RANDOM % 4))
+    done
+    echo "no $1 slot after 40 minutes: $used in use, $free GiB available" >&2
+    return 1
+}
+
+case ${1:-} in
+    base) base ;;
+    up) up "${2:-}" "${3:-}" ;;
+    exec) shift; (( $# >= 2 )) || die "exec ID COMMAND"; enter "$@" ;;
+    ps) name "${2:-}"; notice "$2"; list=$(pids "$2" | paste -sd,); [[ -z $list ]] || ps -o pid,etimes,pcpu,rss,args -p "$list" ;;
+    diff) name "${2:-}"; (cd "$cells/$2/upper" && find lab tools source docs ./*.md -type f 2>/dev/null | sort) ;;
+    down) down "${2:-}" ;;
+    rm) down "${2:-}"; sudo rm -rf --one-file-system "${cells:?}/$2" ;;
+    list) for d in "$cells"/[A-Z]*/; do [[ -d $d ]] || continue; id=$(basename "$d")
+              printf '%-10s %-5s %3s proc %s\n' "$id" "$(mounted "$id" && echo up || echo down)" "$(pids "$id" | wc -l)" "$(sudo du -sh "$d/upper" | cut -f1)"; done ;;
+    room) room "${2:-}" ;;
+    *) sed -n '2,21s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

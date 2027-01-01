@@ -1,0 +1,636 @@
+diff --git a/lab/cuda/build b/lab/cuda/build
+new file mode 100755
+--- /dev/null
++++ b/lab/cuda/build
+@@ -0,0 +1,51 @@
++#!/usr/bin/env bash
++# Build the kernel image of the CUDA raster for x-raster=cuda.
++#
++#   lab/cuda/build            generate the kernels, compile, install the image
++#   lab/cuda/build --test     also compare every pixel shader with the CPU code
++#
++# CUDA_HOME names an unpacked CUDA 13.3 compiler. QEMU itself needs no CUDA
++# package, it loads the driver library and this image at run time.
++set -euo pipefail
++here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)
++repo=$(cd "$here/../.." && pwd -P)
++linux=$repo/.local-mmi/linux
++display=$(ls -d "$linux"/build-msr/stage/qemu-*/hw/display | head -n 1)
++out=$linux/cuda
++nvcc=${CUDA_HOME:-/usr/local/cuda-13.3}/bin/nvcc
++[[ -x $nvcc ]] || { echo "No nvcc, set CUDA_HOME" >&2; exit 2; }
++mkdir -p "$out"
++cp "$here"/*.cu "$here"/*.cuh "$out/"
++python3 -I "$here/generate" "$display" "$out/kernels.cuh" "$out/mmi_cuda_table.inc"
++# The same rounding as the CPU code: no contraction, no flush to zero.
++flags=(--cubin -arch=sm_120 -O3 -std=c++17 -ftz=false -prec-div=true -prec-sqrt=true -fmad=false
++       -Xcudafe --diag_suppress=177)
++cd "$out"
++"$nvcc" "${flags[@]}" -o raster.cubin.new raster.cu
++mv raster.cubin.new raster.cubin
++if ! cmp -s mmi_cuda_table.inc "$display/mmi_cuda_table.inc"; then
++    cp mmi_cuda_table.inc "$display/"
++    echo "The kernel table changed, run lab/devbuild"
++fi
++ls -l "$out/raster.cubin"
++if [[ ${1:-} == --test ]]; then
++    # The reference is the C code of the device, cut from its sources.
++    {
++        sed -n '/^enum { BXT_RGBA8/,/^} BxtSurface;/p' "$display/mmi_gen9.inc"
++        sed -n '/^static unsigned gen9_pixel/,/^}/p' "$display/mmi_gen9.inc"
++    } > cut_surface.inc
++    {
++        first=$(grep -n '^} BxtTexture;' "$display/mmi_gen9_raster.inc" | cut -d: -f1)
++        first=$(head -n "$first" "$display/mmi_gen9_raster.inc" | grep -n '^typedef struct {' | tail -n 1 | cut -d: -f1)
++        last=$(grep -n 'gen9_sample_mask(sampler, u, v, result, 15u);' "$display/mmi_gen9_raster.inc" | cut -d: -f1)
++        sed -n "$first,$((last + 1))p" "$display/mmi_gen9_raster.inc"
++        echo "#include \"$display/mmi_eu_cache.inc\""
++    } > cut_sampler.inc
++    "$nvcc" "${flags[@]}" -o test.cubin test.cu
++    lib=$(dirname "$(ldconfig -p | sed -n 's/.*libcuda.so.1 .*=> //p' | head -n 1)")
++    gcc -O2 -mavx2 -mfma -mf16c -ffp-contract=off -I "$(dirname "$nvcc")/../include" -I . -o test "$here/test.c" \
++        "$lib/libcuda.so.1" -lm
++    for part in 0 1 2 3 4 5; do ./test test.cubin $part 6 > test.$part & done
++    wait
++    cat test.[0-5]
++fi
+diff --git a/lab/cuda/generate b/lab/cuda/generate
+new file mode 100755
+--- /dev/null
++++ b/lab/cuda/generate
+@@ -0,0 +1,75 @@
++#!/usr/bin/env python3
++"""Translate the pixel kernels of mmi_eu_cache.inc for the CUDA raster.
++
++    lab/cuda/generate DISPLAY_DIR DEVICE_HEADER HOST_TABLE
++
++The arithmetic stays textually identical. Three things change:
++  p[N]     is split into draw constants c[N] and triangle coefficients a[K],
++           because the setup payload always follows the constants
++  images   become device textures, the channel mask becomes a template argument
++  powf     with a binary16 argument and exponent 1.5 reads a table that the host
++           fills with its own libm
++A kernel with any other construct is reported and stays on the CPU raster.
++"""
++import re
++import sys
++import zlib
++
++display, header, table = sys.argv[1:]
++text = open(f"{display}/mmi_eu_cache.inc").read()
++bodies = {m[1]: m[2] for m in re.finditer(
++    r"^static void (eu_\w+)\(const float \*p, const float \*v, const BxtTexture \*images, float \*out\)\n\{\n(.*?)^\}\n",
++    text, re.M | re.S)}
++catalog = re.findall(r'^    \{ (\d), \d+, 0x(\w+)u, \d+, (\d+), \d+ULL, \d+u, "[^"]*", (eu_\w+) \}', text, re.M)
++assert len(catalog) == len(bodies) == len(re.findall(r"^    \{ [01], ", text, re.M))
++KNOWN = {"gen9_half", "gen9_saturate", "fmaf", "fabsf", "floorf", "ceilf", "pow15"}
++identity = zlib.crc32(text.encode())
++device, rows, cases, skipped = [], [], [], []
++for index, (pixel, crc, _, name) in enumerate(catalog):
++    if pixel == "0":
++        rows.append("    { 0 },")
++        continue
++    body = bodies[name]
++    attributes = {int(n) for n in re.findall(r"p\[(\d+)\](?:,| \*) v\[[23]\]", body)}
++    used = {int(n) for n in re.findall(r"p\[(\d+)\]", body)}
++    first = min(attributes, default=512)
++    groups = sorted({n >> 2 for n in used if n >= first})
++    constants = max((n for n in used if n < first), default=-1) + 1
++
++    def payload(m):
++        n = int(m[1])
++        return f"c[{n}]" if n < first else f"a[{groups.index(n >> 2) * 3 + (0, 1, None, 2)[n & 3]}]"
++
++    try:
++        code = re.sub(r"p\[(\d+)\]", payload, body)
++    except TypeError:
++        skipped.append(crc)
++        rows.append("    { 0 },")
++        continue
++    code = code.replace(" G_GNUC_UNUSED", "").replace("v[2]", "v2").replace("v[3]", "v3")
++    code = re.sub(r"gen9_sample_mask\((images \+ [01]), (\w+), (\w+), (\w+), (\d+)u\)", r"sample<\5>(\1, \2, \3, \4)", code)
++    code = re.sub(r"gen9_sample\((images \+ [01]), ", r"sample<15>(\1, ", code)
++    halves = set(re.findall(r"const float (\w+) = gen9_half\(", code))
++    code = re.sub(r"powf\((\w+), 0x1\.8000000000000p\+0f\)", lambda m: f"pow15({m[1]})" if m[1] in halves else m[0], code)
++    code = re.sub(r"out\[([0-3])\] = ", lambda m: "o." + "xyzw"[int(m[1])] + " = ", code)
++    calls = set(re.findall(r"\b([a-z]\w*)\(", code)) - {"sample"}
++    if calls - KNOWN or re.search(r"\b(p|v|out)\[", code) or len(groups) > 48:
++        skipped.append(crc)
++        rows.append("    { 0 },")
++        continue
++    device.append(f"/* {crc} */\nPIXEL float4 ps_{index}(const float *c, const float *a, const Tex *images, float v2, float v3)\n"
++                  f"{{\n    float4 o;\n{code}    return o;\n}}\n")
++    cases.append(f"PIXEL_CASE({index})")
++    rows.append(f"    {{ 1, {constants}, {min(first, 65535)}, {len(groups)}, {{ {', '.join(map(str, groups)) or 0} }} }}, /* {crc} */")
++with open(header, "w") as out:
++    out.write("/* Generated by lab/cuda/generate. Do not edit. */\n"
++              f"#define LAB_CUDA_ID 0x{identity:08x}u\n" + "".join(device)
++              + "#define PIXEL_CASES \\\n    " + " \\\n    ".join(cases) + "\n")
++with open(table, "w") as out:
++    out.write("/* Generated by lab/cuda/generate. Do not edit.\n"
++              " * One row per catalog entry: supported, constants read, first coefficient,\n"
++              " * coefficient groups. A group is one interpolated channel of the payload. */\n"
++              f"#define LAB_CUDA_ID 0x{identity:08x}u\n"
++              "typedef struct {\n    uint8_t supported;\n    uint16_t constants, first;\n    uint8_t groups, group[48];\n} LabCudaKernel;\n"
++              "static const LabCudaKernel lab_cuda_kernels[] = {\n" + "\n".join(rows) + "\n};\n")
++print(f"{len(cases)} pixel kernels translated, {len(skipped)} left on the CPU {' '.join(skipped)}, id {identity:08x}")
+diff --git a/lab/cuda/raster.cu b/lab/cuda/raster.cu
+new file mode 100644
+--- /dev/null
++++ b/lab/cuda/raster.cu
+@@ -0,0 +1,197 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Gen9 raster of one batch of draws in a single launch.
++ *
++ * A guest page of a 32 bpp X or Y0 tiled target holds 1024 pixels. Four blocks
++ * of 256 threads cover it, one thread per pixel, one warp per 8x4 pixels. Each
++ * block selects the primitives that can touch its 32x8 pixels and walks them in
++ * submission order, so every pixel sees the blending order of the guest. */
++#include "shade.cuh"
++#define PIXEL static __device__ __noinline__
++#include "kernels.cuh"
++
++/* Shared with mmi_cuda.inc. */
++struct Draw {
++    uint32_t constants, color;          /* float index, bytes of a fill */
++    uint16_t shader;                    /* catalog index, FILL for a rectangle */
++    uint8_t rgb, opaque, disabled, src_rgb, dst_rgb, src_a, dst_a, pad[3];
++    Tex tex[2];
++};
++struct Box { int16_t x0, y0, x1, y1; }; /* inclusive, y includes the origin of the target */
++struct Tri {
++    int32_t x[3], y[3];
++    float w[3];
++    uint32_t coefs, draw, pad;
++};
++struct Page { uint32_t slot; int16_t x, y; int16_t origin; uint8_t tile, load; };
++struct Info { uint32_t fragments, changed; };
++struct Batch {
++    const Tri *tris;
++    const Box *boxes;
++    const Draw *draws;
++    const float *floats;
++    const Page *pages;
++    Info *info;
++    uint32_t *fail, *out;
++    uint32_t count, serial;
++};
++enum { FILL = 0xffff, MAX_WORDS = 1024 };
++
++extern "C" { __constant__ uint32_t kernels_id = LAB_CUDA_ID; }
++
++__device__ __forceinline__ int64_t edge(const Tri &t, int a, int b, int x, int y)
++{
++    return (int64_t)(t.x[b] - t.x[a]) * (y - t.y[a]) - (int64_t)(t.y[b] - t.y[a]) * (x - t.x[a]);
++}
++
++__device__ __forceinline__ int inclusive(const Tri &t, int a, int b)
++{
++    return (t.y[b] < t.y[a] || (t.y[b] == t.y[a] && t.x[b] > t.x[a])) ? 0 : 1;
++}
++
++/* Largest value of one edge function over the pixel centers of a rectangle. */
++__device__ __forceinline__ bool outside(const Tri &t, int a, int b, int x0, int y0, int x1, int y1)
++{
++    int y = t.x[b] > t.x[a] ? y1 : y0, x = t.y[b] > t.y[a] ? x0 : x1;
++    return edge(t, a, b, x * 256 + 128, y * 256 + 128) < 0;
++}
++
++__device__ __forceinline__ float factor(unsigned f, float a)
++{
++    return f == 1 ? 1 : f == 3 ? a : f == 17 ? 0 : 1 - a;
++}
++
++__device__ __forceinline__ uint32_t blend(const Draw *d, uint32_t old, float4 color)
++{
++    float in[4] = { color.x, color.y, color.z, color.w };
++    unsigned channels = d->opaque ? 3 : 4;
++    float a = gen9_saturate(in[3]);
++    float sf = factor(d->src_rgb, a), df = factor(d->dst_rgb, a);
++    uint32_t next = old;
++    for (unsigned c = 0; c < channels; ++c) {
++        if (d->disabled & (1u << (c < 3 ? 2 - c : 3))) {
++            continue;
++        }
++        unsigned j = c < 3 && !d->rgb ? 2 - c : c;
++        float v = gen9_saturate(in[c]);
++        if (c == 3) {
++            sf = factor(d->src_a, a);
++            df = factor(d->dst_a, a);
++        }
++        v = (v * sf) * 255.0f + df * channel(old, j);
++        uint32_t value = (uint8_t)__float2int_rn(255.0f < v ? 255.0f : v);
++        next = (next & ~(255u << (j * 8))) | value << (j * 8);
++    }
++    return next;
++}
++
++__device__ __forceinline__ float4 shade(const Draw *d, const float *c, const float *a, float v2, float v3)
++{
++    switch (d->shader) {
++#define PIXEL_CASE(k) case k: return ps_##k(c, a, d->tex, v2, v3);
++    PIXEL_CASES
++    }
++    *fixed.fail = 1;
++    return {0, 0, 0, 0};
++}
++
++extern "C" __global__ __launch_bounds__(256) void raster(const Batch b)
++{
++    __shared__ uint32_t bits[MAX_WORDS];
++    __shared__ uint32_t sums[2];
++    const Page page = b.pages[blockIdx.x >> 2];
++    unsigned quarter = blockIdx.x & 3, warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
++    int px = (warp & 3) * 8 + (lane & 7), py = (warp >> 2) * 4 + (lane >> 3);
++    int left = page.x, top = page.y;
++    uint32_t word;
++    if (page.tile == TILE_X) {
++        left += quarter * 32;
++        word = py * 128 + quarter * 32 + px;
++    } else {
++        top += quarter * 8;
++        word = (px >> 2) * 128 + (quarter * 8 + py) * 4 + (px & 3);
++    }
++    if (threadIdx.x < 2) {
++        sums[threadIdx.x] = 0;
++    }
++
++    /* Primitives of this block, one bit each. Triangles use target coordinates. */
++    for (uint32_t base = warp * 32; base < b.count; base += 256) {
++        uint32_t i = base + lane;
++        bool hit = false;
++        if (i < b.count) {
++            Box box = b.boxes[i];
++            hit = box.x0 <= left + 31 && box.x1 >= left && box.y0 <= top + 7 && box.y1 >= top;
++            if (hit) {
++                const Tri &t = b.tris[i];
++                int y = top - page.origin;
++                if (b.draws[t.draw].shader != FILL) {
++                    hit = !outside(t, 0, 1, left, y, left + 31, y + 7) && !outside(t, 1, 2, left, y, left + 31, y + 7) &&
++                          !outside(t, 2, 0, left, y, left + 31, y + 7);
++                }
++            }
++        }
++        uint32_t mask = __ballot_sync(0xffffffffu, hit);
++        if (!lane) {
++            bits[base >> 5] = mask;
++        }
++    }
++    __syncthreads();
++
++    uint32_t *target = (uint32_t *)(fixed.pool + (uint64_t)page.slot * 4096) + word;
++    uint32_t pixel = page.load ? *target : 0, fragments = 0, changed = 0;
++    int x = left + px, y = top + py, wx = left + (warp & 3) * 8, wy = top + (warp >> 2) * 4;
++    int sx = x * 256 + 128, sy = (y - page.origin) * 256 + 128;
++    uint32_t words = (b.count + 31) >> 5;
++    for (uint32_t base = 0; base < words; base += 32) {
++        uint32_t used = __ballot_sync(0xffffffffu, base + lane < words && bits[base + lane] != 0);
++        while (used) {
++            uint32_t at = base + __ffs(used) - 1;
++            used &= used - 1;
++            uint32_t mask = bits[at];
++            while (mask) {
++                uint32_t i = at * 32 + __ffs(mask) - 1;
++                mask &= mask - 1;
++                Box box = b.boxes[i];
++                if (box.x0 > wx + 7 || box.x1 < wx || box.y0 > wy + 3 || box.y1 < wy) {
++                    continue;
++                }
++                const Tri t = b.tris[i];
++                const Draw *d = b.draws + t.draw;
++                if (x < box.x0 || x > box.x1 || y < box.y0 || y > box.y1) {
++                    continue;
++                }
++                if (d->shader == FILL) {
++                    pixel = d->color;
++                    continue;
++                }
++                int64_t ea = edge(t, 1, 2, sx, sy), eb = edge(t, 2, 0, sx, sy), ec = edge(t, 0, 1, sx, sy);
++                if (ea >= inclusive(t, 1, 2) && eb >= inclusive(t, 2, 0) && ec >= inclusive(t, 0, 1)) {
++                    float wa = (float)ea * t.w[0], wb = (float)eb * t.w[1], wc = (float)ec * t.w[2];
++                    float norm = 1.0f / (wa + wb + wc);
++                    float4 color = shade(d, b.floats + d->constants, b.floats + t.coefs, wb * norm, wc * norm);
++                    uint32_t next = blend(d, pixel, color);
++                    changed += next != pixel;
++                    pixel = next;
++                    ++fragments;
++                }
++            }
++        }
++    }
++    *target = pixel;
++    b.out[(blockIdx.x >> 2) * 1024 + word] = pixel;
++    if (fragments) {
++        atomicAdd(&sums[0], fragments);
++        atomicAdd(&sums[1], changed);
++    }
++    __syncthreads();
++    if (!threadIdx.x) {
++        b.info[blockIdx.x] = { sums[0], sums[1] };
++    }
++}
++
++/* Copy changed guest pages from the upload buffer to their places. */
++extern "C" __global__ void place(const float4 *upload, const uint32_t *slots)
++{
++    float4 *to = (float4 *)(fixed.pool + (uint64_t)slots[blockIdx.x] * 4096);
++    to[threadIdx.x] = upload[blockIdx.x * 256 + threadIdx.x];
++}
+diff --git a/lab/cuda/shade.cuh b/lab/cuda/shade.cuh
+new file mode 100644
+--- /dev/null
++++ b/lab/cuda/shade.cuh
+@@ -0,0 +1,146 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Device side of the Gen9 sampler and pixel arithmetic. Each expression keeps
++ * the order and the comparisons of mmi_gen9_raster.inc. The build disables
++ * contraction and flush to zero, so every operation rounds like SSE does. */
++#pragma once
++#include <cstdint>
++#include <cuda_fp16.h>
++
++enum { TILE_LINEAR = 0, TILE_X = 2, TILE_Y = 3 };
++enum { TEX_LINEAR = 1, TEX_SWAP = 2, TEX_OPAQUE = 4 };
++enum : uint32_t { NO_PAGE = 0xffffffffu };
++
++/* Shared with mmi_cuda.inc. */
++struct Tex {
++    uint32_t pages, offset, pitch;      /* index in the slot table, first byte in page 0 */
++    uint16_t width, height;
++    uint8_t tile, shift, flags, wrap_s, wrap_t, pad[3];
++};
++
++struct Fixed {
++    const uint8_t *pool;
++    const uint32_t *slots;
++    const uint16_t *pow15;
++    uint32_t *fail;
++};
++extern "C" { __constant__ Fixed fixed; }
++
++__device__ __forceinline__ float gen9_half(float f)
++{
++    return __half2float(__float2half_rn(f));
++}
++
++__device__ __forceinline__ float gen9_saturate(float f)
++{
++    return f > 0 ? (1.0f < f ? 1.0f : f) : 0.0f;
++}
++
++__device__ __forceinline__ float pow15(float half)
++{
++    return __half2float(__ushort_as_half(fixed.pow15[__half_as_ushort(__float2half_rn(half))]));
++}
++
++__device__ __forceinline__ int wrap(int x, int length, unsigned mode)
++{
++    if ((unsigned)x < (unsigned)length) {
++        return x;
++    }
++    if (mode == 2) {
++        return x < 0 ? 0 : length - 1;
++    }
++    int period = mode ? length * 2 : length;
++    x %= period;
++    x += x < 0 ? period : 0;
++    return x >= length ? period - 1 - x : x;
++}
++
++/* Tiled byte offset, split so that both columns and both rows are computed once. */
++__device__ __forceinline__ uint32_t column(const Tex *t, unsigned x)
++{
++    unsigned b = x << t->shift;
++    if (t->tile == TILE_Y) {
++        return (b >> 7) * 4096 + ((b >> 4) & 7) * 512 + (b & 15);
++    }
++    return t->tile == TILE_X ? (b >> 9) * 4096 + (b & 511) : b;
++}
++
++__device__ __forceinline__ uint32_t line(const Tex *t, unsigned y)
++{
++    if (t->tile == TILE_Y) {
++        return (y & ~31u) * t->pitch + (y & 31) * 16;
++    }
++    return t->tile == TILE_X ? (y & ~7u) * t->pitch + (y & 7) * 512 : y * t->pitch;
++}
++
++/* The bytes of one texel in the low end of a word. */
++__device__ __forceinline__ uint32_t texel(const uint32_t *slots, uint32_t off)
++{
++    uint32_t slot = slots[off >> 12];
++    if (slot == NO_PAGE) {
++        *fixed.fail = 1;
++        return 0;
++    }
++    const uint32_t *word = (const uint32_t *)(fixed.pool + (uint64_t)slot * 4096 + (off & 4092));
++    return *word >> ((off & 3) * 8);
++}
++
++__device__ __forceinline__ float channel(uint32_t word, unsigned ch)
++{
++    return (float)(int)((word >> (ch * 8)) & 255);
++}
++
++template<unsigned MASK> __device__ __forceinline__ void sample(const Tex *t, float u, float v, float *result)
++{
++    float x = u * t->width, y = v * t->height;
++    result[0] = result[1] = result[2] = 0;
++    result[3] = 1;
++    if (!(fabsf(x) < 1e9f && fabsf(y) < 1e9f)) {
++        result[3] = 0;
++        *fixed.fail = 1;
++        return;
++    }
++    const uint32_t *slots = fixed.slots + t->pages;
++    unsigned flags = t->flags;
++    bool swap = flags & TEX_SWAP;
++    unsigned present = (1u << (1u << t->shift)) - 1;
++    if (flags & TEX_LINEAR) {
++        x -= 0.5f;
++        y -= 0.5f;
++        float fx = floorf(x), fy = floorf(y);
++        int col = (int)fx, row = (int)fy;
++        float dx = x - col, dy = y - row;
++        uint32_t c0 = column(t, wrap(col, t->width, t->wrap_s)) + t->offset;
++        uint32_t c1 = column(t, wrap(col + 1, t->width, t->wrap_s)) + t->offset;
++        uint32_t r0 = line(t, wrap(row, t->height, t->wrap_t));
++        uint32_t r1 = line(t, wrap(row + 1, t->height, t->wrap_t));
++        uint32_t a = texel(slots, c0 + r0), b = texel(slots, c1 + r0);
++        uint32_t c = texel(slots, c0 + r1), d = texel(slots, c1 + r1);
++        for (unsigned ch = 0; ch < 4; ++ch) {
++            /* The EU mask describes the channels after the texture swizzle. */
++            unsigned from = ch == 0 ? 2 : ch == 2 ? 0 : ch;
++            bool wanted = MASK == 15 || (swap ? (MASK >> from) & 1 : (MASK >> ch) & 1);
++            if (wanted && ((present >> ch) & 1)) {
++                float fa = channel(a, ch), fc = channel(c, ch);
++                float top = fa + dx * (float)((int)((b >> (ch * 8)) & 255) - (int)((a >> (ch * 8)) & 255));
++                float bottom = fc + dx * (float)((int)((d >> (ch * 8)) & 255) - (int)((c >> (ch * 8)) & 255));
++                result[ch] = (top + dy * (bottom - top)) * (1.0f / 255);
++            }
++        }
++    } else {
++        uint32_t p = texel(slots, column(t, wrap((int)floorf(x), t->width, t->wrap_s)) + t->offset +
++                                  line(t, wrap((int)floorf(y), t->height, t->wrap_t)));
++        for (unsigned ch = 0; ch < 4; ++ch) {
++            if ((present >> ch) & 1) {
++                result[ch] = channel(p, ch) * (1.0f / 255);
++            }
++        }
++    }
++    if (swap) {
++        float r = result[0];
++        result[0] = result[2];
++        result[2] = r;
++    }
++    if (flags & TEX_OPAQUE) {
++        result[3] = 1;
++    }
++}
+diff --git a/lab/cuda/test.cu b/lab/cuda/test.cu
+new file mode 100644
+--- /dev/null
++++ b/lab/cuda/test.cu
+@@ -0,0 +1,20 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Every pixel kernel on given payloads, for the comparison with the CPU. */
++#include "shade.cuh"
++#define PIXEL static __device__ __noinline__
++#include "kernels.cuh"
++extern "C" { __constant__ uint32_t kernels_id = LAB_CUDA_ID; }
++extern "C" __global__ void shade_test(const float *c, const float *a, const float *v, const Tex *images,
++                                      float4 *out, uint32_t shader, uint32_t n, uint32_t payload, uint32_t coefs)
++{
++    uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
++    if (i >= n) return;
++    uint32_t s = i & 255;                       /* 256 payloads, many positions */
++    const Tex *t = images + 2 * (i & 63);       /* 64 texture pairs */
++    float4 o = {0, 0, 0, 0};
++    switch (shader) {
++#define PIXEL_CASE(k) case k: o = ps_##k(c + s * payload, a + s * coefs, t, v[2 * i], v[2 * i + 1]); break;
++    PIXEL_CASES
++    }
++    out[i] = o;
++}
+diff --git a/lab/cuda/test.c b/lab/cuda/test.c
+new file mode 100644
+--- /dev/null
++++ b/lab/cuda/test.c
+@@ -0,0 +1,117 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Differential test: every pixel kernel of the catalog, original C against the
++ * CUDA translation, bit for bit. The C side is cut from the QEMU sources. */
++#include <cuda.h>
++#include <math.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#define G_GNUC_UNUSED __attribute__((unused))
++#define G_N_ELEMENTS(a) (sizeof(a) / sizeof((a)[0]))
++#define unlikely(x) __builtin_expect(!!(x), 0)
++#define MIN(a, b) ({ __typeof__(a) a_ = (a); __typeof__(b) b_ = (b); a_ < b_ ? a_ : b_; })
++#include "cut_surface.inc"
++typedef struct { BxtSurface surf; uint8_t **pages; unsigned count; bool failed; } BxtImage;
++static uint8_t *gen9_address(BxtImage *image, unsigned x, unsigned y)
++{
++    unsigned off = gen9_pixel(&image->surf, x, y);
++    if (off >> 12 >= image->count || off > image->surf.size - image->surf.cpp) { image->failed = true; return NULL; }
++    return image->pages[off >> 12] + (off & 4095);
++}
++#include "cut_sampler.inc"
++#include "mmi_cuda_table.inc"
++typedef struct { uint32_t pages, offset, pitch; uint16_t width, height; uint8_t tile, shift, flags, wrap_s, wrap_t, pad[3]; } Tex;
++#define CK(x) do { CUresult r_ = (x); if (r_) { const char *e = ""; cuGetErrorName(r_, &e); printf("%s -> %s\n", #x, e); exit(2); } } while (0)
++enum { N = 65536, SETS = 256, PAYLOAD = 512, COEFS = 144, TEXTURES = 128, POOL = 4096 };
++static uint64_t seed = 88172645463325252ULL;
++static uint32_t rnd(void) { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return seed >> 16; }
++static float unit(void) { return (rnd() & 0xffffff) * 0x1p-24f; }
++static float value(void)
++{
++    static const float nice[] = {0, 1, .5f, -1, 2, .25f, 1.0f / 255, 64, -0.0f, 1e-7f, 6e-8f, 65504, 1e6f};
++    switch (rnd() % 16) {
++    case 0: case 1: case 2: return nice[rnd() % G_N_ELEMENTS(nice)];
++    case 3: return (unit() - .5f) * 200;
++    case 4: return rnd() % 64 ? unit() * 1e-5f : rnd() % 2 ? NAN : INFINITY;
++    case 5: case 6: case 7: return unit() * 4 - 2;
++    default: return unit();
++    }
++}
++static float half(float f) { return (float)(_Float16)f; }
++int main(int argc, char **argv)
++{
++    unsigned part = argc > 2 ? atoi(argv[2]) : 0, parts = argc > 3 ? atoi(argv[3]) : 1;
++    CUdevice d; CUcontext x; CUmodule m; CUfunction f; CUdeviceptr g, pool, slots, table, fail, fx; size_t bytes;
++    CK(cuInit(0)); CK(cuDeviceGet(&d, 0)); CK(cuCtxCreate_v4(&x, NULL, CU_CTX_SCHED_SPIN, d));
++    CK(cuModuleLoad(&m, argv[1])); CK(cuModuleGetFunction(&f, m, "shade_test"));
++    uint32_t id = 0; CK(cuModuleGetGlobal(&g, &bytes, m, "kernels_id")); CK(cuMemcpyDtoH(&id, g, 4));
++    if (id != LAB_CUDA_ID) { printf("module and table differ\n"); return 2; }
++    CK(cuMemAlloc(&pool, POOL * 4096)); CK(cuMemAlloc(&slots, POOL * 4)); CK(cuMemAlloc(&table, 131072)); CK(cuMemAlloc(&fail, 4));
++    static uint8_t bytes_pool[POOL * 4096]; static uint32_t order[POOL], map[POOL]; static uint16_t pow15[65536];
++    for (unsigned h = 0; h < 65536; ++h) {
++        _Float16 in; uint16_t b = h; memcpy(&in, &b, 2);
++        _Float16 r = (_Float16)powf((float)in, 1.5f); memcpy(&pow15[h], &r, 2);
++    }
++    for (unsigned i = 0; i < POOL; ++i) order[i] = i;
++    for (unsigned i = POOL - 1; i; --i) { unsigned j = rnd() % (i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }
++    static Tex tex[TEXTURES]; static BxtImage img[TEXTURES]; static BxtTexture cpu[TEXTURES];
++    unsigned next = 0;
++    for (unsigned i = 0; i < TEXTURES; ++i) {
++        static const unsigned fmts[] = {BXT_R8, BXT_RG8, BXT_RGBA8, BXT_BGRA8, BXT_BGRX8}, tiles[] = {BXT_LINEAR, BXT_TILE_X, BXT_TILE_Y};
++        BxtSurface *s = &img[i].surf;
++        s->fmt = fmts[rnd() % 5]; s->cpp = s->fmt == BXT_R8 ? 1 : s->fmt == BXT_RG8 ? 2 : 4;
++        s->tile = tiles[i % 3]; s->channels = rnd() % 3 ? 0x977 : 0x971;
++        unsigned limit = i & 1 ? 17 : 150; s->width = 1 + rnd() % limit; s->height = 1 + rnd() % limit;
++        unsigned align = s->tile == BXT_TILE_X ? 512 : s->tile == BXT_TILE_Y ? 128 : 4, rows = s->tile ? 4096 / align : 1;
++        s->pitch = (s->width * s->cpp + align - 1) / align * align; s->size = s->pitch * ((s->height + rows - 1) / rows * rows);
++        img[i].count = (s->size + 4095) / 4096; img[i].pages = calloc(img[i].count, sizeof(uint8_t *));
++        if (next + img[i].count > POOL) { printf("pool too small\n"); return 2; }
++        cpu[i] = (BxtTexture) { .image = &img[i], .wrap_s = rnd() % 3, .wrap_t = rnd() % 3, .linear = rnd() % 4 != 0 };
++        tex[i] = (Tex) { .pages = next, .pitch = s->pitch, .width = s->width, .height = s->height, .tile = s->tile,
++            .shift = s->cpp == 4 ? 2 : s->cpp - 1, .wrap_s = cpu[i].wrap_s, .wrap_t = cpu[i].wrap_t,
++            .flags = cpu[i].linear | (s->fmt == BXT_BGRX8 || s->fmt == BXT_BGRA8) << 1 | (s->channels == 0x971 || s->fmt == BXT_BGRX8) << 2 };
++        for (unsigned p = 0; p < img[i].count; ++p, ++next) { map[next] = order[next]; img[i].pages[p] = bytes_pool + order[next] * 4096; }
++    }
++    for (unsigned i = 0; i < sizeof(bytes_pool); ++i) bytes_pool[i] = i / 4096 % 4 == 0 ? (rnd() % 2 ? 255 : 0) : rnd();
++    CK(cuMemcpyHtoD(pool, bytes_pool, sizeof(bytes_pool))); CK(cuMemcpyHtoD(slots, map, sizeof(map))); CK(cuMemcpyHtoD(table, pow15, sizeof(pow15)));
++    CUdeviceptr fixed[4] = {pool, slots, table, fail};
++    CK(cuModuleGetGlobal(&fx, &bytes, m, "fixed")); CK(cuMemcpyHtoD(fx, fixed, sizeof(fixed)));
++    static float c[SETS * PAYLOAD], a[SETS * COEFS], v[2 * N], out[4 * N];
++    CUdeviceptr dc, da, dv, dt, dout; CK(cuMemAlloc(&dc, sizeof(c))); CK(cuMemAlloc(&da, sizeof(a))); CK(cuMemAlloc(&dv, sizeof(v)));
++    CK(cuMemAlloc(&dt, sizeof(tex))); CK(cuMemAlloc(&dout, sizeof(out))); CK(cuMemcpyHtoD(dt, tex, sizeof(tex)));
++    uint64_t tested = 0, wrong = 0, shaders = 0, nans = 0, distinct = 0; double textured = 0;
++    for (unsigned k = 0; k < G_N_ELEMENTS(gen9_catalog); ++k) {
++        const LabCudaKernel *q = &lab_cuda_kernels[k];
++        if (!q->supported || shaders++ % parts != part) continue;
++        seed = 88172645463325252ULL + k * 977;
++        for (unsigned i = 0; i < SETS * PAYLOAD; ++i) c[i] = value();
++        for (unsigned i = 0; i < SETS * COEFS; ++i) a[i] = value();
++        for (unsigned i = 0; i < N; ++i) { float b = unit(), e = unit(); if (b + e > 1) { b = 1 - b; e = 1 - e; } if (i % 97 == 0) b = 0; if (i % 89 == 0) e = 0; v[2 * i] = b; v[2 * i + 1] = e; }
++        CK(cuMemcpyHtoD(dc, c, sizeof(c))); CK(cuMemcpyHtoD(da, a, sizeof(a))); CK(cuMemcpyHtoD(dv, v, sizeof(v)));
++        uint32_t n = N, payload = PAYLOAD, coefs = COEFS;
++        void *args[] = {&dc, &da, &dv, &dt, &dout, &k, &n, &payload, &coefs};
++        CK(cuLaunchKernel(f, N / 256, 1, 1, 256, 1, 1, 0, 0, args, 0)); CK(cuMemcpyDtoH(out, dout, sizeof(out)));
++        unsigned bad = 0; uint32_t last = 0;
++        for (unsigned i = 0; i < N; ++i) {
++            float p[1024], lanes[4] = {0, 0, v[2 * i], v[2 * i + 1]}, rgba[4];
++            unsigned s = i & 255;
++            memcpy(p, c + s * PAYLOAD, PAYLOAD * 4);
++            for (unsigned j = 0; j < q->groups; ++j) { float *t = p + q->group[j] * 4; const float *w = a + s * COEFS + 3 * j; t[0] = w[0]; t[1] = w[1]; t[3] = w[2]; }
++            gen9_catalog[k].run(p, lanes, cpu + 2 * (i & 63), rgba);
++            uint32_t w; memcpy(&w, &rgba[0], 4); distinct += w != last; last = w;
++            for (unsigned j = 0; j < 4; ++j) {
++                nans += isnan(rgba[j]);
++                if (memcmp(&rgba[j], &out[4 * i + j], 4) && !(isnan(rgba[j]) && isnan(out[4 * i + j]))) {
++                    if (!bad++) printf("ps %08x (%u) sample %u channel %u: %a on the CPU, %a on the card\n", gen9_catalog[k].crc, k, i, j, rgba[j], out[4 * i + j]);
++                }
++            }
++        }
++        tested += N; wrong += bad; textured += gen9_catalog[k].samplers != 0;
++    }
++    (void)half;
++    printf("part %u: %lu kernels (%.0f textured), %lu evaluations, %lu changing values, %lu NaN channels, %lu wrong channels: %s\n", part,
++           tested / N, textured, tested, distinct, nans, wrong, wrong ? "FAIL" : "PASS");
++    return wrong != 0;
++}

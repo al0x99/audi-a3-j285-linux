@@ -1,0 +1,14 @@
+{
+  "note": "SIMULATED. An invented town. The vehicle model and the phone read the same geometry, in metres, y to the north.",
+  "corner_m": 18,
+  "legs": [
+    {"street": "Via dei Cartai", "to": [0, 380], "limit_kmh": 50},
+    {"street": "Via Santa Giulia", "to": [430, 380], "limit_kmh": 50, "turn": "right"},
+    {"street": "Corso Levante", "to": [430, 1250], "limit_kmh": 70, "turn": "left"},
+    {"street": "Viale dell'Argine", "to": [900, 1720], "limit_kmh": 70, "turn": "slight-right"},
+    {"street": "Via Molino Nuovo", "to": [1250, 1370], "limit_kmh": 50, "turn": "right"},
+    {"street": "Piazza del Mercato", "to": [1500, 1620], "limit_kmh": 30, "turn": "left"}
+  ],
+  "river": [[-900, 760], [-300, 830], [150, 790], [430, 845], [800, 930], [1300, 900], [2400, 1050]],
+  "river_width_m": 90
+}

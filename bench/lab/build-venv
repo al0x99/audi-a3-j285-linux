@@ -1,0 +1,202 @@
+#!/usr/bin/python3 -IB
+"""Build a new .local-mmi/linux/venv offline from .local-mmi/linux/wheels-lab."""
+import argparse
+import hashlib
+import http.client
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import NamedTuple
+
+LAB = Path(__file__).absolute().parent
+BASE = LAB.parent / ".local-mmi" / "linux"
+STORE = BASE / "wheels-lab"
+VENV = BASE / "venv"
+HOST = "files.pythonhosted.org"
+
+
+class Wheel(NamedTuple):
+    pin: str
+    digest: str
+    size: int
+    source: str
+
+    @property
+    def path(self):
+        return STORE / Path(self.source).name
+
+    def verify(self, path):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != self.size:
+            raise ValueError(f"Missing or invalid wheel: {path}")
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != self.digest:
+                raise ValueError(f"SHA-256 mismatch: {path}")
+
+
+def read_lock():
+    pins = (LAB / "requirements.txt").read_text().splitlines()
+    rows = [r for r in (LAB / "requirements.lock").read_text().splitlines() if not r.startswith("#")]
+    if not pins or len(rows) != len(pins):
+        raise ValueError("Empty or inconsistent requirements.txt and requirements.lock")
+    wheels = []
+    seen = set()
+    for pin, row in zip(pins, rows, strict=True):
+        name, version = pin.split("==")
+        digest, size, source = row.split()
+        if (not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*==[0-9]+(?:\.[0-9]+)*(?:\.post[0-9]+)?", pin)
+                or name in seen or not re.fullmatch(r"[0-9a-f]{64}", digest)
+                or not 0 < int(size) <= 64 * 1024**2):
+            raise ValueError(f"Invalid pin or lock entry for {pin}")
+        seen.add(name)
+        prefix = "local" if name == "fusepy" else r"[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}"
+        stem = re.escape(f"{name.replace('-', '_')}-{version}")
+        if not re.fullmatch(rf"{prefix}/{stem}(-[a-z0-9_.]+){{3}}\.whl", source):
+            raise ValueError(f"Wheel does not match {pin}: {source}")
+        wheels.append(Wheel(pin, digest, int(size), source))
+    return wheels
+
+
+def cached_wheel(wheel):
+    cache = Path.home() / ".cache"
+    if wheel.source.startswith("local/"):
+        version = wheel.pin.split("==")[1]
+        folder = cache / "uv/sdists-v11/pypi/fusepy" / version
+        for path in folder.glob(f"*/{wheel.path.name}"):
+            if path.is_file() and not path.is_symlink():
+                return path
+        raise ValueError(f"Supply the locked local wheel at {wheel.path} (no PyPI wheel)")
+    # pip's HTTP cache keys the original wheel bytes by the exact public URL.
+    key = hashlib.sha224(f"https://{HOST}/packages/{wheel.source}".encode()).hexdigest()
+    path = (cache / "pip/http-v2").joinpath(*key[:5], key + ".body")
+    return path if path.is_file() else None
+
+
+def obtain(wheel):
+    if wheel.path.is_symlink() or wheel.path.exists():
+        wheel.verify(wheel.path)
+        return
+    cached = cached_wheel(wheel)
+    with tempfile.NamedTemporaryFile(dir=STORE) as part:
+        if cached:
+            wheel.verify(cached)
+            with cached.open("rb") as stream:
+                shutil.copyfileobj(stream, part)
+            origin = "cache"
+        else:
+            # A direct connection ignores proxies, netrc, package indexes and redirects.
+            conn = http.client.HTTPSConnection(HOST, timeout=60)
+            try:
+                conn.request("GET", "/packages/" + wheel.source)
+                response = conn.getresponse()
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status} for {wheel.pin}")
+                part.write(response.read(wheel.size + 1))
+            finally:
+                conn.close()
+            origin = HOST
+        part.flush()
+        wheel.verify(Path(part.name))
+        os.link(part.name, wheel.path)
+        print(origin, wheel.path.name, flush=True)
+
+
+def verify(wheels):
+    if read_lock() != wheels:
+        raise ValueError("Requirements changed during the build")
+    for wheel in wheels:
+        wheel.verify(wheel.path)
+    print(f"Verified size and SHA-256 of {len(wheels)} wheels", flush=True)
+
+
+# Import third-party APIs only. Do not start a browser, mount a volume or load lab scripts.
+SMOKE = """
+import sys
+from importlib.metadata import distributions
+installed = sorted(d.name.lower().replace('_', '-') + '==' + d.version for d in distributions())
+if installed != sorted(sys.argv[1:]):
+    raise SystemExit(f'Unexpected installed packages: {installed}')
+import libarchive, numpy, psutil
+from kaitaistruct import KaitaiStream
+from PIL import Image
+from playwright.async_api import async_playwright
+from scipy.ndimage import convolve1d
+from scipy.signal import correlate
+from tffsmount.interface import TFFS
+from unicorn import Uc, arm_const, arm64_const, x86_const
+from websocket import WebSocketException, WebSocketTimeoutException, create_connection
+from websockets.asyncio.client import connect, unix_connect
+from websockets.asyncio.server import serve
+print(f'Validated {len(installed)} installed versions and lab imports')
+"""
+
+
+def build(wheels):
+    verify(wheels)
+    # Reserve the final path exclusively. Moving a venv would break its entry points.
+    VENV.mkdir(mode=0o700)
+    try:
+        with tempfile.TemporaryDirectory(dir="/dev/shm", prefix="a3-venv.") as work:
+            os.environ.update(HOME=work, TMPDIR=work, PIP_CONFIG_FILE=os.devnull,
+                              PYTHONDONTWRITEBYTECODE="1", OPENBLAS_NUM_THREADS="1",
+                              OMP_NUM_THREADS="1", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD="1")
+            python = ["/usr/bin/python3", "-IB"]
+            subprocess.run([*python, "-m", "venv", "--without-pip", VENV], check=True)
+            target = VENV / "bin/python"
+            pip = [*python, "-m", "pip", "--isolated", "--python", target,
+                   "--require-virtualenv", "--disable-pip-version-check", "--no-cache-dir"]
+            requirements = Path(work) / "wheels.txt"
+            requirements.write_text("".join(
+                f"{w.path.as_uri()} --hash=sha256:{w.digest}\n" for w in wheels))
+            subprocess.run([*pip, "install", "--quiet", "--no-input", "--no-index",
+                            "--only-binary=:all:", "--no-deps", "--no-compile",
+                            "--require-hashes", "-r", requirements], check=True)
+            subprocess.run([*pip, "check"], check=True)
+            subprocess.run([target, "-IB", "-c", SMOKE, *(w.pin for w in wheels)], check=True)
+            verify(wheels)
+    except BaseException:
+        shutil.rmtree(VENV)
+        raise
+    print(target)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--fetch", action="store_true",
+                        help="only fill wheels-lab from cache and PyPI, then verify it")
+    args = parser.parse_args()
+    if (sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12)
+            or sys.platform != "linux" or os.uname().machine != "x86_64"):
+        raise ValueError("Requires CPython 3.12 on Linux x86_64")
+    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    os.umask(0o077)
+    os.environ.clear()
+    os.environ["PATH"] = "/usr/bin:/bin"
+    for path in (Path(__file__), LAB, LAB / "requirements.txt", LAB / "requirements.lock",
+                 BASE.parent, BASE, STORE):
+        if path.is_symlink():
+            raise ValueError(f"Refusing symbolic link: {path}")
+    wheels = read_lock()
+    if args.fetch:
+        STORE.mkdir(parents=True, exist_ok=True)
+        for wheel in sorted(wheels, key=lambda w: not w.source.startswith("local/")):
+            obtain(wheel)
+        verify(wheels)
+    else:
+        if VENV.is_symlink() or VENV.exists():
+            raise ValueError(f"Refusing to overwrite {VENV}")
+        build(wheels)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("build-venv: interrupted")
+    except (OSError, ValueError, http.client.HTTPException, subprocess.CalledProcessError) as error:
+        sys.exit(f"build-venv: {error}")

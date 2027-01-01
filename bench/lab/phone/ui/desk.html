@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefono su più schermi</title>
+<link rel="stylesheet" href="/ui/desk.css">
+<main>
+  <header>
+    <div><h1>Telefono su più schermi</h1><p id="status" role="status">In attesa dei dati</p></div>
+    <a id="road" hidden href="http://127.0.0.1:3861/" target="_blank" rel="noopener">Apri la guida</a>
+    <a id="media" hidden href="http://127.0.0.1:3857/" target="_blank" rel="noopener">Lettore MMI</a>
+    <button id="drive" aria-pressed="false">Avvia il viaggio</button>
+    <button id="phone" aria-pressed="false">Collega il telefono</button>
+  </header>
+
+  <section class="native" aria-labelledby="t-native">
+    <h2 id="t-native">Quadro originale</h2>
+    <p class="origin"><b>IBRIDO</b> Firmware J285 originale. Sorgente simulata.<span id="paired"></span></p>
+    <div class="screen wide"><canvas id="a1" width="1920" height="720" role="img" aria-label="Immagine del quadro originale"></canvas><p id="a1-empty">Il quadro originale non è acceso</p></div>
+    <div class="controls">
+      <fieldset id="content"><legend>Centro del quadro</legend>
+        <label><input type="radio" name="content" value="map">Mappa</label><label><input type="radio" name="content" value="music">Musica</label><label><input type="radio" name="content" value="phone">Telefono</label>
+        <label id="film" hidden><input type="radio" name="content" value="video">Video</label>
+        <label><input type="radio" name="content" value="instruments"><span id="default-source">Strumenti</span></label>
+      </fieldset>
+      <button id="view" title="Tasto VIEW del volante">Tasto VIEW</button>
+    </div>
+    <p class="origin" id="movie-status" hidden role="status"></p>
+  </section>
+
+  <section class="ultra" aria-labelledby="t-ultra">
+    <h2 id="t-ultra">Quadro virtuale</h2>
+    <p class="origin"><b>SIMULATO</b> Mappa dal telefono, strumenti e spie dall'auto.</p>
+    <div class="screen wide"><canvas id="ultra" width="1920" height="720" role="img" aria-label="Quadro virtuale disegnato in questa pagina"></canvas></div>
+    <div class="controls">
+      <fieldset id="layout"><legend>Disegno</legend></fieldset>
+      <fieldset id="light"><legend>Colori</legend>
+        <label><input type="radio" name="light" value="night">Notte</label><label><input type="radio" name="light" value="day">Giorno</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="central" aria-labelledby="t-central">
+    <h2 id="t-central">Schermo centrale</h2>
+    <p class="origin"><b>SIMULATO</b> <span id="central-source">Immagine del telefono. I tasti rispondono al tocco.</span></p>
+    <div class="screen"><canvas id="central" width="1540" height="720" role="img" aria-label="Schermo centrale del telefono"></canvas><p id="central-empty">Telefono scollegato</p></div>
+    <div class="controls" id="actions">
+      <button data-act="play">Pausa</button><button data-act="next">Brano dopo</button><button data-act="call">Simula una chiamata</button><button data-act="answer">Rispondi</button><button data-act="hangup">Chiudi</button>
+    </div>
+  </section>
+
+  <section class="measures" aria-labelledby="t-measures">
+    <h2 id="t-measures">Misure</h2>
+    <p class="origin">Ultimi tre secondi. Il ritardo parte dal dato dell'auto.</p>
+    <table>
+      <thead><tr><th scope="col">Flusso</th><th scope="col">Al secondo</th><th scope="col">Ritardo</th></tr></thead>
+      <tbody>
+        <tr data-meter="central"><th scope="row">Centrale, dal telefono all'auto</th><td></td><td></td></tr>
+        <tr data-meter="cluster"><th scope="row">Quadro, dal telefono all'auto</th><td></td><td></td></tr>
+        <tr data-meter="raster"><th scope="row">Quadro, all'ingresso video</th><td></td><td></td></tr>
+        <tr data-meter="a1_picture"><th scope="row">Quadro, visibile sul J285</th><td></td><td></td></tr>
+        <tr data-meter="a1"><th scope="row">Immagini del J285</th><td></td><td></td></tr>
+        <tr data-meter="desk3"><th scope="row">Dal piano A1 alla prima pagina aperta</th><td></td><td></td></tr>
+        <tr data-meter="desk0"><th scope="row">Centrale, dalla sorgente alla pagina</th><td></td><td></td></tr>
+        <tr data-meter="ultra"><th scope="row">Mappa virtuale, dal telefono all'auto</th><td></td><td></td></tr>
+        <tr data-meter="desk"><th scope="row">Mappa virtuale, in questa pagina</th><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <dl><dt>Collegamento col J285</dt><dd id="kombi"></dd><dt>Pacchetto del disegno</dt><dd id="package"></dd></dl>
+  </section>
+</main>
+<script type="module" src="/ui/desk.js"></script>
+</html>

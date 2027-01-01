@@ -1,0 +1,107 @@
+--- a/tools/mmi_j285_lab.py
++++ b/tools/mmi_j285_lab.py
+@@ -2401,5 +2401,77 @@
+
+
++def load_stage_with_ack(root, proc, mark, log):
++    """Start the TCG window on the first observed ACK or the real STAGE2 result."""
++    expected = b"KSS bench rx=1 bad=0 ack=1 duplicate=0 len=0 seq=0 status=d0"
++    stop = threading.Event()
++    errors = []
++    log.update(clock="CLOCK_MONOTONIC", polls=0, prefix_bytes=0, ack="unobserved",
++               trigger=None, stage_ok=False, qmp_ok=False)
++
++    def start_window(trigger):
++        log.update(trigger=trigger, qmp_start_us=mono_us())
++        try:
++            board.set_chaining(root, False)
++            log["qmp_ok"] = True
++        finally:
++            log["qmp_return_us"] = mono_us()
++        mark("qmp.nochain")
++
++    def observe():
++        # running() truncates this attempt's log before launching QEMU.
++        # Read at most 4 KiB in total. Never match an unfinished line.
++        try:
++            with (root / "qemu.log").open("rb", buffering=0) as stream:
++                prefix = b""
++                while not stop.wait(0.05):
++                    before = mono_us()
++                    prefix += stream.read(4096 - len(prefix))
++                    after = mono_us()
++                    log.update(polls=log["polls"] + 1, prefix_bytes=len(prefix),
++                               read_start_us=before, read_end_us=after)
++                    first = next((line for line in prefix.split(b"\n")[:-1]
++                                  if line.startswith(b"KSS bench rx=")), None)
++                    if first is not None:
++                        if first != expected:
++                            log["ack"] = "unexpected_first_rx"
++                            return
++                        log.update(ack="observed", ack_us=after)
++                        if not stop.is_set():
++                            start_window("ack")
++                        return
++                    log["last_miss_us"] = after
++                    if len(prefix) == 4096:
++                        log["ack"] = "prefix_limit"
++                        return
++        except Exception as exc:
++            log["observer_error"] = type(exc).__name__
++            errors.append(exc)
++
++    # Keep the original loader deadline and console checks on the main thread.
++    # Join before fallback so a failed or overlapping QMP call is never retried.
++    worker = threading.Thread(target=observe, name="KSS-first-ack")
++    worker.start()
++    try:
++        log["stage_start_us"] = mono_us()
++        if not board.load_stage(root, proc):
++            raise RuntimeError("STAGE2 failed")
++        log["stage_ok"] = True
++    finally:
++        log["stage_return_us"] = mono_us()
++        stop.set()
++        if log["stage_ok"]:
++            mark("stage2.observed")
++        worker.join()
++    if errors:
++        raise errors[0]
++    if log["trigger"] is None:
++        start_window("stage2")
++
++
+ def experiment(args, output, root):
++    ack_mode = getattr(args, "nochain_ack", False)
++    if type(ack_mode) is not bool or ack_mode and (args.timing != "window" or args.spi != "run"):
++        raise ValueError("The first ACK experiment requires window timing and the run SPI profile")
++    ack_log = {} if ack_mode else None
+     command = board.board(root, args.paired, hmi_test=not args.light)
+     board.wire_companion(root, command, graphics=True, audio=not args.no_hda, live=args.live,
+@@ -2486,10 +2558,13 @@
+             mark("qemu.launch")
+             with board.running(command, root, root/"qemu.log", capture_stderr=True) as proc:
+-                if not board.load_stage(root, proc):
+-                    raise RuntimeError("STAGE2 failed")
+-                mark("stage2.observed")
+-                if args.timing == "window":
+-                    board.set_chaining(root, False)
+-                    mark("qmp.nochain")
++                if ack_log is not None:
++                    load_stage_with_ack(root, proc, mark, ack_log)
++                else:
++                    if not board.load_stage(root, proc):
++                        raise RuntimeError("STAGE2 failed")
++                    mark("stage2.observed")
++                    if args.timing == "window":
++                        board.set_chaining(root, False)
++                        mark("qmp.nochain")
+                 with board.ethernet_guest(root, proc) as sam:
+                     mark("sam.launch")
+@@ -2536,4 +2611,6 @@
+             live.close()
+         save(output/"host.json", sorted(marks))
++        if ack_log:
++            save(output / "nochain-ack.json", ack_log)
+         save(output/"planes.json", frames)
+         for sample in sorted(root.glob("scan-*.bgrx")):

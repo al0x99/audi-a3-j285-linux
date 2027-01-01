@@ -1,0 +1,193 @@
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -510,7 +510,9 @@
+ /* SW0088 lab peer. Without x-kss-bench the MISO line stays idle-high.
+  * Optional signals are emitted only after the guest's APP_RUN reply. */
+ enum KssStep { KSS_OFF, KSS_IDLE, KSS_READY, KSS_RESTORE, KSS_COMM, KSS_RUN,
+-               KSS_DATA, KSS_INSTRUMENTS, KSS_AUDIO, KSS_AUDIO_REPLY };
++               KSS_DATA, KSS_INSTRUMENTS, KSS_AUDIO, KSS_AUDIO_REPLY,
++               KSS_RANGE_PROFILE, KSS_SIGNAL };
++enum LabSignal { LAB_OIL = 1, LAB_GEAR, LAB_RANGE };
+ enum AudioNode { AUDIO_OFF, AUDIO_INSTALLED, AUDIO_ADVERTISED, AUDIO_CONFIGURED,
+                  AUDIO_CATALOG };
+ static const char *const kss_profiles[] = {
+@@ -529,6 +531,11 @@
+     uint32_t instrument_period_ms, settings_period_ms;
+     int64_t instrument_due_ms;
+     bool send_instruments;
++    uint8_t lab_signal;
++    uint16_t signal_value;
++    uint32_t signal_command;
++    int64_t signal_due_ms;
++    bool range_pending;
+     int64_t run_ms, sample_ms, due_ms;
+     bool running, retry, high, vehicle_input;
+     bool clock_rome, italian, classic, mfl, base_coding, bap_audio;
+@@ -629,6 +636,79 @@
+     }
+ }
+
++/* The session writer atomically replaces one private <IHH> sample.
++ * Invalid or stale input never replaces the last accepted level. */
++static void kss_signal_input(KssPeer *p)
++{
++    uint8_t bytes[9];
++    struct stat st;
++    int fd = open("signals.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
++
++    if (fd < 0) {
++        return;
++    }
++    bool valid = !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_nlink == 1 &&
++                 st.st_uid == geteuid() && !(st.st_mode & 077) && st.st_size == 8 &&
++                 read(fd, bytes, sizeof(bytes)) == 8;
++    close(fd);
++    if (!valid) {
++        return;
++    }
++    uint32_t command = ldl_le_p(bytes);
++    uint16_t mode = lduw_le_p(bytes + 4), value = lduw_le_p(bytes + 6);
++    if (command <= p->signal_command || mode != p->lab_signal ||
++        (mode == LAB_OIL && (value < 50 || value > 120)) ||
++        (mode == LAB_GEAR && (value < 1 || value > 7)) ||
++        (mode == LAB_RANGE && value > 9990)) {
++        return;
++    }
++    p->signal_command = command;
++    p->signal_value = value;
++    p->signal_due_ms = 0;
++}
++
++static unsigned kss_signal_sample(KssPeer *p, uint8_t *b)
++{
++    bool first = !p->signal_command;
++
++    /* Hold the first range command across the profile and its SPI ACK. */
++    if (!p->range_pending) {
++        kss_signal_input(p);
++    }
++    if (!p->signal_command || p->sample_ms < p->signal_due_ms) {
++        return 0;
++    }
++    p->sending = KSS_SIGNAL;
++    switch (p->lab_signal) {
++    case LAB_OIL: {
++        uint8_t oil[5] = { [3] = 1 };
++        stw_be_p(oil, p->signal_value + 60);
++        return l4c(b, 0xe1, oil, sizeof(oil));
++    }
++    case LAB_GEAR: {
++        /* H25: requested gear 3, current and target selectors D. */
++        uint8_t wba[25] = { 3, p->signal_value, 4, [8] = 4 };
++        return l4c(b, 0x101, wba, sizeof(wba));
++    }
++    case LAB_RANGE: {
++        /* H26: source 1, km, fixed total and maxima in tenths of a km. */
++        uint8_t range[35] = { [28] = 1 };
++        if (first) {
++            const uint8_t profile[] = { 1, 0 };
++            p->sending = KSS_RANGE_PROFILE;
++            return l4c(b, 0x48, profile, sizeof(profile));
++        }
++        stl_be_p(range, 4200);
++        stl_be_p(range + 4, 6000);
++        stl_be_p(range + 8, p->signal_value);
++        stl_be_p(range + 12, 6000);
++        return l4c(b, 0x23, range, sizeof(range));
++    }
++    default:
++        g_assert_not_reached();
++    }
++}
++
+ static void kss_instruments(KssPeer *p, int64_t now)
+ {
+     uint8_t *b = p->miso;
+@@ -682,6 +762,10 @@
+             p->coding_due_ms = p->sample_ms + p->settings_period_ms;
+         }
+     }
++    /* Both wheel edges and unconfirmed vehicle commands set send_instruments. */
++    if (p->lab_signal && !p->send_instruments && !size && !send_audio) {
++        size = kss_signal_sample(p, b + 7);
++    }
+     unsigned used = 3;
+     if (size) {
+         stw_be_p(b + 3, size);
+@@ -838,7 +922,9 @@
+         if (p->instrument_period_ms && !lduw_be_p(b)) {
+             p->due_ms = now + 100;
+         } else {
+-            p->sending = KSS_INSTRUMENTS;
++            if (p->sending == KSS_IDLE) {
++                p->sending = KSS_INSTRUMENTS;
++            }
+             p->retry = true;
+         }
+     } else if (p->sending >= KSS_RESTORE) {
+@@ -975,6 +1061,25 @@
+             p->audio_presence = p->audio_node >= AUDIO_ADVERTISED && !p->audio_presence;
+             p->audio_due_ms = now + (p->audio_node >= AUDIO_ADVERTISED ? 500 : 1000);
+             p->retry = false;
++        } else if (p->sending == KSS_RANGE_PROFILE || p->sending == KSS_SIGNAL) {
++            int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++            p->range_pending = p->sending == KSS_RANGE_PROFILE;
++            if (p->range_pending) {
++                /* Leave a separate poll interval after the profile ACK. */
++                p->signal_due_ms = now - p->run_ms + 100;
++            } else {
++                struct timespec host;
++                clock_gettime(CLOCK_MONOTONIC, &host);
++                fprintf(stderr, "KSS signal us=%" PRIu64 " virtual_ms=%" PRId64
++                        " sample_ms=%" PRId64 " mode=%u value=%u seq=%u command=%u\n",
++                        (uint64_t)host.tv_sec * 1000000 + host.tv_nsec / 1000,
++                        now, p->sample_ms, p->lab_signal, p->signal_value,
++                        p->sequence, p->signal_command);
++                p->signal_due_ms = p->sample_ms + 1000;
++            }
++            /* Preserve the empty poll deadline even when its ACK takes time. */
++            p->due_ms = p->run_ms + p->sample_ms + 100;
++            p->retry = false;
+         } else if (p->sending == KSS_INSTRUMENTS) {
+             struct timespec host;
+             clock_gettime(CLOCK_MONOTONIC, &host);
+@@ -1225,6 +1330,19 @@
+         error_setg(errp, "Unsupported synthetic signal refresh period");
+         return;
+     }
++    if (s->peer.lab_signal) {
++        struct stat st;
++        if (s->peer.lab_signal > LAB_RANGE || !s->peer.vehicle_input ||
++            s->peer.instrument_period_ms < 1000) {
++            error_setg(errp, "x-lab-signal=1..3 requires x-vehicle-input=on "
++                       "and x-instrument-period-ms >= 1000");
++            return;
++        }
++        if (stat(".", &st) || st.st_uid != geteuid() || (st.st_mode & 077)) {
++            error_setg(errp, "Expected a private lab signal session directory");
++            return;
++        }
++    }
+     if (s->peer.vehicle_input) {
+         if (s->peer.speed_kmh != UINT16_MAX || s->peer.tach_rpm != UINT16_MAX) {
+             error_setg(errp, "Live instruments and scheduled steps cannot share the same peer");
+@@ -1321,12 +1439,18 @@
+     DEFINE_PROP_UINT16("x-tach-rpm", AplSpi, peer.tach_rpm, UINT16_MAX),
+     DEFINE_PROP_UINT32("x-step-ms", AplSpi, peer.step_ms, 26000),
+     DEFINE_PROP_UINT32("x-hold-ms", AplSpi, peer.hold_ms, 14000),
++    /* Keep this SPI1-only property last. */
++    DEFINE_PROP_UINT8("x-lab-signal", AplSpi, peer.lab_signal, 0),
+ };
+
+ static void spi_class(ObjectClass *oc, const void *variant)
+ {
+     PCIDeviceClass *pc = PCI_DEVICE_CLASS(oc);
+-    device_class_set_props(DEVICE_CLASS(oc), spi_props);
++    size_t count = ARRAY_SIZE(spi_props);
++    if ((uintptr_t)variant == 0x5ac2) {
++        count--;
++    }
++    device_class_set_props_n(DEVICE_CLASS(oc), spi_props, count);
+     pc->realize = spi_realize;
+     pc->exit = spi_exit;
+     pc->class_id = 0x1180;

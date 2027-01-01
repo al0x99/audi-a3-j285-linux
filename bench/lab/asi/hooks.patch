@@ -1,0 +1,121 @@
+--- a/lab/overlay.py
++++ b/lab/overlay.py
+@@ -704,8 +704,13 @@
+
+
+ def _segment(*, trace_startup: bool = False, trace_pcm: bool = False, trace_media: bool = False) -> bytes:
++    return pack(_entries(trace_startup, trace_pcm, trace_media))
++
++
++def pack(entries) -> bytes:
++    """Encode (path, mode, data) records as one newc segment."""
+     out = io.BytesIO()
+-    for path, mode, data in _entries(trace_startup, trace_pcm, trace_media):
++    for path, mode, data in entries:
+         name = path.encode("ascii")
+         fields = (out.tell() // 4 + 1, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(name) + 1, 0)
+         out.write(b"070701" + b"".join(b"%08x" % x for x in fields) + name + b"\0")
+--- a/lab/browser.py
++++ b/lab/browser.py
+@@ -132,7 +132,7 @@
+         log("menu_observation", **action)
+
+
+-async def observe(page, root, owner, instance, log, traces, summary):
++async def observe(page, root, owner, instance, log, traces, summary, asi_trace=None):
+     seen = set()
+     rows = []
+     pending = []
+@@ -181,6 +181,8 @@
+             last = state
+         summary.update(state, observed_us=now(), events=len(seen))
+         save(root.parent / "browser.json", summary)
++        if asi_trace:
++            await asi_trace.sample(page, state)
+         if command.exists():
+             action = load(command)
+             if action != previous:
+@@ -256,8 +258,14 @@
+                     page = await context.new_page()
+                     page.on("console", console)
+                     page.on("response", response)
++                    asi_trace = None
++                    if os.environ.get("A3_ASI_TRACE") == "1":
++                        from asi_cluster import FpkTrace
++                        asi_trace = FpkTrace(run)
++                        page.on("websocket", lambda ws: ws.on("framereceived", asi_trace.observe))
++                        page.on("response", asi_trace.response)
+                     await page.goto(ORIGIN + PAGE, wait_until="domcontentloaded", timeout=15000)
+-                    watcher = asyncio.create_task(observe(page, root, owner, instance, log, traces, summary))
++                    watcher = asyncio.create_task(observe(page, root, owner, instance, log, traces, summary, asi_trace))
+                     interrupted = asyncio.create_task(stop.wait())
+                     done, pending = await asyncio.wait((watcher, interrupted), return_when=asyncio.FIRST_COMPLETED)
+                     for task in pending:
+@@ -265,6 +273,8 @@
+                     await asyncio.gather(*pending, return_exceptions=True)
+                     for task in done:
+                         task.result()
++                    if asi_trace:
++                        await asi_trace.finish(instance)
+                 finally:
+                     await browser.close()
+         except BaseException as exc:
+--- a/lab/screen.py
++++ b/lab/screen.py
+@@ -21,6 +21,11 @@
+ import mmi_j285_viewer as viewer
+ import mmi_radio_menu as menu
+
++if os.environ.get("A3_ASI") == "1":
++    import asi
++else:
++    asi = None
++
+ BASE_VIEW = viewer.make_view
+ UI = Path(__file__).with_name("ui")
+
+@@ -31,6 +36,16 @@
+     def __init__(self):
+         super().__init__()
+         self.lock = threading.RLock()
++
++    async def transport(self, client, path, port, origin):
++        """Keep the original KombiSync observer and the browser's exact local cover origin."""
++        instance = viewer.mmi_instance(path.parent)
++        if not asi or not instance:
++            return await super().transport(client, path, port, origin)
++        # The server accepts only its two loopback origins. localhost and 127.0.0.1
++        # are different web origins even though they reach the same local server.
++        await viewer.bridge(client, asi.SOCKET, port, client.request.headers["Origin"],
++                            observe=self.connect(instance))
+
+     def connect(self, instance):
+         observe = super().connect(instance)
+@@ -174,6 +189,8 @@
+                 return raw, kind
+             if path in ("/lab.js", "/lab.css", "/listen.js"):
+                 return (UI / path[1:]).read_bytes(), "text/css" if path.endswith(".css") else "text/javascript"
++            if asi and (found := re.fullmatch(asi.COVERS + r"([0-3])\.png", path)):
++                return asi.cover(int(found[1])), "image/png"
+             if path == "/lab/playback":
+                 result = {"available": False}
+                 if (self.command == "GET" and self.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin"
+--- a/lab/media_proof.py
++++ b/lab/media_proof.py
+@@ -37,6 +37,7 @@
+ TOLERANCE = 1
+ PLAYER = "MEDIA_FPK_PLAYER_*"
+ RADIO_PLAYER = "RADIO_FPK_PLAYER"
++ASI_PLAYER = "TERMINAL_MODE_FPK_NPS"
+
+
+ def body(raw, project=False):
+@@ -159,7 +160,7 @@
+
+ def ownership(events, source, paired, wrappers, groups, origin, *, player=PLAYER):
+     """Choose the last completed texture before swap, independently of RGB."""
+-    va.check(player in (PLAYER, RADIO_PLAYER), "Unsupported player screen")
++    va.check(player in (PLAYER, RADIO_PLAYER, ASI_PLAYER), "Unsupported player screen")
+     timeline = {}
+
+     def last(key, stamp):

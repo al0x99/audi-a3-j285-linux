@@ -1,0 +1,700 @@
+#!/usr/bin/python3 -IB
+"""Start one foreground M23 session with a warm P3853 and a single BrowserFpk.
+Launcher events go to .local-mmi/linux/L###.start.jsonl.
+"""
+import argparse
+from collections import deque
+from contextlib import closing, suppress
+from datetime import datetime, timezone
+import fcntl
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+
+
+LAB = Path(__file__).resolve().parent
+ROOT = LAB.parent
+LINUX = ROOT / ".local-mmi/linux"
+PYTHON = LINUX / "venv/bin/python"
+ACTIVE = LINUX / "active.json"
+LIVE = LINUX / "live"
+PROFILE = "k29-kvm-memo-refresh-dac"
+CLOCK_PROFILE = "k29-kvm-memo-refresh-clock-dac"
+WARMUP = 600
+RADIO_GRACE = 150
+ATTACH_TIMEOUT = 120
+PUBLICATION_TIMEOUT = ATTACH_TIMEOUT + 120
+RESERVE = WARMUP + PUBLICATION_TIMEOUT
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("run", metavar="L###", help="New run ID. By default L123 starts a new A123")
+    parser.add_argument("--attach", metavar="A###", help="Reuse a supervised ARM boot and leave it running")
+    parser.add_argument("--snapshot", type=Path, help="Start a private P3853 copy from checkpoint S02")
+    parser.add_argument("--runtime", choices=["original", "rebuilt", "linux"],
+                        help="ARM runtime for a new boot (default linux)")
+    parser.add_argument("--observe-mmi", action="store_true", help="Use the private D5 observation overlay")
+    parser.add_argument("--trace-radio", action="store_true", help="Trace DSI registration on the D5 overlay")
+    parser.add_argument("--min-warmup", type=int, default=0, metavar="SECONDS",
+                        help="Minimum ARM age before attachment, measured by the supervisor")
+    parser.add_argument("--clock-divisor", type=int, choices=[1, 2, 4],
+                        help="Use the diagnostic x86 clock profile, leaving ARM time unchanged")
+    parser.add_argument("--ipu-clock", action="store_true",
+                        help="Bracket the CSI device counter after loading each raster")
+    parser.add_argument("--gpu-experiment", choices=["baseline", "scan", "verify", "small", "both",
+                                                     "simd-off", "simd-verify", "simd-use"],
+                        help="Select an isolated GPU build. simd-verify also runs the scalar pixel path.")
+    parser.add_argument("--objective", choices=["full", "instruments"], default="full",
+                        help="full requires P100 media composition. instruments requires rendering and CSI annotations")
+    parser.add_argument("--observer", choices=["full", "lifecycle"], default="full")
+    startup = parser.add_mutually_exclusive_group()
+    startup.add_argument("--manager-trace", action="store_true", help="Measure the GSS to HMI startup handshake")
+    startup.add_argument("--boot-trace", action="store_true", help="Trace segment readiness before AP handoff")
+    parser.add_argument("--italian", action="store_true", help="Send the synthetic Italian language signal")
+    parser.add_argument("--clock", action="store_true", help="Send the civil time in Europe/Rome")
+    parser.add_argument("--settings-ms", type=int, default=8000, metavar="MS",
+                        help="Virtual interval between KSS settings messages (1000..30000, default 8000)")
+    parser.add_argument("--app-trace", action="store_true", help="Observe application queue latency")
+    parser.add_argument("--fpk-edges", action="store_true", help="Sample FPK contexts on each runner tick")
+    parser.add_argument("--a1-compression", type=int, choices=[1, 6], default=1,
+                        help="Lossless zlib level for new live A1 rasters. "
+                             "Use 1 for speed (default) or 6 for smaller files. At 6, a full queue aborts "
+                             "the capture. CSI and scan files stay at 1.")
+    parser.add_argument("--confirm-plane", action="store_true", help="Recheck the sampled A1 plane before publishing")
+    parser.add_argument("--scan-poll-ms", type=int, choices=[1, 2, 5, 20], default=20,
+                        help="Status check interval within each A1 request, independent of the capture interval")
+    parser.add_argument("--scan-store", choices=["disk", "tmpfs"],
+                        help="Use the simd-scan build and place frame.req on disk or in a private tmpfs")
+    parser.add_argument("--scan-preallocate", action="store_true",
+                        help="Reserve tmpfs pages before exposing an empty A1 request to the display")
+    experiment = parser.add_mutually_exclusive_group()
+    experiment.add_argument("--scan-cost", action="store_true", help="Time the A1 timer, scan and DMA callbacks")
+    scan = parser.add_mutually_exclusive_group()
+    scan.add_argument("--scan-mmio", action="store_true", help="Bracket TCG pipe A accesses across the BQL with --scan-cost")
+    scan.add_argument("--scan-count", choices=["off", "verify", "use"],
+                      help="Compare or enable the AVX2 count on A1 scans with --scan-cost")
+    experiment.add_argument("--serial8", choices=["off", "on"],
+                            help="Use one serial SIMD build for both sides of a comparison")
+    experiment.add_argument("--lab-signal", choices=["oil", "gear", "range"],
+                            help="Observe a single synthetic KSS field on SW0088")
+    experiment.add_argument("--records", action="store_true", help="Enable the simulated road record table")
+    parser.add_argument("--trace-alive", action="store_true",
+                        help="Retain individual watchdog slot observations during a long run")
+    parser.add_argument("--nochain-ack", action="store_true",
+                        help="Start the MTTCG window on first KSS ACK, falling back to observed STAGE2")
+    parser.add_argument("--raw-timeline", action="store_true", help="Keep the uncompressed K28 event timeline")
+    parser.add_argument("--fresh-viewer", action="store_true", help="Refuse to reuse a running viewer")
+    parser.add_argument("--projection", action="store_true",
+                        help="Let the lab feed local pictures to the original audio player via BrowserFpk and CSI")
+    parser.add_argument("--rcs-thread", action="store_true", help="Use the threaded Gen9 lab build")
+    parser.add_argument("--rtx-image", type=Path, help="Use CUDA with the local RTX lab kernel and pinned CPU layout")
+    parser.add_argument("--pin-clients", action="store_true", help="Keep ARM and display processes on CPUs 12..23")
+    parser.add_argument("--cpu", choices=["default", "Denverton-v2"], default="default")
+    parser.add_argument("--capture-ms", type=int, default=100, choices=[16, 33, 50, 100])
+    parser.add_argument("--uart-delay-ms", type=int, default=0,
+                        help="Measure the existing UART bridge with a delayed first connection")
+    parser.add_argument("--mmi-equipment", choices=("audio", "all"),
+                        help="Simulated L4C equipment, defaults to the current P100 profile")
+    parser.add_argument("--duration", type=int, default=240, metavar="SECONDS",
+                        help=f"J285 observation time, 5..{14400 - RESERVE} seconds (default 240)")
+    args = parser.parse_args()
+    if not 0 <= args.uart_delay_ms <= 90000:
+        parser.error("--uart-delay-ms must be between 0 and 90000")
+    if not re.fullmatch(r"L[0-9]{3,5}", args.run):
+        parser.error("Choose a new L-number with 3 to 5 digits")
+    if args.attach is not None and not re.fullmatch(r"A[0-9]{3,5}", args.attach):
+        parser.error("Choose an ARM A-number with 3 to 5 digits")
+    if args.attach and (args.runtime or args.observe_mmi or args.trace_radio):
+        parser.error("An existing ARM boot cannot change runtime or probes")
+    if args.snapshot:
+        if args.attach or args.observe_mmi or args.runtime not in (None, "original"):
+            parser.error("--snapshot requires a new ARM guest with the original runtime and no overlay")
+        args.runtime = "original"
+        args.snapshot = args.snapshot.resolve(strict=True)
+    if args.projection and args.objective != "full":
+        parser.error("--projection needs the full video transport")
+    if args.rtx_image and (not args.rcs_thread or not args.rtx_image.is_file()):
+        parser.error("--rtx-image needs --rcs-thread and a local CUDA kernel")
+    if args.pin_clients and (not args.rtx_image or not set(range(24)) <= os.sched_getaffinity(0)):
+        parser.error("--pin-clients needs the RTX lab profile and CPUs 0..23")
+    if args.rcs_thread and (not args.scan_store or args.gpu_experiment != "simd-use"
+                            or args.serial8 is not None or args.scan_cost or args.lab_signal):
+        parser.error("--rcs-thread needs --scan-store, simd-use and no conflicting build experiment")
+    if args.trace_radio and not args.observe_mmi:
+        parser.error("--trace-radio requires --observe-mmi")
+    if args.ipu_clock and args.clock_divisor is None:
+        parser.error("--ipu-clock requires an explicit --clock-divisor")
+    if args.gpu_experiment and not args.ipu_clock:
+        parser.error("--gpu-experiment requires --ipu-clock")
+    if args.scan_poll_ms != 20 and not args.confirm_plane:
+        parser.error("Faster --scan-poll-ms requires --confirm-plane")
+    if args.scan_preallocate and (args.scan_store != "tmpfs" or args.scan_poll_ms == 20):
+        parser.error("--scan-preallocate requires --scan-store tmpfs and --scan-poll-ms 1, 2 or 5")
+    if args.scan_store and not (args.confirm_plane and (args.gpu_experiment or "").startswith("simd-")):
+        parser.error("--scan-store requires --confirm-plane and a simd-* GPU experiment")
+    if args.scan_cost and not args.scan_store:
+        parser.error("--scan-cost requires --scan-store")
+    if args.records and (not args.scan_store or args.rcs_thread):
+        parser.error("--records requires --scan-store without --rcs-thread")
+    if args.scan_mmio and not args.scan_cost:
+        parser.error("--scan-mmio requires --scan-cost")
+    if args.scan_count and not args.scan_cost:
+        parser.error("--scan-count requires --scan-cost")
+    if args.serial8 is not None and (not args.scan_store or args.gpu_experiment not in ("simd-verify", "simd-use")):
+        parser.error("--serial8 requires --scan-store and simd-verify or simd-use")
+    if args.lab_signal and (not args.scan_store or not args.app_trace or args.observer != "full"
+                            or args.manager_trace or args.boot_trace or args.trace_alive):
+        parser.error("--lab-signal requires --scan-store and full APP tracing without manager or boot probes")
+    if not 5 <= args.duration <= 14400 - RESERVE:
+        parser.error("Invalid duration including the ARM startup and shutdown allowance")
+    if not 0 <= args.min_warmup <= WARMUP - 30:
+        parser.error("Choose a minimum warmup between 0 and 570 seconds")
+    if not 1000 <= args.settings_ms <= 30000:
+        parser.error("Choose a 1000..30000 ms settings period")
+    return args
+
+
+def require_new(path):
+    if os.path.lexists(path):
+        raise FileExistsError(f"Refusing to overwrite {path}")
+
+
+def exclusive(lock):
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise RuntimeError(f"Bench busy ({lock.name})") from None
+
+
+def stamp():
+    return dict(monotonic_us=time.monotonic_ns() // 1000, utc=datetime.now(timezone.utc).isoformat())
+
+
+def still_running(proc):
+    import psutil
+
+    if proc is None:
+        return None
+    try:
+        return proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return False
+    except (OSError, psutil.Error):
+        return None
+
+
+def measurement(run, duration):
+    # K28 marks qmp.none just before arming the window. Its end says nothing
+    # about the subsequent offline checks or the runner's exit status.
+    path = LINUX / "runs" / run / "host.json"
+    marks = {}
+    try:
+        if not path.is_file():
+            return dict(status="missing")
+        # A failed runner may leave a partial or otherwise unusable file.
+        with path.open("rb") as stream:
+            data = stream.read(1 << 20)
+            if stream.read(1):
+                return dict(status="oversize")
+        rows = json.loads(data)
+        if not isinstance(rows, list):
+            return dict(status="invalid")
+        for us, name in rows:
+            if name in ("qmp.none", "observation.end"):
+                if type(us) is not int or us < 0 or name in marks:
+                    return dict(status="invalid")
+                marks[name] = us
+    except (OSError, ValueError, TypeError, RecursionError):
+        return dict(status="invalid")
+    start, end = marks.get("qmp.none"), marks.get("observation.end")
+    result = dict(qmp_none_us=start, observation_end_us=end)
+    if start is None or end is None:
+        return dict(result, status="incomplete")
+    if end < start:
+        return dict(result, status="invalid")
+    span = end - start
+    return dict(result, qmp_to_end_us=span, status="complete" if span >= duration * 1000000 else "short")
+
+
+def k28_checks(run, objective):
+    """Keep process exit, observation span and the individual K28 verdicts distinct."""
+    root = LINUX / "runs" / run
+    expected_video = objective == "full"
+    checks = {}
+    for name in ("rendering", "capture", "composite"):
+        if name == "composite" and not expected_video:
+            checks[name] = "NOT TESTED"
+            continue
+        try:
+            data = json.loads((root / (name + ".json")).read_bytes())
+            verdict = data.get("passed") if isinstance(data, dict) else None
+            checks[name] = "PASS" if verdict is True else "FAIL" if verdict is False else "invalid"
+        except FileNotFoundError:
+            checks[name] = "missing"
+        except (OSError, ValueError, RecursionError):
+            checks[name] = "invalid"
+    return dict(objective=objective, csi="video" if expected_video else "bands", **checks)
+
+
+class Session:
+    def __init__(self, args):
+        self.launcher = dict(run=args.run, role="launcher", pid=os.getpid(), pgid=os.getpgrp())
+        self.duration = args.duration
+        self.objective = args.objective
+        self.pin_clients = args.pin_clients
+        self.stream = None
+        self.journal_incomplete = False
+        self.started_us = time.monotonic_ns() // 1000
+        self.phase = "preflight"
+        self.pending: deque[dict[str, object]] = deque()
+        self.outcome = dict(reason="completed")
+        self.owned = {}
+        self.reused = []
+        self.interrupted = None
+        self.viewer = None
+        self.reused_viewer = None
+        self.arm = None
+
+    def interrupt(self, signum, frame):
+        # No I/O or exceptions between creating a child and recording ownership.
+        self.interrupted = self.interrupted or signum
+        self.pending.append(dict(event="signal_received", phase=self.phase, signal=signum, **stamp()))
+
+    def write(self, row):
+        if self.stream is None:
+            return
+        data = (json.dumps(self.launcher | row, separators=(",", ":")) + "\n").encode()
+        try:
+            if self.stream.write(data) != len(data):
+                raise OSError("Short journal write")
+        except OSError:
+            # A full disk must not interrupt teardown or mask a child's status.
+            self.journal_incomplete = True
+            self.stream = None
+            with suppress(OSError):
+                print("start: launcher journal incomplete", file=sys.stderr)
+
+    def event(self, event, **fields):
+        while self.pending:
+            self.write(self.pending.popleft())
+        self.write(dict(event=event, phase=self.phase, **stamp(), **fields))
+
+    def enter(self, phase, **fields):
+        self.phase = phase
+        self.event("phase", **fields)
+
+    def reuse(self, role, pid, proc=None):
+        import psutil
+
+        if type(pid) is not int or not 0 < pid < 2**31:
+            return
+        pgid = None
+        try:
+            proc = proc or psutil.Process(pid)
+            pgid = os.getpgid(pid)
+        except (OSError, psutil.Error):
+            pass
+        info = dict(role=role, pid=pid, pgid=pgid, owned=False)
+        self.reused.append((proc, info))
+        self.event("reuse", **info)
+
+    def exited(self, proc):
+        code = proc.returncode
+        info = self.owned[proc]
+        self.event("child_exit", **info, returncode=code,
+                   exit_code=code if code >= 0 else None, signal=-code if code < 0 else None)
+        if info["role"] == "runner":
+            self.event("measurement", **info, requested_s=self.duration,
+                       k28=k28_checks(self.launcher["run"], self.objective),
+                       **measurement(self.launcher["run"], self.duration))
+
+    def poll(self, proc):
+        if proc.returncode is None and proc.poll() is not None:
+            self.exited(proc)
+        return proc.returncode
+
+    def check_exit(self, proc, *, expected=False):
+        code = self.poll(proc)
+        if code is not None and (code or not expected):
+            self.outcome = dict(reason="child_exit", child_pid=proc.pid, child_role=self.owned[proc]["role"])
+            print(f"{self.owned[proc]['role']} exited with status {code}", file=sys.stderr)
+            sys.exit((128 - code if code < 0 else code) or 1)
+
+    def check_interrupt(self):
+        if self.interrupted:
+            self.outcome = dict(reason="signal")
+            sys.exit(128 + self.interrupted)
+
+    def check_teardown(self):
+        # Inspect the final statuses only after all owned children have been reaped.
+        for proc in self.owned:
+            if proc.returncode is None:
+                raise RuntimeError(f"No exit status for {self.owned[proc]['role']}")
+            self.check_exit(proc, expected=True)
+        if self.journal_incomplete:
+            raise RuntimeError("The launch journal is incomplete")
+
+    def check(self):
+        self.check_interrupt()
+        for proc in (self.viewer, self.arm):
+            if proc:
+                self.check_exit(proc)
+        if self.reused_viewer and not self.reused_viewer.is_running():
+            raise RuntimeError("The existing viewer exited")
+
+    def launch(self, role, script, *args):
+        self.check()
+        prefix = ["taskset", "--cpu-list", "12-23"] if self.pin_clients and role != "runner" else []
+        proc = subprocess.Popen([*prefix, PYTHON, "-B", LAB / script, *args], cwd=ROOT,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+        # start_new_session makes the child its own group leader, even on a fast exit.
+        self.owned[proc] = dict(role=role, pid=proc.pid, pgid=proc.pid, owned=True)
+        self.event("spawn", **self.owned[proc], requested_cpus=prefix[-1] if prefix else None)
+        return proc
+
+    def close(self):
+        self.enter("teardown", previous_phase=self.phase)
+        for proc, info in reversed(self.owned.items()):
+            if self.poll(proc) is not None:
+                continue
+            forwarded = self.interrupted
+            sig = forwarded or signal.SIGTERM
+            self.event("signal_request", **info, signal=sig, target="pid",
+                       reason="forward" if forwarded else "teardown")
+            proc.send_signal(sig)
+            try:
+                # After the signal the runner still saves and compresses its evidence, 34 s in L110.
+                proc.wait(timeout=120 if info["role"] == "runner" else 15)
+            except subprocess.TimeoutExpired:
+                # Only this child and its descendants share the new process group.
+                self.event("signal_request", **info, signal=signal.SIGKILL, target="pgid", reason="timeout")
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            self.exited(proc)
+        for proc, info in self.reused:
+            # Non-children have no wait status. Never signal them, even on failure.
+            self.event("release", **info, running=still_running(proc), returncode=None)
+
+    def finish(self, error):
+        code = 0
+        if isinstance(error, SystemExit) and isinstance(error.code, int):
+            code = error.code
+        elif error is not None:
+            code = 1
+            self.outcome = dict(reason="error", error=type(error).__name__)
+        self.event("launcher_exit", exit_code=code, received_signal=self.interrupted,
+                   elapsed_us=time.monotonic_ns() // 1000 - self.started_us, **self.outcome)
+
+
+def viewer_get(path):
+    with closing(http.client.HTTPConnection("127.0.0.1", 3857, timeout=2)) as conn:
+        conn.request("GET", path)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"Viewer rejected {path} (HTTP {response.status})")
+        return response.read(1 << 20)
+
+
+def viewer_state():
+    state = json.loads(viewer_get("/lab/state"))
+    if not isinstance(state, dict) or not {"utc", "samples", "encoded", "encoding_ms"} <= state.keys():
+        raise RuntimeError("Unexpected Linux viewer state")
+    return state
+
+
+def start_viewer(session, *, fresh=False):
+    import psutil
+
+    ports = {3857, 14717}
+    listeners = [c for c in psutil.net_connections(kind="tcp")
+                 if c.status == psutil.CONN_LISTEN and (not c.laddr or c.laddr.port in ports)]
+    # An unidentified listener cannot establish ownership of both local ports.
+    if any(not c.laddr for c in listeners):
+        raise RuntimeError("Cannot verify a listener without its local address")
+    if listeners and fresh:
+        raise RuntimeError("A fresh local viewer is required")
+    if listeners:
+        pid = listeners[0].pid
+        if not pid or {(c.pid, *c.laddr) for c in listeners} != {(pid, "127.0.0.1", p) for p in ports}:
+            raise RuntimeError("Viewer ports must belong to one loopback-only process")
+        try:
+            owner = psutil.Process(pid)
+            script = next((arg for arg in owner.cmdline()[1:] if not arg.startswith("-")), "")
+            entry = (Path(owner.cwd()) / script).resolve()
+        except psutil.Error as exc:
+            raise RuntimeError("Cannot verify the existing viewer process") from exc
+        if entry != LAB / "screen.py":
+            raise RuntimeError("Viewer ports belong to another application or checkout")
+        session.reused_viewer = owner
+        session.reuse("viewer", owner.pid, owner)
+    else:
+        session.viewer = session.launch("viewer", "screen.py", "--fpk-video")
+    deadline = time.monotonic() + 30
+    while True:
+        session.check()
+        try:
+            state = viewer_state()
+            break
+        except (ConnectionRefusedError, TimeoutError):
+            if not session.viewer or time.monotonic() >= deadline:
+                raise
+            time.sleep(.2)
+    video = ROOT / "source/tools/mmi_j285_video.js"
+    if state.get("run") or viewer_get("/x86/browser-fpk.js") != video.read_bytes():
+        raise RuntimeError("Expected an idle J285 viewer with FPK video enabled")
+    print(f"{'Started' if session.viewer else 'Reusing'} http://127.0.0.1:3857", flush=True)
+
+
+def populated(state, path):
+    row = state["checks"].get(path, {})
+    return row.get("status") == 200 and type(row.get("items")) is int and row["items"] > 0
+
+
+def last_arm_probe(state):
+    if not state or type(state.get("checked_us")) is not int:
+        return "no completed service probe"
+
+    def result(path):
+        check = state["checks"].get(path, {})
+        status, items = check.get("status"), check.get("items")
+        if type(status) is not int:
+            return "no response"
+        if status == 200 and type(items) is int:
+            return f"HTTP 200 ({items} {'item' if items == 1 else 'items'})"
+        return f"HTTP {status}"
+
+    age = time.monotonic() - state["checked_us"] / 1e6
+    ready = "confirmed" if state["ready"] is True else "unconfirmed"
+    return (f"last probe {age:.1f} s ago, {state['services']} services, "
+            f"KombiSync {ready} with {result('/kombisync/mmidisplaystatuses')}, "
+            f"sources {result('/entertainmentcontrol/sources')}, players {result('/media/players')}")
+
+
+def arm_state(boot, proc, duration):
+    state = json.loads((boot / "status.json").read_bytes())
+    if (state["boot"] != boot.name or state["phase"] == "closed"
+            or (proc and state["supervisor"] != proc.pid)):
+        raise RuntimeError(f"{boot.name} closed or changed identity")
+    if "expires_us" in state and state["expires_us"] / 1e6 - time.monotonic() < duration + 45:
+        raise RuntimeError(f"{boot.name} has insufficient lifetime")
+    return state
+
+
+def wait_arm(session, boot, duration, min_warmup):
+    path = boot / "status.json"
+    deadline = time.monotonic() + WARMUP
+    radio_deadline = None
+    while True:
+        session.check()
+        now = time.monotonic()
+        state = None
+        if path.is_file():
+            state = arm_state(boot, session.arm, duration)
+            # arm.py requires two registry/KombiSync confirmations for 'ready'.
+            if (state["ready"] is True and state["services"] > 0
+                    and 0 <= time.monotonic() - state["checked_us"] / 1e6 <= 60
+                    and populated(state, "/entertainmentcontrol/sources") and populated(state, "/media/players")):
+                if now - state["started_us"] / 1e6 < min_warmup:
+                    time.sleep(.5)
+                    continue
+                if populated(state, "/radio/stations") and populated(state, "/radio/tuners"):
+                    return "ready"
+                if radio_deadline is None:
+                    # A warm attachment has already spent part (or all) of the boot budget.
+                    radio_deadline = min(now + RADIO_GRACE, deadline, state["started_us"] / 1e6 + WARMUP)
+                    if radio_deadline > now:
+                        print(f"{boot.name} registry and sources ready, waiting for radio", flush=True)
+                if now >= radio_deadline:
+                    return "DEGRADED (radio unavailable)"
+            else:
+                radio_deadline = None
+        if now >= deadline:
+            raise TimeoutError(f"{boot.name} startup timed out, {last_arm_probe(state)}")
+        time.sleep(.5)
+
+
+def observe(session, args, boot, radio):
+    profile, extra = PROFILE, []
+    memo = "use"
+    if args.clock_divisor is not None:
+        profile = "k29-kvm-memo-refresh-clock-ipu-dac" if args.ipu_clock else CLOCK_PROFILE
+        extra.extend(["--clock-divisor", str(args.clock_divisor)])
+    if args.gpu_experiment and args.gpu_experiment.startswith("simd-"):
+        profile = "k29-kvm-memo-refresh-clock-ipu-simd-dac"
+        extra.extend(["--pixel8", args.gpu_experiment.removeprefix("simd-")])
+        if args.scan_store:
+            profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-dac"
+            extra.extend(["--scan-store", args.scan_store])
+            if args.rcs_thread:
+                profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-msr-dev-dac"
+                binary = LINUX / "bin" / profile / "qemu-system-x86_64"
+                if b"x-rcs-thread=" not in subprocess.check_output([binary, "-device", "apollo-500,help"]):
+                    raise RuntimeError("The installed QEMU lacks x-rcs-thread. Use the lab Gen9 build.")
+                extra.extend(["--rcs-thread", "--serial8"])
+                if args.rtx_image:
+                    extra.extend(["--pin-host-threads", "--raster", "cuda",
+                                  "--raster-image", str(args.rtx_image.resolve())])
+            elif args.scan_cost:
+                profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-dac"
+                extra.append("--scan-cost")
+                if args.scan_mmio:
+                    profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-mmio-dac"
+                    extra.append("--scan-mmio")
+                elif args.scan_count:
+                    profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-cost-count-dac"
+                    extra.extend(["--scan-count", args.scan_count])
+            elif args.serial8 is not None:
+                profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-dac"
+                if args.serial8 == "on":
+                    extra.append("--serial8")
+            elif args.lab_signal:
+                profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-signals-dac"
+                extra.extend(["--lab-signal", args.lab_signal])
+            elif args.records:
+                profile = "k29-kvm-memo-refresh-clock-ipu-simd-scan-records-dac"
+                extra.append("--records")
+    elif args.gpu_experiment:
+        profile = "k29-kvm-memo-refresh-clock-ipu-opt-dac"
+        if args.gpu_experiment in ("scan", "both"):
+            extra.append("--scan-compare")
+        if args.gpu_experiment in ("small", "verify", "both"):
+            extra.append("--small-draws")
+        if args.gpu_experiment == "verify":
+            memo = "verify"
+    extra.extend(["--observer", args.observer, "--csi", "video" if args.objective == "full" else "bands"])
+    if args.mmi_equipment:
+        extra.extend(["--mmi-equipment", args.mmi_equipment])
+    extra.extend(["--a1-compression", str(args.a1_compression)])
+    if args.uart_delay_ms:
+        extra.extend(["--uart-delay-ms", str(args.uart_delay_ms)])
+    if args.scan_poll_ms != 20:
+        extra.extend(["--scan-poll-ms", str(args.scan_poll_ms)])
+    if args.scan_preallocate:
+        extra.append("--scan-preallocate")
+    for option in ("app_trace", "manager_trace", "boot_trace", "italian", "clock", "confirm_plane", "raw_timeline",
+                   "nochain_ack", "trace_alive", "fpk_edges"):
+        if getattr(args, option):
+            extra.append("--" + option.replace("_", "-"))
+    session.enter("publication", radio=radio)
+    runner = session.launch(
+        "runner", "run.py", args.run, "--attach", boot.name, "--wait-ready", str(ATTACH_TIMEOUT),
+        "--duration", str(args.duration), "--seconds", str(min(180, args.duration)),
+        "--hpet", "--profile", profile, *extra, "--input", "--capture-ms", str(args.capture_ms), "--cpu", args.cpu,
+        "--instrument-ms", "3000", "--settings-ms", str(args.settings_ms), "--workers", "8", "--memo", memo,
+        "--dac-mode", "paged", "--hypothesis", "One launcher can pair J285 and BrowserFpk with a warm P3853",
+        "--control", ("Check paired BC at rest before a menu request with a new viewer." if args.fresh_viewer
+                      else "Manual startup at host rate. Check fresh BC status on both UARTs before requesting Audio."),
+        "--variable", f"M23 {args.objective} with {boot.name}, radio {radio}, {profile} {extra}, "
+                      f"memo {memo}, settings {args.settings_ms} ms")
+    deadline = time.monotonic() + PUBLICATION_TIMEOUT
+    link = LIVE / "r.sock"
+    browser = None
+    while session.poll(runner) is None:
+        session.check()
+        if browser:
+            # The live bridge closes before run.py finishes its offline report.
+            offline = not link.is_symlink()
+            if offline and session.phase == "observation":
+                session.enter("offline")
+            session.check_exit(browser, expected=offline)
+        elif time.monotonic() >= deadline:
+            raise TimeoutError(f"{args.run} did not publish its MMI")
+        elif link.is_symlink():
+            active = json.loads(ACTIVE.read_bytes())
+            root = Path(active["root"])
+            if (active["run"] != args.run or active["pid"] != runner.pid or root.parent != LINUX / "runs" / args.run
+                    or link.resolve() != root / "r.sock"):
+                raise RuntimeError("Active session belongs to another runner")
+            if viewer_state().get("run") != args.run:
+                raise RuntimeError("Viewer does not match the active session")
+            session.enter("observation")
+            browser = session.launch("browser", "browser.py", args.run, *(["--projection"] if args.projection else []))
+            print(f"{args.run} BrowserFpk started", flush=True)
+        time.sleep(.2)
+    session.check_exit(runner, expected=True)
+    if not browser:
+        raise RuntimeError("Runner exited before BrowserFpk startup")
+    session.enter("browser_shutdown")
+    deadline = time.monotonic() + 15
+    while session.poll(browser) is None:
+        session.check()
+        if time.monotonic() >= deadline:
+            raise TimeoutError("BrowserFpk did not close after the run")
+        time.sleep(.2)
+    session.check_exit(browser, expected=True)
+
+
+def start(session, args):
+    boot = LINUX / "p" / (args.attach or "A" + args.run[1:])
+    session.event("launcher_start", ppid=os.getppid(), boot=boot.name, attach=bool(args.attach),
+                  snapshot=str(args.snapshot) if args.snapshot else None,
+                  requested_s=args.duration, min_warmup_s=args.min_warmup, objective=args.objective,
+                  a1_compression=args.a1_compression, projection=args.projection)
+    require_new(ACTIVE)
+    for name in ("r.sock", "app.sock", "media.sock"):
+        require_new(LIVE / name)
+    if args.attach:
+        state = arm_state(boot, None, args.duration)
+        session.reuse("arm", state.get("supervisor"))
+        session.reuse("arm_guest", state.get("pid"))
+    else:
+        require_new(boot)
+    # Check contention early. The children acquire their own locks atomically.
+    for path in (LINUX / "browser.lock", boot / "attempt.lock" if args.attach else LINUX / "experiment.lock"):
+        if path.exists():
+            with path.open("rb") as lock:
+                exclusive(lock)
+    (LINUX / "runs").mkdir(mode=0o700, exist_ok=True)
+    session.enter("viewer")
+    start_viewer(session, fresh=args.fresh_viewer)
+    session.enter("warmup")
+    if not args.attach:
+        flags = [opt for opt, on in (("--observe-mmi", args.observe_mmi), ("--trace-radio", args.trace_radio)) if on]
+        if args.snapshot:
+            flags.extend(("--snapshot", str(args.snapshot)))
+        session.arm = session.launch("arm", "arm.py", boot.name, "--runtime", args.runtime or "linux",
+                                     "--cpus", "2", "--lifetime", str(args.duration + RESERVE), *flags)
+    print(f"Waiting for {boot.name} (up to {WARMUP} seconds)", flush=True)
+    radio = wait_arm(session, boot, args.duration, args.min_warmup)
+    print(f"{boot.name} {radio}, starting {args.run}", flush=True)
+    observe(session, args, boot, radio)
+
+
+def main():
+    args = arguments()
+    if Path(sys.executable) != PYTHON:
+        os.execv(PYTHON, [str(PYTHON), "-IB", __file__, *sys.argv[1:]])
+    os.umask(0o077)
+    session = Session(args)
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, session.interrupt)
+    with (LINUX / "start.lock").open("a") as lock:
+        exclusive(lock)
+        require_new(LINUX / "runs" / args.run)
+        # run.py owns the result directory and may fail before creating it.
+        with (LINUX / f"{args.run}.start.jsonl").open("xb", buffering=0) as stream:
+            session.stream = stream
+            try:
+                with closing(session):
+                    start(session, args)
+                session.check_interrupt()
+                session.check_teardown()
+            finally:
+                session.finish(sys.exception())
+            if session.journal_incomplete:
+                raise RuntimeError("Missing final launch record")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException) as exc:
+        sys.exit(f"start: {exc}")

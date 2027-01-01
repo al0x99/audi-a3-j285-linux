@@ -1,0 +1,129 @@
+diff --git a/hw/i2c/mmi_lpss.c b/hw/i2c/mmi_lpss.c
+index 107cca2604e8..157a078af011 100644
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -528,6 +528,7 @@
+     uint32_t step_ms, hold_ms;
+     uint32_t command, confirmed;
+     uint32_t instrument_period_ms, settings_period_ms;
++    uint32_t instrument_cadence_ms;
+     int64_t instrument_due_ms;
+     char *bus_path;
+     LabBusHeader *bus;
+@@ -610,7 +611,7 @@
+     return size;
+ }
+
+-static void kss_vehicle_input(KssPeer *p)
++static void kss_vehicle_input(KssPeer *p, bool gauges_only)
+ {
+     uint32_t command, key = 0;
+     uint16_t speed, rpm;
+@@ -618,6 +619,9 @@
+         if (!lab_bus_input(p->bus, &command, &speed, &rpm, &key)) {
+             return;
+         }
++        if (gauges_only && (key || (speed == p->speed_kmh && rpm == p->tach_rpm))) {
++            return;
++        }
+     } else {
+         uint8_t bytes[10];
+         int fd = open("vehicle.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
+@@ -653,7 +657,30 @@
+     }
+ }
+
+-static void kss_instruments(KssPeer *p, int64_t now)
++static bool kss_instruments_due(KssPeer *p, bool *early)
++{
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++    int64_t next_sample_ms = now - p->run_ms + 100;
++
++    *early = now < p->due_ms;
++    if (!*early) {
++        return true;
++    }
++    /* The normal deadline remains 100 ms after the last accepted sample.
++     * Only a changed pair on the virtual bus may use an earlier guest poll.
++     * Reserve the normal slot for settings, coding and wheel transitions. */
++    if (p->instrument_cadence_ms == 100 || !p->bus || !p->vehicle_input ||
++        now < p->due_ms - 100 + p->instrument_cadence_ms ||
++        p->key || p->key_down || p->pulse || p->command != p->confirmed ||
++        next_sample_ms >= p->display_due_ms ||
++        (p->base_coding && next_sample_ms >= p->coding_due_ms)) {
++        return false;
++    }
++    kss_vehicle_input(p, true);
++    return p->command > p->confirmed;
++}
++
++static void kss_instruments(KssPeer *p, int64_t now, bool early)
+ {
+     uint8_t *b = p->miso;
+     unsigned size = 0;
+@@ -663,16 +690,16 @@
+     if (p->key_down) {
+         /* A release always precedes the next command. Retransmissions use miso. */
+         p->key = 0;
+-    } else if (p->vehicle_input) {
+-        kss_vehicle_input(p);
++    } else if (p->vehicle_input && !early) {
++        kss_vehicle_input(p, false);
+     } else if (p->pulse && !p->pulse_sent && p->sample_ms >= p->step_ms) {
+         p->key = p->pulse;
+         p->pulse_sent = true;
+     }
+     p->high = p->vehicle_input ||
+               (p->sample_ms >= p->step_ms && p->sample_ms - p->step_ms < p->hold_ms);
+-    /* Poll the host at the original rate. Transmit each new command, both
+-     * edges of a wheel pulse and a bounded refresh of unchanged values. */
++    /* Transmit each new command, both edges of a wheel pulse and a
++     * bounded refresh of unchanged values. */
+     p->send_instruments = !p->instrument_period_ms ||
+         p->sample_ms >= p->instrument_due_ms || p->command > p->confirmed ||
+         p->key || p->key_down;
+@@ -814,6 +841,7 @@
+ static void kss_begin(KssPeer *p)
+ {
+     uint8_t *b = p->miso;
++    bool early;
+     p->position = 0;
+     /* A retry must retain the original value even across a step boundary. */
+     if (p->retry) {
+@@ -856,12 +884,11 @@
+                (p->speed_kmh != UINT16_MAX || p->tach_rpm != UINT16_MAX ||
+                 p->clock_rome || p->italian || p->classic || p->pulse || p->base_coding ||
+                 p->equipment != UINT8_MAX || p->bap_audio) &&
+-               qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) >= p->due_ms) {
++               kss_instruments_due(p, &early)) {
+         int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+-        kss_instruments(p, now);
++        kss_instruments(p, now, early);
+         if (p->instrument_period_ms && !lduw_be_p(b)) {
+-            /* A page read is cheap enough for every guest request. The 100 ms
+-             * spacing between two transmitted samples stays the same. */
++            /* An idle bus can be polled on every guest request. */
+             p->due_ms = p->bus ? now : now + 100;
+         } else {
+             p->sending = KSS_INSTRUMENTS;
+@@ -1267,6 +1294,12 @@
+         error_setg(errp, "Unsupported synthetic signal refresh period");
+         return;
+     }
++    if (s->peer.instrument_cadence_ms != 100 &&
++        (!s->peer.bus_path || (s->peer.instrument_cadence_ms != 20 &&
++                              s->peer.instrument_cadence_ms != 40))) {
++        error_setg(errp, "Expected 100 ms or 20/40 ms with x-lab-bus");
++        return;
++    }
+     if (s->peer.vehicle_input) {
+         if (s->peer.speed_kmh != UINT16_MAX || s->peer.tach_rpm != UINT16_MAX) {
+             error_setg(errp, "Live instruments and scheduled steps cannot share the same peer");
+@@ -1361,6 +1394,7 @@
+     DEFINE_PROP_BOOL("x-vehicle-input", AplSpi, peer.vehicle_input, false),
+     DEFINE_PROP_STRING("x-lab-bus", AplSpi, peer.bus_path),
+     DEFINE_PROP_UINT32("x-instrument-period-ms", AplSpi, peer.instrument_period_ms, 0),
++    DEFINE_PROP_UINT32("x-instrument-cadence-ms", AplSpi, peer.instrument_cadence_ms, 100),
+     DEFINE_PROP_UINT32("x-settings-period-ms", AplSpi, peer.settings_period_ms, 1000),
+     DEFINE_PROP_BOOL("x-clock-rome", AplSpi, peer.clock_rome, false),
+     DEFINE_PROP_BOOL("x-italian", AplSpi, peer.italian, false),

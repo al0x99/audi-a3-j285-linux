@@ -1,0 +1,249 @@
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -510,12 +510,31 @@
+ /* SW0088 lab peer. Without x-kss-bench the MISO line stays idle-high.
+  * Optional signals are emitted only after the guest's APP_RUN reply. */
+ enum KssStep { KSS_OFF, KSS_IDLE, KSS_READY, KSS_RESTORE, KSS_COMM, KSS_RUN,
+-               KSS_DATA, KSS_INSTRUMENTS, KSS_AUDIO, KSS_AUDIO_REPLY };
++               KSS_DATA, KSS_INSTRUMENTS, KSS_AUDIO, KSS_AUDIO_REPLY, KSS_RECORDS };
+ enum AudioNode { AUDIO_OFF, AUDIO_INSTALLED, AUDIO_ADVERTISED, AUDIO_CONFIGURED,
+                  AUDIO_CATALOG };
+ static const char *const kss_profiles[] = {
+     "off", "idle", "ready", "restore", "comm", "run"
+ };
++/* Only road_link.Table owns these IDs. Lengths include the zero status
++ * byte. Send the vehicle profile and units before the first range. */
++static const struct {
++    uint16_t id;
++    uint8_t size;
++} road_fields[] = {
++    {0x048, 2}, {0x043, 13}, {0x023, 35}, {0x101, 25},
++    {0x02f, 3}, {0x02e, 2}, {0x0f9, 19}, {0x0e0, 6},
++    {0x055, 5}, {0x0e1, 5}, {0x014, 2}, {0x015, 2},
++    {0x0f5, 3}, {0x01b, 11}, {0x0df, 11}, {0x025, 21},
++    {0x021, 21}, {0x027, 21},
++};
++
++typedef struct {
++    uint8_t data[2][35], count, phase;
++    bool dirty, queued;
++    int64_t sent_ms;
++} RoadRecord;
++
+ typedef struct {
+     char *profile;
+     enum KssStep limit, next, sending, awaiting;
+@@ -542,6 +561,11 @@
+     uint8_t audio_fct, audio_offset, audio_chunk;
+     int64_t heartbeat_due_ms;
+     unsigned audio_tx;
++    bool record_input, record_flashing;
++    uint32_t record_revision, record_confirmed;
++    unsigned record_cursor, record_half_ms, record_refresh_ms;
++    int64_t record_poll_ms, record_epoch_ms;
++    RoadRecord records[G_N_ELEMENTS(road_fields)];
+     GTimeZone *zone;
+ } KssPeer;
+ 
+@@ -557,6 +581,159 @@
+     return 8 + size;
+ }
+ 
++/* The host atomically replaces a little-endian <IHH> header and sorted
++ * <HBB> entries. Reject an entire malformed revision before changing state. */
++static void road_load(KssPeer *p, int64_t now)
++{
++    uint8_t b[512];
++    struct stat st;
++    ssize_t size = -1;
++    int fd = open("records.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
++    if (fd < 0) {
++        return;
++    }
++    if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_uid == geteuid() &&
++        st.st_nlink == 1 && !(st.st_mode & 077) && st.st_size >= 8 &&
++        st.st_size < sizeof(b)) {
++        size = read(fd, b, sizeof(b));
++    }
++    close(fd);
++    if (size < 8 || size != st.st_size) {
++        return;
++    }
++    uint32_t revision = ldl_le_p(b);
++    unsigned half = lduw_le_p(b + 4), refresh = lduw_le_p(b + 6);
++    if (revision <= p->record_revision || half < 20 || half > 5000 ||
++        refresh < 100 || refresh > 60000) {
++        return;
++    }
++    RoadRecord next[G_N_ELEMENTS(road_fields)] = {0};
++    unsigned last = 0;
++    bool flashing = false;
++    for (ssize_t pos = 8; pos < size; ) {
++        if (size - pos < 4) {
++            return;
++        }
++        unsigned id = lduw_le_p(b + pos), len = b[pos + 2], alt = b[pos + 3];
++        pos += 4;
++        unsigned i = 0;
++        while (i < G_N_ELEMENTS(road_fields) && road_fields[i].id != id) {
++            i++;
++        }
++        if (i == G_N_ELEMENTS(road_fields) || id <= last ||
++            len != road_fields[i].size || len > sizeof(next[i].data[0]) ||
++            alt > 1 || (alt && id != 0x2e && id != 0x2f) ||
++            size - pos < len * (1 + alt)) {
++            return;
++        }
++        last = id;
++        for (unsigned j = 0; j <= alt; j++, pos += len) {
++            if (b[pos + len - 1]) {
++                return;
++            }
++            memcpy(next[i].data[j], b + pos, len);
++        }
++        next[i].count = 1 + alt;
++        flashing |= alt;
++        const RoadRecord *old = &p->records[i];
++        if (old->count == next[i].count &&
++            !memcmp(old->data, next[i].data, sizeof(old->data))) {
++            next[i] = *old;
++        } else {
++            next[i].dirty = true;
++        }
++    }
++    if (!p->record_flashing || half != p->record_half_ms) {
++        p->record_epoch_ms = now;
++    }
++    p->record_flashing = flashing;
++    p->record_half_ms = half;
++    p->record_refresh_ms = refresh;
++    p->record_revision = revision;
++    memcpy(p->records, next, sizeof(next));
++}
++
++static void road_confirm(KssPeer *p)
++{
++    if (p->record_confirmed == p->record_revision) {
++        return;
++    }
++    for (unsigned i = 0; i < G_N_ELEMENTS(road_fields); i++) {
++        if (p->records[i].dirty) {
++            return;
++        }
++    }
++    uint32_t ack = cpu_to_le32(p->record_revision);
++    if (g_file_set_contents_full("records.ack", (const char *)&ack, sizeof(ack),
++                                 G_FILE_SET_CONTENTS_CONSISTENT, 0600, NULL)) {
++        p->record_confirmed = p->record_revision;
++    }
++}
++
++/* Use only idle slots. Keep the first deferred field at the front even
++ * across revisions so frequently changing fields cannot starve the rest. */
++static bool road_batch(KssPeer *p)
++{
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++    if (now >= p->record_poll_ms) {
++        p->record_poll_ms = now + 50;
++        road_load(p, now);
++        road_confirm(p); /* Empty or unchanged revision, or failed ACK write. */
++    }
++    if (!p->record_revision) {
++        return false;
++    }
++    unsigned phase = ((now - p->record_epoch_ms) / p->record_half_ms) & 1;
++    uint8_t *b = p->miso;
++    unsigned size = 0;
++    for (unsigned n = 0; n < G_N_ELEMENTS(road_fields); n++) {
++        unsigned i = (p->record_cursor + n) % G_N_ELEMENTS(road_fields);
++        RoadRecord *r = &p->records[i];
++        unsigned value = r->count == 2 ? phase : 0;
++        if (!r->count || (!r->dirty && r->phase == value &&
++                          now - r->sent_ms < p->record_refresh_ms)) {
++            continue;
++        }
++        unsigned len = road_fields[i].size;
++        if (7 + size + 8 + len > sizeof(p->miso) - 4) {
++            p->record_cursor = i;
++            break;
++        }
++        size += l4c(b + 7 + size, road_fields[i].id, r->data[value], len);
++        r->queued = true;
++        r->phase = value;
++    }
++    if (!size) {
++        return false;
++    }
++    stw_be_p(b, 4 + size);
++    stw_be_p(b + 3, size);
++    b[5] = 20;
++    b[6] = 0x80;
++    return true;
++}
++
++static void road_sent(KssPeer *p)
++{
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++    g_autoptr(GString) ids = g_string_new(NULL);
++    for (unsigned i = 0; i < G_N_ELEMENTS(road_fields); i++) {
++        RoadRecord *r = &p->records[i];
++        if (r->queued) {
++            g_string_append_printf(ids, " %03x=", road_fields[i].id);
++            for (unsigned j = 0; j < road_fields[i].size; j++) {
++                g_string_append_printf(ids, "%02x", r->data[r->phase][j]);
++            }
++            r->dirty = r->queued = false;
++            r->sent_ms = now;
++        }
++    }
++    fprintf(stderr, "KSS records us=%" PRId64 " virtual_ms=%" PRId64
++            " revision=%u seq=%u%s\n", g_get_monotonic_time(), now,
++            p->record_revision, p->sequence, ids->str);
++    road_confirm(p);
++}
++
+ static bool display_key(uint8_t key)
+ {
+     return (key >= 2 && key <= 5) || key == 7 || key == 0x23;
+@@ -850,6 +1027,11 @@
+         b[8] = p->sending - KSS_RESTORE;
+         memset(b + 9, 0, 17); /* Reserved byte and synthetic persistent data */
+     }
++    if (p->record_input && p->running && p->sending == KSS_IDLE &&
++        !p->key_down && road_batch(p)) {
++        p->sending = KSS_RECORDS;
++        p->retry = true;
++    }
+     stl_be_p(b + 124, crc32(0, b, 124));
+ }
+ 
+@@ -975,6 +1157,9 @@
+             p->audio_presence = p->audio_node >= AUDIO_ADVERTISED && !p->audio_presence;
+             p->audio_due_ms = now + (p->audio_node >= AUDIO_ADVERTISED ? 500 : 1000);
+             p->retry = false;
++        } else if (p->sending == KSS_RECORDS) {
++            road_sent(p);
++            p->retry = false;
+         } else if (p->sending == KSS_INSTRUMENTS) {
+             struct timespec host;
+             clock_gettime(CLOCK_MONOTONIC, &host);
+@@ -1225,6 +1410,11 @@
+         error_setg(errp, "Unsupported synthetic signal refresh period");
+         return;
+     }
++    if (s->peer.record_input && (!s->peer.vehicle_input || s->peer.limit != KSS_RUN ||
++                                 s->peer.ignition != 1)) {
++        error_setg(errp, "Road records require live vehicle input, RUN and KL15");
++        return;
++    }
+     if (s->peer.vehicle_input) {
+         if (s->peer.speed_kmh != UINT16_MAX || s->peer.tach_rpm != UINT16_MAX) {
+             error_setg(errp, "Live instruments and scheduled steps cannot share the same peer");
+@@ -1306,6 +1496,7 @@
+     DEFINE_PROP_STRING("x-kss-bench", AplSpi, peer.profile),
+     DEFINE_PROP_UINT8("x-kl15", AplSpi, peer.ignition, 0xff),
+     DEFINE_PROP_BOOL("x-vehicle-input", AplSpi, peer.vehicle_input, false),
++    DEFINE_PROP_BOOL("x-record-input", AplSpi, peer.record_input, false),
+     DEFINE_PROP_UINT32("x-instrument-period-ms", AplSpi, peer.instrument_period_ms, 0),
+     DEFINE_PROP_UINT32("x-settings-period-ms", AplSpi, peer.settings_period_ms, 1000),
+     DEFINE_PROP_BOOL("x-clock-rome", AplSpi, peer.clock_rome, false),

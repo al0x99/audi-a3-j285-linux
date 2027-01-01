@@ -1,0 +1,985 @@
+--- a/hw/usb/hcd-xhci-pci.c
++++ b/hw/usb/hcd-xhci-pci.c
+@@ -301,8 +301,23 @@
+ };
+ 
++static void apollo_xhci_class_init(ObjectClass *oc, const void *data)
++{
++    PCIDeviceClass *pc = PCI_DEVICE_CLASS(oc);
++    pc->vendor_id = PCI_VENDOR_ID_INTEL;
++    pc->device_id = 0x5aa8;
++    pc->revision = 0x0b;
++}
++
++static const TypeInfo apollo_xhci_info = {
++    .name       = "apollo-xhci",
++    .parent     = TYPE_QEMU_XHCI,
++    .class_init = apollo_xhci_class_init,
++};
++
+ static void xhci_register_types(void)
+ {
+     type_register_static(&xhci_pci_info);
+     type_register_static(&qemu_xhci_info);
++    type_register_static(&apollo_xhci_info);
+ }
+ 
+--- a/hw/audio/intel-hda.c
++++ b/hw/audio/intel-hda.c
+@@ -184,4 +184,11 @@
+     MemoryRegion mmio;
+     MemoryRegion alias;
++    MemoryRegion dsp;
++    uint32_t ppctl;
++    uint32_t *dsp_regs;
++    QEMUTimer *ssp_timer;
++    unsigned ssp_periods;
++    unsigned ssp_acks;
++    bool ssp_irq;
+     uint32_t rirb_count;
+     int64_t wall_base_ns;
+@@ -268,4 +275,5 @@
+         level = 0;
+     }
++    level |= d->ssp_irq;
+     dprint(d, 2, "%s: level %d [%s]\n", __func__,
+            level, msi ? "msi" : "intx");
+@@ -1043,5 +1051,112 @@
+ 
+ /* --------------------------------------------------------------------- */
++
++/* Apollo Lake cAVS register window. No physical mixer is attached. */
++static void apl_ssp_irq(IntelHDAState *d)
++{
++    uint32_t *r = d->dsp_regs;
++    bool level;
++
++    /* Only the DW channel 0 block interrupt is implemented. */
++    r[0x82f0 / 4] = r[0x82c8 / 4] & r[0x8318 / 4] & 1;
++    r[0x8360 / 4] = r[0x82f0 / 4] << 1;
++    r[0x0c / 4] = r[0x82f0 / 4] << 24;
++    level = (d->g_ctl & 1) && (d->ppctl & (1u << 31)) &&
++            (r[0x08 / 4] & r[0x0c / 4]);
++    if (level != d->ssp_irq) {
++        d->ssp_irq = level;
++        intel_hda_update_irq(d);
++    }
++}
++
++static void apl_ssp_schedule(IntelHDAState *d)
++{
++    uint32_t *r = d->dsp_regs;
++    uint32_t bytes = r[0x801c / 4] & 0x1ffff;
++
++    /* Clock the silent SSP0 sink only for cyclic playback. The J285
++     * programs stereo 32-bit slots. Model the cadence at 48 kHz, without
++     * fetching samples or traversing DSP-local linked lists on the PCI bus. */
++    if (!(d->g_ctl & 1) || !(d->ppctl & (1u << 30)) ||
++        !(r[0x8398 / 4] & r[0x83a0 / 4] & 1) ||
++        !(r[0x4000 / 4] & 0x80) || (r[0x4030 / 4] & 0x103) != 0x103 ||
++        (r[0x8040 / 4] & 0x100) || r[0x8008 / 4] != 0x8010 ||
++        !(r[0x8018 / 4] & (1u << 28)) || !r[0x8010 / 4] || !bytes) {
++        timer_del(d->ssp_timer);
++    } else if (!timer_pending(d->ssp_timer)) {
++        int64_t ns = (int64_t)bytes * NANOSECONDS_PER_SECOND / (48000 * 8);
++        timer_mod(d->ssp_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
++                  MAX(ns, 1000000));
++    }
++}
++
++static void apl_ssp_period(void *opaque)
++{
++    IntelHDAState *d = opaque;
++    uint32_t *r = d->dsp_regs;
++
++    d->ssp_periods++;
++    if (r[0x8018 / 4] & 1) {
++        r[0x82c8 / 4] |= 1;
++        apl_ssp_irq(d);
++    }
++    apl_ssp_schedule(d);
++}
++
++static uint64_t apl_dsp_read(void *opaque, hwaddr off, unsigned size)
++{
++    IntelHDAState *d = opaque;
++    uint32_t *r = d->dsp_regs;
++    return r[off / 4] >> (8 * (off & 3));
++}
++
++static void apl_dsp_write(void *opaque, hwaddr off, uint64_t value,
++                          unsigned size)
++{
++    IntelHDAState *d = opaque;
++    uint32_t *r = d->dsp_regs;
++    unsigned shift = 8 * (off & 3);
++    uint32_t mask = MAKE_64BIT_MASK(shift, size * 8);
++    uint32_t v = (value << shift) & mask;
++    off &= ~3ULL;
++    switch (off) {
++    case 0x4: /* ADSPCS: current power state follows the requested cores. */
++        r[1] = (r[1] & ~mask) | v;
++        r[1] = (r[1] & 0x00ffffff) | ((r[1] & 0x30000) << 8);
++        break;
++    case 0x0c: /* Interrupt status registers are read-only. */
++    case 0x82c0 ... 0x8308:
++    case 0x8360:
++        return;
++    case 0x8310 ... 0x8330: /* DW DMA masks */
++    case 0x83a0: /* Channel enable: upper byte contains write strobes. */
++        mask = (v >> 8) & 0xff;
++        r[off / 4] = (r[off / 4] & ~mask) | (v & mask);
++        break;
++    case 0x8338 ... 0x8358: /* W1C */
++        if (off == 0x8340 && (r[0x82c8 / 4] & v & 1)) {
++            d->ssp_acks++;
++            if (d->ssp_acks == 1 || !(d->ssp_acks % 256)) {
++                fprintf(stderr, "APL SSP0 periods %u ack %u\n",
++                        d->ssp_periods, d->ssp_acks);
++            }
++        }
++        r[(off - 0x78) / 4] &= ~v;
++        break;
++    default:
++        r[off / 4] = (r[off / 4] & ~mask) | v;
++        break;
++    }
++    apl_ssp_irq(d);
++    apl_ssp_schedule(d);
++}
+ 
++static const MemoryRegionOps apl_dsp_ops = {
++    .read = apl_dsp_read,
++    .write = apl_dsp_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid = { .min_access_size = 1, .max_access_size = 4 },
++};
++
+ static void intel_hda_mmio_write(void *opaque, hwaddr addr, uint64_t val,
+                                  unsigned size)
+@@ -1050,5 +1165,15 @@
+     const IntelHDAReg *reg = intel_hda_reg_find(d, addr);
+ 
++    if (addr == 0x804 && d->dsp_regs) {
++        d->ppctl = val;
++        apl_ssp_irq(d);
++        apl_ssp_schedule(d);
++        return;
++    }
+     intel_hda_reg_write(d, reg, val, MAKE_64BIT_MASK(0, size * 8));
++    if (d->dsp_regs && addr == 0x08) {
++        apl_ssp_irq(d);
++        apl_ssp_schedule(d);
++    }
+ }
+ 
+@@ -1058,4 +1183,7 @@
+     const IntelHDAReg *reg = intel_hda_reg_find(d, addr);
+ 
++    if (addr == 0x804 && d->dsp_regs) {
++        return d->ppctl;
++    }
+     return intel_hda_reg_read(d, reg, MAKE_64BIT_MASK(0, size * 8));
+ }
+@@ -1080,4 +1208,11 @@
+ 
+     intel_hda_regs_reset(d);
++    if (d->dsp_regs) {
++        timer_del(d->ssp_timer);
++        d->ssp_acks = d->ssp_periods = 0;
++        d->ssp_irq = false;
++        d->ppctl = 0;
++        memset(d->dsp_regs, 0, 0x100000);
++    }
+     d->wall_base_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+ 
+@@ -1130,5 +1265,15 @@
+                              &d->mmio, 0, 0x2000);
+     memory_region_add_subregion(&d->container, 0x2000, &d->alias);
+-    pci_register_bar(&d->pci, 0, 0, &d->container);
++    if (pci_get_word(conf + PCI_DEVICE_ID) == 0x5a98) {
++        conf[PCI_CLASS_PROG] = 0x80;
++        pci_register_bar(pci, 0, PCI_BASE_ADDRESS_MEM_TYPE_64, &d->container);
++        d->ssp_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, apl_ssp_period, d);
++        d->dsp_regs = g_new0(uint32_t, 0x40000);
++        memory_region_init_io(&d->dsp, OBJECT(d), &apl_dsp_ops, d,
++                              "apl-audio-dsp", 0x100000);
++        pci_register_bar(pci, 4, PCI_BASE_ADDRESS_MEM_TYPE_64, &d->dsp);
++    } else {
++        pci_register_bar(&d->pci, 0, 0, &d->container);
++    }
+ 
+     hda_codec_bus_init(DEVICE(pci), &d->codecs, sizeof(d->codecs),
+@@ -1140,4 +1285,6 @@
+     IntelHDAState *d = INTEL_HDA(pci);
+ 
++    timer_free(d->ssp_timer);
++    g_free(d->dsp_regs);
+     msi_uninit(&d->pci);
+ }
+@@ -1323,4 +1470,18 @@
+ }
+ 
++static void intel_hda_class_init_apl(ObjectClass *oc, const void *data)
++{
++    PCIDeviceClass *pc = PCI_DEVICE_CLASS(oc);
++    pc->device_id = 0x5a98;
++    pc->revision = 0x0b;
++    set_bit(DEVICE_CATEGORY_SOUND, DEVICE_CLASS(oc)->categories);
++}
++
++static const TypeInfo intel_hda_info_apl = {
++    .name = "apollo-hda",
++    .parent = TYPE_INTEL_HDA_GENERIC,
++    .class_init = intel_hda_class_init_apl,
++};
++
+ static void intel_hda_register_types(void)
+ {
+@@ -1329,4 +1490,5 @@
+     type_register_static(&intel_hda_info_ich6);
+     type_register_static(&intel_hda_info_ich9);
++    type_register_static(&intel_hda_info_apl);
+     type_register_static(&hda_codec_device_type_info);
+     audio_register_model_with_cb("hda", "Intel HD Audio", intel_hda_and_codec_init);
+--- a/hw/i386/acpi-build.c
++++ b/hw/i386/acpi-build.c
+@@ -1674,4 +1674,14 @@
+     g_array_append_vals(table_data, rsvd10, sizeof(rsvd10)); /* Reserved */
+ 
++    if (intel_iommu->apl_igd) {
++        const uint8_t scope[] = { 1, 8, 0, 0, 0, 0, 2, 0 };
++        build_append_int_noprefix(table_data, 0, 2);
++        build_append_int_noprefix(table_data, 16 + sizeof(scope), 2);
++        build_append_int_noprefix(table_data, 0, 4);
++        build_append_int_noprefix(table_data, APL_GFX_IOMMU_ADDR, 8);
++        g_array_append_vals(table_data, scope, sizeof(scope));
++        g_array_set_size(scope_blob, 0);
++    }
++
+     /* 8.3 DMAR Remapping Hardware Unit Definition structure */
+     build_append_int_noprefix(table_data, 0, 2); /* Type */
+@@ -1680,5 +1690,5 @@
+                               16 + ioapic_scope_size + scope_blob->len, 2);
+     /* Flags */
+-    build_append_int_noprefix(table_data, 0 /* Don't include all pci device */ ,
++    build_append_int_noprefix(table_data, intel_iommu->apl_igd ? 1 : 0 ,
+                               1);
+     build_append_int_noprefix(table_data, 0 , 1); /* Reserved */
+@@ -1704,4 +1714,14 @@
+     g_array_free(scope_blob, true);
+ 
++    if (intel_iommu->apl_igd) {
++        /* IGD graphics stolen memory, PCI 00:02.0. */
++        const uint8_t scope[] = { 1, 8, 0, 0, 0, 0, 2, 0 };
++        build_append_int_noprefix(table_data, 1, 2);
++        build_append_int_noprefix(table_data, 24 + sizeof(scope), 2);
++        build_append_int_noprefix(table_data, 0, 4);
++        build_append_int_noprefix(table_data, 0x80800000, 8);
++        build_append_int_noprefix(table_data, 0x847fffff, 8);
++        g_array_append_vals(table_data, scope, sizeof(scope));
++    }
+     if (iommu->dt_supported) {
+         /* 8.5 Root Port ATS Capability Reporting Structure */
+@@ -2200,4 +2220,12 @@
+             .rsdt_tbl_offset = &rsdt,
+         };
++        unsigned xsdt;
++        if (object_resolve_path_type("", "apollo-host", NULL)) {
++            xsdt = tables_blob->len;
++            build_xsdt(tables_blob, tables->linker, table_offsets,
++                       oem_id, oem_table_id);
++            rsdp_data.revision = 2;
++            rsdp_data.xsdt_tbl_offset = &xsdt;
++        }
+         build_rsdp(tables->rsdp, tables->linker, &rsdp_data);
+     }
+--- a/hw/i386/intel_iommu.c
++++ b/hw/i386/intel_iommu.c
+@@ -4176,4 +4176,5 @@
+ 
+ static const Property vtd_properties[] = {
++    DEFINE_PROP_BOOL("x-apollo-igd", IntelIOMMUState, apl_igd, false),
+     DEFINE_PROP_UINT32("version", IntelIOMMUState, version, 0),
+     DEFINE_PROP_ON_OFF_AUTO("eim", IntelIOMMUState, intr_eim,
+@@ -5186,4 +5187,8 @@
+     IntelIOMMUState *s = INTEL_IOMMU_DEVICE(obj);
+ 
++    if (s->gfx) {
++        vtd_init(s->gfx);
++        vtd_address_space_refresh_all(s->gfx);
++    }
+     trace_vtd_reset_exit();
+     vtd_init(s);
+@@ -5198,4 +5203,7 @@
+     assert(0 <= devfn && devfn < PCI_DEVFN_MAX);
+ 
++    if (s->gfx && pci_bus_num(bus) == 0 && devfn == PCI_DEVFN(2, 0)) {
++        s = s->gfx;
++    }
+     vtd_as = vtd_find_add_as(s, bus, devfn, PCI_NO_PASID);
+     return &vtd_as->as;
+@@ -5616,16 +5624,6 @@
+ }
+ 
+-static void vtd_realize(DeviceState *dev, Error **errp)
+-{
+-    MachineState *ms = MACHINE(qdev_get_machine());
+-    PCMachineState *pcms = PC_MACHINE(ms);
+-    X86MachineState *x86ms = X86_MACHINE(ms);
+-    PCIBus *bus = pcms->pcibus;
+-    IntelIOMMUState *s = INTEL_IOMMU_DEVICE(dev);
+-
+-    if (!vtd_decide_config(s, errp)) {
+-        return;
+-    }
+-
++static void vtd_engine_init(IntelIOMMUState *s, hwaddr base)
++{
+     QLIST_INIT(&s->vtd_as_with_notifiers);
+     qemu_mutex_init(&s->iommu_lock);
+@@ -5633,5 +5631,5 @@
+                           "intel_iommu", DMAR_REG_SIZE);
+     memory_region_add_subregion(get_system_memory(),
+-                                Q35_HOST_BRIDGE_IOMMU_ADDR, &s->csrmem);
++                                base, &s->csrmem);
+ 
+     /* Create the shared memory regions by all devices */
+@@ -5656,4 +5654,28 @@
+                                                   g_free, vtd_hiod_destroy);
+     vtd_init(s);
++}
++
++static void vtd_realize(DeviceState *dev, Error **errp)
++{
++    MachineState *ms = MACHINE(qdev_get_machine());
++    PCMachineState *pcms = PC_MACHINE(ms);
++    X86MachineState *x86ms = X86_MACHINE(ms);
++    PCIBus *bus = pcms->pcibus;
++    IntelIOMMUState *s = INTEL_IOMMU_DEVICE(dev);
++
++    if (!vtd_decide_config(s, errp)) {
++        return;
++    }
++
++    if (s->apl_igd) {
++        s->gfx = INTEL_IOMMU_DEVICE(object_new(TYPE_INTEL_IOMMU_DEVICE));
++        s->gfx->aw_bits = s->aw_bits;
++        X86_IOMMU_DEVICE(s->gfx)->intr_supported = X86_IOMMU_DEVICE(s)->intr_supported;
++        if (!vtd_decide_config(s->gfx, errp)) {
++            return;
++        }
++        vtd_engine_init(s->gfx, APL_GFX_IOMMU_ADDR);
++    }
++    vtd_engine_init(s, Q35_HOST_BRIDGE_IOMMU_ADDR);
+     pci_setup_iommu(bus, &vtd_iommu_ops, dev);
+     /* Pseudo address space under root PCI bus. */
+--- a/include/hw/i386/intel_iommu.h
++++ b/include/hw/i386/intel_iommu.h
+@@ -258,4 +258,5 @@
+ 
+ /* The iommu (DMAR) device state struct */
++#define APL_GFX_IOMMU_ADDR 0xfed64000ULL
+ struct IntelIOMMUState {
+     X86IOMMUState x86_iommu;
+@@ -312,4 +313,6 @@
+     bool intr_eime;                 /* Extended interrupt mode enabled */
+     OnOffAuto intr_eim;             /* Toggle for EIM cabability */
++    bool apl_igd;
++    IntelIOMMUState *gfx;
+     uint8_t aw_bits;                /* Host/IOVA address width (in bits) */
+     uint8_t pasid;                  /* PASID supported in bits, 0 if not */
+--- a/hw/sd/sd.c
++++ b/hw/sd/sd.c
+@@ -180,4 +180,8 @@
+     uint32_t blk_len;
+     uint32_t multi_blk_cnt;
++    bool burst_reads;
++    uint8_t burst[256 * 1024];
++    uint32_t burst_len;
++    uint64_t burst_start;
+     uint32_t erase_start;
+     uint32_t erase_end;
+@@ -1117,4 +1121,23 @@
+ {
+     trace_sdcard_read_block(addr, len);
++    /* Coalesce sequential user-area reads within one counted CMD18.
++     * Each sector still goes through the SD and ADMA state machines. */
++    if (sd->burst_reads && sd->blk && sd->current_cmd == 18 &&
++        sd->multi_blk_cnt && len == 512 && sd_part_offset(sd) == 0) {
++        uint64_t offset = addr - sd->burst_start;
++
++        if (sd->burst_len >= len && offset <= sd->burst_len - len) {
++            memcpy(sd->data, sd->burst + offset, len);
++            return;
++        }
++        uint32_t bytes = MIN(sd->multi_blk_cnt, sizeof(sd->burst) / len) * len;
++        if (bytes > len && addr + bytes <= sd->size &&
++            blk_pread(sd->blk, addr, bytes, sd->burst, 0) == 0) {
++            sd->burst_start = addr;
++            sd->burst_len = bytes;
++            memcpy(sd->data, sd->burst, len);
++            return;
++        }
++    }
+     addr += sd_part_offset(sd);
+     if (!sd->blk || blk_pread(sd->blk, addr, len, sd->data, 0) < 0) {
+@@ -2610,4 +2633,5 @@
+ #endif
+ 
++    sd->burst_len = 0;
+     sd->current_cmd = rtype == sd_illegal ? 0 : req->cmd;
+ 
+@@ -2852,14 +2876,14 @@
+ 
+     case 18:  /* CMD18:  READ_MULTIPLE_BLOCK */
+-        /*
+-         * We will only read one byte at a time. We will be called again with
+-         * the remaining buffer.
+-         */
+-        length = 1;
++        /* A full-sector APL DMA request need not re-enter the card model
++         * once per byte. Preserve short reads and the other partitions. */
++        length = sd->burst_reads && !sd->data_offset && io_len == 512 &&
++                 length >= 512 && sd->multi_blk_cnt && !sd_part_offset(sd)
++                 ? 512 : 1;
+ 
+         if (sd->data_offset == 0) {
+             if (!address_in_range(sd, "READ_MULTIPLE_BLOCK",
+                                   sd->data_start, io_len)) {
+-                *value = dummy_byte;
++                memset(buf, dummy_byte, length);
+                 return length;
+             }
+@@ -2872,5 +2896,6 @@
+             }
+         }
+-        *value = sd->data[sd->data_offset++];
++        memcpy(value, sd->data + sd->data_offset, length);
++        sd->data_offset += length;
+ 
+         if (sd->data_offset >= io_len) {
+@@ -3214,4 +3239,5 @@
+ 
+ static const Property emmc_properties[] = {
++    DEFINE_PROP_BOOL("x-burst-reads", SDState, burst_reads, false),
+     DEFINE_PROP_UINT64("boot-partition-size", SDState, boot_part_size, 0),
+     DEFINE_PROP_UINT8("boot-config", SDState, boot_config, 0x0),
+--- a/hw/sd/sdhci.c
++++ b/hw/sd/sdhci.c
+@@ -334,5 +334,42 @@
+ 
+ #define BLOCK_SIZE_MASK (4 * KiB - 1)
++
++/* The lab sees an 8-lane, single-data-rate eMMC. Delay ADMA reads
++ * until their payload could fit on the programmed SDHCI 3.0 bus. */
++static bool apl_defer_read(SDHCIState *s, unsigned cmd)
++{
++    uint64_t base = FIELD_EX64(s->capareg, SDHC_CAPAB, BASECLKFREQ);
++    unsigned div = (s->clkcon >> 8) | ((s->clkcon & 0xc0) << 2);
++    unsigned count = 1;
++    unsigned required = SDHC_TRNS_DMA | SDHC_TRNS_READ;
++
++    if ((cmd != 17 && cmd != 18) || !base || s->sd_spec_version < 3 ||
++        (s->trnmod & required) != required || !(s->hostctl1 & SDHC_CTRL_8BITBUS) ||
++        (s->clkcon & (1u << 5)) ||
++        FIELD_EX32(s->hostctl2, SDHC_HOSTCTL2, UHS_MODE_SEL) ||
++        (s->blksize & BLOCK_SIZE_MASK) != 512 ||
++        SDHC_DMA_TYPE(s->hostctl1) != SDHC_CTRL_ADMA2_64 ||
++        !object_dynamic_cast(OBJECT(s), "apollo-emmc")) {
++        return false;
++    }
++    if (cmd == 18) {
++        if ((s->trnmod & (SDHC_TRNS_ACMD12 | SDHC_TRNS_ACMD23)) !=
++            SDHC_TRNS_ACMD23 || !(s->trnmod & SDHC_TRNS_MULTI)) {
++            return false;
++        }
++        count = s->sdmasysad & 0xffff; /* Auto CMD23 block count */
++        if (!count) {
++            return false;
++        }
++    }
+ 
++    /* Base clock in MHz, one byte per cycle. Zero selects no division. */
++    uint64_t cycles = (uint64_t)count * 512 * MAX(1u, div * 2);
++    int64_t ns = DIV_ROUND_UP(cycles * 1000, base);
++    s->prnsts |= SDHC_DATA_INHIBIT | SDHC_DAT_LINE_ACTIVE | SDHC_DOING_READ;
++    timer_mod(s->transfer_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + ns);
++    return true;
++}
++
+ static void sdhci_send_command(SDHCIState *s)
+ {
+@@ -347,4 +384,22 @@
+     request.arg = s->argument;
+ 
++    /* SDHCI 3.0 Auto CMD23. The ADMA host uses offset zero as Argument 2. */
++    if (s->sd_spec_version >= 3 && object_dynamic_cast(OBJECT(s), "apollo-emmc") &&
++        (s->trnmod & (SDHC_TRNS_ACMD12 | SDHC_TRNS_ACMD23)) == SDHC_TRNS_ACMD23 &&
++        (s->trnmod & SDHC_TRNS_MULTI) &&
++        (request.cmd == 18 || request.cmd == 25)) {
++        SDRequest count = { .cmd = 23, .arg = s->sdmasysad };
++        trace_sdhci_send_command(count.cmd, count.arg);
++        rlen = sdbus_do_command(&s->sdbus, &count, response, sizeof(response));
++        if (rlen != 4) {
++            trace_sdhci_error("no response to automatic CMD23");
++            s->acmd12errsts |= R_SDHC_ACMD12ERRSTS_TIMEOUT_ERR_MASK;
++            s->errintsts |= SDHC_EIS_CMD12ERR;
++            s->norintsts |= SDHC_NIS_ERR;
++            sdhci_update_irq(s);
++            return;
++        }
++    }
++
+     trace_sdhci_send_command(request.cmd, request.arg);
+     rlen = sdbus_do_command(&s->sdbus, &request, response, sizeof(response));
+@@ -388,5 +443,7 @@
+         (s->cmdreg & SDHC_CMD_DATA_PRESENT)) {
+         s->data_count = 0;
+-        sdhci_data_transfer(s);
++        if (!apl_defer_read(s, request.cmd)) {
++            sdhci_data_transfer(s);
++        }
+     }
+ }
+@@ -789,5 +846,7 @@
+     }
+ 
+-    for (i = 0; i < SDHC_ADMA_DESCS_PER_DELAY; ++i) {
++    unsigned limit = object_dynamic_cast(OBJECT(s), "apollo-emmc") ?
++                     32 : SDHC_ADMA_DESCS_PER_DELAY;
++    for (i = 0; i < limit; ++i) {
+         s->admaerr &= ~SDHC_ADMAERR_LENGTH_MISMATCH;
+ 
+@@ -817,4 +876,20 @@
+             if (s->trnmod & SDHC_TRNS_READ) {
+                 s->prnsts |= SDHC_DOING_READ;
++                /* A contiguous eMMC ADMA descriptor can be transferred as a
++                 * single transaction. Keep the FIFO path for partial blocks. */
++                if (block_size == 512 && !s->data_count && !(length % 512) &&
++                    (s->trnmod & SDHC_TRNS_ACMD23) &&
++                    s->blkcnt >= length / 512 &&
++                    (s->cmdreg >> 8 & 0x3f) == 18 &&
++                    object_dynamic_cast(OBJECT(s), "apollo-emmc")) {
++                    g_autofree uint8_t *batch = g_malloc0(length);
++                    sdbus_read_data(&s->sdbus, batch, length);
++                    res = dma_memory_write(s->dma_as, dscr.addr,
++                                           batch, length, attrs);
++                    if (res == MEMTX_OK && (s->trnmod & SDHC_TRNS_BLK_CNT_EN)) {
++                        s->blkcnt -= length / 512;
++                    }
++                    length = 0;
++                }
+                 while (length) {
+                     if (s->data_count == 0) {
+@@ -886,4 +961,10 @@
+                 }
+                 sdhci_update_irq(s);
++                /* Abort this ADMA transaction on a failed transfer. Retrying
++                 * a consumed card block would reuse the wrong descriptor. */
++                if (object_dynamic_cast(OBJECT(s), "apollo-emmc")) {
++                    trace_sdhci_error("Apollo Lake ADMA transfer failed");
++                    return;
++                }
+             } else {
+                 s->admasysaddr += dscr.incr;
+@@ -914,5 +995,4 @@
+         if (((s->trnmod & SDHC_TRNS_BLK_CNT_EN) &&
+                     (s->blkcnt == 0)) || (dscr.attr & SDHC_ADMA_ATTR_END)) {
+-            trace_sdhci_adma_transfer_completed();
+             if (length || ((dscr.attr & SDHC_ADMA_ATTR_END) &&
+                 (s->trnmod & SDHC_TRNS_BLK_CNT_EN) &&
+@@ -928,4 +1008,6 @@
+ 
+                 sdhci_update_irq(s);
++            } else {
++                trace_sdhci_adma_transfer_completed();
+             }
+             sdhci_end_transfer(s);
+@@ -1024,4 +1106,10 @@
+ static void sdhci_resume_pending_transfer(SDHCIState *s)
+ {
++    /* Polling a controller register must not complete the DMA early. */
++    if (object_dynamic_cast(OBJECT(s), "apollo-emmc") &&
++        timer_expire_time_ns(s->transfer_timer) >
++        qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL)) {
++        return;
++    }
+     timer_del(s->transfer_timer);
+     sdhci_data_transfer(s);
+@@ -1159,4 +1247,7 @@
+         break;
+     case SDHC_RESET_DATA:
++        if (object_dynamic_cast(OBJECT(s), "apollo-emmc")) {
++            timer_del(s->transfer_timer);
++        }
+         s->data_count = 0;
+         s->prnsts &= ~(SDHC_SPACE_AVAILABLE | SDHC_DATA_AVAILABLE |
+@@ -1246,5 +1337,7 @@
+         }
+ 
+-        MASKED_WRITE(s->trnmod, mask, value & SDHC_TRNMOD_MASK);
++        MASKED_WRITE(s->trnmod, mask, value & (SDHC_TRNMOD_MASK |
++                     (s->sd_spec_version >= 3 && object_dynamic_cast(OBJECT(s),
++                      "apollo-emmc") ? SDHC_TRNS_ACMD23 : 0)));
+         MASKED_WRITE(s->cmdreg, mask >> 16, value >> 16);
+ 
+--- a/hw/sd/sdhci-pci.c
++++ b/hw/sd/sdhci-pci.c
+@@ -84,2 +84,16 @@
+ 
+ DEFINE_TYPES(sdhci_pci_types)
++
++static void apollo_emmc_class_init(ObjectClass *oc, const void *data)
++{
++    PCIDeviceClass *pc = PCI_DEVICE_CLASS(oc);
++    pc->vendor_id = PCI_VENDOR_ID_INTEL;
++    pc->device_id = 0x5acc;
++}
++
++static const TypeInfo cluster_sdhci_types[] = {
++    { .name = "apollo-emmc", .parent = TYPE_PCI_SDHCI,
++      .class_init = apollo_emmc_class_init },
++};
++
++DEFINE_TYPES(cluster_sdhci_types)
+--- a/hw/char/serial-pci.c
++++ b/hw/char/serial-pci.c
+@@ -122,2 +122,68 @@
+ 
+ type_init(serial_pci_register_types)
++
++/* Minimal Intel LPSS UART facade over QEMU's 16550 device. */
++static uint64_t lpss_read(void *opaque, hwaddr offset, unsigned size)
++{
++    SerialState *s = opaque;
++    if (offset < 32 && !(offset & 3)) {
++        return serial_io_ops.read(s, offset >> 2, 1);
++    }
++    if (offset == 0x2fc) {
++        return 0x110; /* LPSS UART, no IDMA */
++    }
++    if (offset == 0x7c) {
++        return 2u | ((s->lsr & 0x40) ? 4u : 0u) | ((s->lsr & 1) ? 8u : 0u);
++    }
++    return 0;
++}
++
++static void lpss_write(void *opaque, hwaddr offset, uint64_t value,
++                       unsigned size)
++{
++    if (offset < 32 && !(offset & 3)) {
++        serial_io_ops.write(opaque, offset >> 2, value & 255, 1);
++    }
++}
++
++static const MemoryRegionOps lpss_ops = {
++    .read = lpss_read,
++    .write = lpss_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid = { .min_access_size = 1, .max_access_size = 4 },
++};
++
++static void lpss_realize(PCIDevice *dev, Error **errp)
++{
++    SerialState *s = &PCI_SERIAL(dev)->state;
++    if (!qdev_realize(DEVICE(s), NULL, errp)) {
++        return;
++    }
++    dev->config[PCI_CLASS_PROG] = 2;
++    dev->config[PCI_INTERRUPT_PIN] = 3;
++    s->irq = pci_allocate_irq(dev);
++    memory_region_init_io(&s->io, OBJECT(dev), &lpss_ops, s, "lpss", 4096);
++    pci_register_bar(dev, 0, PCI_BASE_ADDRESS_SPACE_MEMORY |
++                     PCI_BASE_ADDRESS_MEM_TYPE_64, &s->io);
++}
++
++static void lpss_class_init(ObjectClass *oc, const void *variant)
++{
++    PCIDeviceClass *pc = PCI_DEVICE_CLASS(oc);
++    pc->realize = lpss_realize;
++    pc->vendor_id = PCI_VENDOR_ID_INTEL;
++    pc->device_id = (uintptr_t)variant;
++}
++
++static const TypeInfo cluster_uart_types[] = {
++    { .name = "apollo-uart0", .parent = TYPE_PCI_SERIAL,
++      .class_init = lpss_class_init, .class_data = (void *)0x5abc },
++    { .name = "apollo-uart1", .parent = TYPE_PCI_SERIAL,
++      .class_init = lpss_class_init, .class_data = (void *)0x5abe },
++    { .name = "apollo-uart2", .parent = TYPE_PCI_SERIAL,
++      .class_init = lpss_class_init, .class_data = (void *)0x5ac0 },
++    { .name = "apollo-uart3", .parent = TYPE_PCI_SERIAL,
++      .class_init = lpss_class_init, .class_data = (void *)0x5aee },
++};
++
++DEFINE_TYPES(cluster_uart_types)
+--- a/target/i386/tcg/decode-new.c.inc
++++ b/target/i386/tcg/decode-new.c.inc
+@@ -2649,6 +2649,15 @@
+         if (s->prefix & PREFIX_VEX) {
+             goto illegal;
+         }
++        /* Legacy XMM operands still require the task's live FPU context. */
++        if (decode->op[0].unit == X86_OP_SSE ||
++            decode->op[1].unit == X86_OP_SSE ||
++            decode->op[2].unit == X86_OP_SSE) {
++            if (!(s->flags & HF_OSFXSR_MASK)) {
++                goto illegal;
++            }
++            break;
++        }
+         return true;
+     case 1:
+     case 2:
+--- a/target/i386/tcg/emit.c.inc
++++ b/target/i386/tcg/emit.c.inc
+@@ -4793,6 +4793,11 @@
+ 
+ static void gen_XRSTOR(DisasContext *s, X86DecodedInsn *decode)
+ {
++    if (s->flags & HF_TS_MASK) {
++        gen_NM_exception(s);
++        return;
++    }
++
+     TCGv_i64 features = tcg_temp_new_i64();
+ 
+     tcg_gen_concat_tl_i64(features, cpu_regs[R_EAX], cpu_regs[R_EDX]);
+@@ -4808,6 +4813,11 @@
+ 
+ static void gen_XSAVE(DisasContext *s, X86DecodedInsn *decode)
+ {
++    if (s->flags & HF_TS_MASK) {
++        gen_NM_exception(s);
++        return;
++    }
++
+     TCGv_i64 features = tcg_temp_new_i64();
+ 
+     tcg_gen_concat_tl_i64(features, cpu_regs[R_EAX], cpu_regs[R_EDX]);
+@@ -4816,6 +4826,11 @@
+ 
+ static void gen_XSAVEOPT(DisasContext *s, X86DecodedInsn *decode)
+ {
++    if (s->flags & HF_TS_MASK) {
++        gen_NM_exception(s);
++        return;
++    }
++
+     TCGv_i64 features = tcg_temp_new_i64();
+ 
+     tcg_gen_concat_tl_i64(features, cpu_regs[R_EAX], cpu_regs[R_EDX]);
+--- a/include/exec/memattrs.h
++++ b/include/exec/memattrs.h
+@@ -88,6 +88,7 @@
+ #define MEMTX_ERROR             (1U << 0) /* device returned an error */
+ #define MEMTX_DECODE_ERROR      (1U << 1) /* nothing at that address */
+ #define MEMTX_ACCESS_ERROR      (1U << 2) /* access denied */
++#define MEMTX_PARITY_ERROR      (1U << 3) /* synchronous parity or ECC fault */
+ typedef uint32_t MemTxResult;
+ 
+ #endif
+--- a/target/arm/tcg/tlb_helper.c
++++ b/target/arm/tcg/tlb_helper.c
+@@ -348,8 +348,12 @@
+     /* now we have a real cpu fault */
+     cpu_restore_state(cs, retaddr);
+ 
+-    fi.ea = arm_extabort_type(response);
+-    fi.type = ARMFault_SyncExternal;
++    if (response & MEMTX_PARITY_ERROR) {
++        fi.type = ARMFault_SyncParity;
++    } else {
++        fi.ea = arm_extabort_type(response);
++        fi.type = ARMFault_SyncExternal;
++    }
+     arm_deliver_fault(cpu, addr, access_type, mmu_idx, &fi);
+ }
+ 
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -2451,6 +2451,21 @@
+         return;
+     }
+ 
++    if (arm_feature(env, ARM_FEATURE_KSS_R5)) {
++        /* DDI 0460C, CP15 c6. Treat unused bits as unimplemented
++         * flops. Preserve the region enable and all access controls. */
++        switch (ri->opc2) {
++        case 0:
++            value &= 0xffffffe0;  /* DRBAR */
++            break;
++        case 2:
++            value &= 0xff3f;      /* DRSR */
++            break;
++        case 4:
++            value &= 0x173f;      /* DRACR */
++            break;
++        }
++    }
+     u32p += env->pmsav7.rnr[M_REG_NS];
+     tlb_flush(CPU(cpu)); /* Mappings may have changed - purge! */
+     *u32p = value;
+--- a/target/arm/cpu.h
++++ b/target/arm/cpu.h
+@@ -2177,6 +2177,7 @@
+      * CPU types added in future.
+      */
+     ARM_FEATURE_BACKCOMPAT_CNTFRQ, /* 62.5MHz timer default */
++    ARM_FEATURE_KSS_R5, /* Board-specific Cortex-R5F assumptions */
+ };
+ 
+ static inline int arm_feature(const CPUARMState *env, int feature)
+--- a/target/arm/tcg/translate.c
++++ b/target/arm/tcg/translate.c
+@@ -4486,8 +4486,21 @@
+         return false;
+     }
+     if (shift + width > 32) {
+-        /* UNPREDICTABLE; we choose to UNDEF */
+-        unallocated_encoding(s);
++        /* Architecturally UNPREDICTABLE. Only an explicit board model
++         * can select a barrel rotation instead of the default UNDEF. */
++        if (!arm_dc_feature(s, ARM_FEATURE_KSS_R5)) {
++            unallocated_encoding(s);
++            return true;
++        }
++        /* Barrel rotation followed by a signed or unsigned extract. */
++        tmp = load_reg(s, a->rn);
++        tcg_gen_rotri_i32(tmp, tmp, shift);
++        if (u) {
++            tcg_gen_extract_i32(tmp, tmp, 0, width);
++        } else {
++            tcg_gen_sextract_i32(tmp, tmp, 0, width);
++        }
++        store_reg(s, a->rd, tmp);
+         return true;
+     }
+ 
+--- a/target/arm/ptw.c
++++ b/target/arm/ptw.c
+@@ -2762,6 +2762,11 @@
+             rsize++;
+             rmask = (1ull << rsize) - 1;
+ 
++            if (arm_feature(env, ARM_FEATURE_KSS_R5)) {
++                /* A size-masked comparator still uses every subregion,
++                 * permission, execute-never and priority bit. */
++                base &= ~rmask;
++            }
+             if (base & rmask) {
+                 qemu_log_mask(LOG_GUEST_ERROR,
+                               "DRBAR[%d]: 0x%" PRIx32 " misaligned "
+--- a/hw/i2c/designware_i2c.c
++++ b/hw/i2c/designware_i2c.c
+@@ -315,7 +315,8 @@
+ static void dw_ic_data_cmd_reg_post_write(RegisterInfo *reg, uint64_t value)
+ {
+     DesignWareI2CState *s = DESIGNWARE_I2C(reg->opaque);
+-    int recv = !!(value & R_DW_IC_DATA_CMD_CMD_MASK);
++    bool recv = value & R_DW_IC_DATA_CMD_CMD_MASK;
++    bool active, start, restart;
+ 
+     s->regs[R_DW_IC_DATA_CMD] = 0; /* Register has no storage */
+ 
+@@ -336,11 +337,31 @@
+         return;
+     }
+ 
+-    /* Send the address if it hasn't been sent yet. */
+-    if (s->status == DW_I2C_STATUS_SENDING_ADDRESS) {
+-        int rv = i2c_start_transfer(s->bus,
+-                     ARRAY_FIELD_EX32(s->regs, DW_IC_TAR, ADDRESS), recv);
+-        if (rv) {
++    /*
++     * STOP leaves any RX bytes readable. Send the address again on the
++     * next command even if the driver leaves IC_ENABLE set. With restart
++     * enabled, changing direction also requires a repeated START before
++     * the first data byte of the new direction.
++     */
++    active = s->regs[R_DW_IC_STATUS] & R_DW_IC_STATUS_ACTIVITY_MASK;
++    start = !active || s->status == DW_I2C_STATUS_SENDING_ADDRESS;
++    restart = !start && (s->regs[R_DW_IC_CON] & R_DW_IC_CON_IC_RESTART_EN_MASK)
++        && ((value & R_DW_IC_DATA_CMD_RESTART_MASK) ||
++            recv != (s->status == DW_I2C_STATUS_RECEIVING));
++
++    if (start || restart) {
++        if (!active || restart) {
++            s->regs[R_DW_IC_STATUS] |= R_DW_IC_STATUS_ACTIVITY_MASK;
++            s->regs[R_DW_IC_RAW_INTR_STAT] |= DW_IC_INTR_ACTIVITY_MASK |
++                                              DW_IC_INTR_START_DET_MASK |
++                                              DW_IC_INTR_TX_EMPTY_MASK;
++            if (restart) {
++                s->regs[R_DW_IC_RAW_INTR_STAT] |= DW_IC_INTR_RESTART_DET_MASK;
++            }
++            dw_i2c_update_irq(s);
++        }
++        if (i2c_start_transfer(s->bus,
++                ARRAY_FIELD_EX32(s->regs, DW_IC_TAR, ADDRESS), recv)) {
+             dw_ic_tx_abort(s, R_DW_IC_TX_ABRT_SOURCE_7B_ADDR_NOACK_MASK);
+             return;
+         }
+@@ -358,24 +379,6 @@
+         dw_i2c_update_irq(s);
+     }
+ 
+-    /* Restart command */
+-    if (value & R_DW_IC_DATA_CMD_RESTART_MASK &&
+-            s->regs[R_DW_IC_CON] & R_DW_IC_CON_IC_RESTART_EN_MASK) {
+-        s->regs[R_DW_IC_RAW_INTR_STAT] |= DW_IC_INTR_RESTART_DET_MASK |
+-                                          DW_IC_INTR_START_DET_MASK |
+-                                          DW_IC_INTR_ACTIVITY_MASK;
+-        s->regs[R_DW_IC_STATUS] |= R_DW_IC_STATUS_ACTIVITY_MASK;
+-        dw_i2c_update_irq(s);
+-
+-        if (i2c_start_transfer(s->bus,
+-                    ARRAY_FIELD_EX32(s->regs, DW_IC_TAR, ADDRESS), recv)) {
+-            dw_ic_tx_abort(s, R_DW_IC_TX_ABRT_SOURCE_7B_ADDR_NOACK_MASK);
+-            return;
+-        }
+-
+-        s->status = recv ? DW_I2C_STATUS_RECEIVING : DW_I2C_STATUS_SENDING;
+-    }
+-
+     /* Receive data */
+     if (recv) {
+         g_assert(s->regs[R_DW_IC_RXFLR] == fifo8_num_used(&s->rx_fifo));
+@@ -401,7 +404,8 @@
+     if (value & R_DW_IC_DATA_CMD_STOP_MASK) {
+         s->regs[R_DW_IC_RAW_INTR_STAT] |= DW_IC_INTR_STOP_DET_MASK;
+         s->regs[R_DW_IC_STATUS] &= ~R_DW_IC_STATUS_ACTIVITY_MASK;
+-        s->regs[R_DW_IC_RAW_INTR_STAT] &= ~DW_IC_INTR_TX_EMPTY_MASK;
++        /* The synchronous TX FIFO is empty after the final byte. */
++        s->regs[R_DW_IC_RAW_INTR_STAT] |= DW_IC_INTR_TX_EMPTY_MASK;
+         i2c_end_transfer(s->bus);
+         dw_i2c_update_irq(s);
+     }
+@@ -497,6 +501,19 @@
+         return DESIGNWARE_I2C_TX_FIFO_SIZE - 1;
+     }
+ 
++    return value;
++}
++
++static uint64_t dw_ic_status_reg_post_read(RegisterInfo *reg, uint64_t value)
++{
++    DesignWareI2CState *s = DESIGNWARE_I2C(reg->opaque);
++
++    if (!fifo8_is_empty(&s->rx_fifo)) {
++        value |= R_DW_IC_STATUS_RFNE_MASK;
++    }
++    if (fifo8_is_full(&s->rx_fifo)) {
++        value |= R_DW_IC_STATUS_RFF_MASK;
++    }
+     return value;
+ }
+ 
+@@ -580,6 +597,7 @@
+         .pre_write = dw_ic_enable_reg_pre_write,
+         .post_write = dw_ic_enable_reg_post_write,
+     },{ .name  = "DW_IC_STATUS", .addr = A_DW_IC_STATUS,
++        .post_read = dw_ic_status_reg_post_read,
+         .reset =        0x6,
+         .ro    = 0xffffffff,
+     },{ .name  = "DW_IC_TXFLR", .addr = A_DW_IC_TXFLR,

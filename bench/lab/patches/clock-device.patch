@@ -1,0 +1,24 @@
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -3,6 +3,7 @@
+ #include "qapi/error.h"
+ #include "qemu/module.h"
+ #include "qemu/timer.h"
++#include "system/cpu-timers.h"
+ #include "qemu/crc-ccitt.h"
+ #include "hw/pci/pci_device.h"
+ #include "hw/i2c/i2c.h"
+@@ -979,6 +980,13 @@
+             clock_gettime(CLOCK_MONOTONIC, &host);
+             int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+             if (p->send_instruments) {
++                int64_t v1 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++                int64_t ticks = cpus_get_elapsed_ticks();
++                int64_t v2 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++                fprintf(stderr, "LAB_CLOCK host_ns=%" PRIu64 " v1_ns=%" PRId64
++                        " tsc=%" PRId64 " v2_ns=%" PRId64 " divisor=%u\n",
++                        (uint64_t)host.tv_sec * 1000000000 + host.tv_nsec,
++                        v1, ticks, v2, 1u << lab_clock_shift);
+                 p->instrument_due_ms = p->sample_ms + p->instrument_period_ms;
+             }
+             fprintf(stderr, "KSS %s us=%" PRIu64 " virtual_ms=%" PRId64

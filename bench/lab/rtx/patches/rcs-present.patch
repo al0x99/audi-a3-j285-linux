@@ -1,0 +1,294 @@
+diff --git a/hw/display/mmi_gfx.c b/hw/display/mmi_gfx.c
+index 066b50fe1ffde81c3d9c9d6de1303fa5ef3de813..9ee87bbcb76be1483a3237711f6bb65960cc4fae 100644
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -47,8 +47,24 @@
+     uint32_t context, crc;
+     bool valid;
+ } AplTarget;
+
++/*
++ * Private to a single RCS job. The key is the physical DMA page, including
++ * writes through a different PPGTT mapping. Only completed writes count.
++ */
++typedef struct {
++    uint64_t page;
++    int64_t last_us;
++} AplWrite;
++
++/* BQL only. These copies outlive invalidation of the original evidence. */
++typedef struct {
++    uint64_t pages[APL_A1_PAGES];
++    int64_t start_us, copied_us;
++    uint32_t tick, latch, crc;
++} AplWitness;
++
+ typedef struct BxtPool BxtPool;
+
+ typedef struct {
+     PCIDevice pci;
+@@ -68,8 +84,10 @@
+     BxtPool *raster_pool;
+     uint64_t parallel_draws, parallel_pixels;
+     unsigned recorded_changes, ccs_ops, observed_latches;
+     bool verify_plane;
++    bool rcs_witness;
++    GSList *witnesses;
+     unsigned target_count, target_next;
+     AplTarget *targets;
+     unsigned gt_accesses, gt_unknown, plane_changes;
+     uint32_t last_plane[6];
+@@ -354,11 +372,39 @@
+     }
+     return true;
+ }
+
++/*
++ * BQL. An incomplete mapping cannot identify all the pages scanned. Never
++ * substitute a newer, unretired target for the original APL proof.
++ */
++static void witness_scan(AplGfx *s, const AplTarget *t, unsigned matches,
++                         uint32_t crc, int64_t start_us, int64_t copied_us)
++{
++    bool join = matches == APL_A1_PAGES && s->rcs_active &&
++                s->rcs_busy && !s->rcs_cancel;
++
++    fprintf(stderr, "APL witness scan tick=%u latch=%u start_us=%" PRId64
++            " copied_us=%" PRId64 " join=%u mismatch=%u\n",
++            s->probe.ticks, s->probe.latches, start_us, copied_us, join,
++            matches != APL_A1_PAGES || t->crc != crc);
++    if (join) {
++        AplWitness *w = g_new(AplWitness, 1);
++
++        memcpy(w->pages, t->pages, sizeof(w->pages));
++        w->start_us = start_us;
++        w->copied_us = copied_us;
++        w->tick = s->probe.ticks;
++        w->latch = s->probe.latches;
++        w->crc = crc;
++        s->witnesses = g_slist_prepend(s->witnesses, w);
++    }
++}
++
+ /* Cross-check every DMA page of the completed PPGTT target against the
+  * latched GGTT range. The two addresses need not have the same value. */
+-static void verify_primary(AplGfx *s, uint32_t addr)
++static void verify_primary(AplGfx *s, uint32_t addr, int64_t start_us,
++                           int64_t copied_us)
+ {
+     uint8_t *ggtt = memory_region_get_ram_ptr(&s->gtt);
+     if ((uint64_t)addr + APL_A1_PAGES*4096 > (1ULL << 32)) {
+         return;
+@@ -379,8 +425,11 @@
+                 " pending=%x resets=%u\n", s->probe.ticks, s->frame[0], t->context,
+                 t->draws, t->address, addr, matches, APL_A1_PAGES, t->crc, crc,
+                 s->unsupported, s->probe.resets);
+         t->valid = false;
++        if (s->rcs_witness) {
++            witness_scan(s, t, matches, crc, start_us, copied_us);
++        }
+         break;
+     }
+ }
+
+@@ -426,8 +475,10 @@
+     }
+     if (!s->primary) {
+         s->primary = g_new(uint32_t, pixels);
+     }
++    int64_t start_us = s->rcs_witness ? g_get_monotonic_time() : 0;
++
+     if (!(x_tiled ? read_x_tiles(s, addr) :
+                       gtt_rw(s, addr, s->primary, pixels * 4, false))) {
+         display_state(s, APL_UNMAPPED, 0, 0);
+         if (!s->unmapped) {
+@@ -437,9 +488,11 @@
+         return;
+     }
+     if (s->verify_plane && x_tiled && s->target_count &&
+         s->observed_latches != s->probe.latches) {
+-        verify_primary(s, addr);
++        int64_t copied_us = s->rcs_witness ? g_get_monotonic_time() : 0;
++
++        verify_primary(s, addr, start_us, copied_us);
+     }
+     uint32_t initial = le32_to_cpu(s->primary[0]);
+     unsigned different = 0;
+     for (unsigned i = 1; i < pixels; i++) {
+@@ -583,8 +636,9 @@
+     uint32_t base, desc;
+     unsigned engine, budget, topology;
+     bool user_irq;
+     AplTarget *proof;
++    GHashTable *writes;
+ } GpuJob;
+
+ static bool ppgtt_page(GpuJob *job, uint64_t addr, bool write, uint64_t *page)
+ {
+@@ -659,8 +713,20 @@
+     s->target_next = (s->target_next + 1) % APL_PROOF_LIMIT;
+     s->target_count = MIN(s->target_count + 1, APL_PROOF_LIMIT);
+ }
+
++static void witness_write(GHashTable *writes, uint64_t page, int64_t now)
++{
++    AplWrite *entry = g_hash_table_lookup(writes, &page);
++
++    if (!entry) {
++        entry = g_new(AplWrite, 1);
++        entry->page = page;
++        g_hash_table_add(writes, entry);
++    }
++    entry->last_us = now;
++}
++
+ static bool ppgtt_rw(GpuJob *job, uint64_t addr, void *data, size_t n,
+                      bool write)
+ {
+     while (n) {
+@@ -672,8 +738,11 @@
+         if (!gpu_mem(job->s, (table & PAGE_MASK_48) + (addr & 4095),
+                      data, chunk, write)) {
+             return false;
+         }
++        if (write && job->writes) {
++            witness_write(job->writes, table, g_get_monotonic_time());
++        }
+         data = (uint8_t *)data + chunk;
+         addr += chunk;
+         n -= chunk;
+     }
+@@ -1399,8 +1468,57 @@
+     REG(base + 0x238) = port[2];
+     record_status(s, i, 1, 0);
+ }
+
++/*
++ * BQL after render_acquire. No scan ever waits for the worker. Before,
++ * during and after classify the LAST successful PPGTT write per page slot
++ * against the whole scan interval, not the read time of an individual tile.
++ * The final target may differ from earlier surfaces touched by this job.
++ */
++static void witness_join(GpuJob *job, int64_t start_us, int64_t drawn_us,
++                         int64_t resumed_us, bool retired)
++{
++    AplGfx *s = job->s;
++    const AplTarget *t = job->proof;
++    bool valid = t && t->valid;
++
++    for (GSList *link = s->witnesses; link; link = link->next) {
++        const AplWitness *w = link->data;
++        unsigned same = 0, before = 0, during = 0, after = 0;
++        int64_t last_us = 0;
++
++        for (unsigned i = 0; i < APL_A1_PAGES; i++) {
++            const AplWrite *entry = g_hash_table_lookup(job->writes,
++                                                        &w->pages[i]);
++
++            same += valid && t->pages[i] == w->pages[i];
++            if (entry) {
++                last_us = MAX(last_us, entry->last_us);
++                if (entry->last_us < w->start_us) {
++                    before++;
++                } else if (entry->last_us > w->copied_us) {
++                    after++;
++                } else {
++                    during++;
++                }
++            }
++        }
++        fprintf(stderr, "APL witness rcs tick=%u latch=%u ctx=%x"
++                " start_us=%" PRId64 " drawn_us=%" PRId64
++                " resumed_us=%" PRId64 " retired=%u valid=%u"
++                " ppgtt=%" PRIx64 " draws=%" PRIu64 " same=%u"
++                " crc=%08x equal=%u before=%u during=%u after=%u"
++                " last_us=%" PRId64 "\n",
++                w->tick, w->latch, job->desc, start_us, drawn_us,
++                resumed_us, retired, valid, job->render_target,
++                valid ? t->draws : 0, same, valid ? t->crc : 0,
++                valid && t->crc == w->crc, before, during, after, last_us);
++    }
++    g_slist_free_full(s->witnesses, g_free);
++    s->witnesses = NULL;
++}
++
+ /* Entered under the BQL. The render thread enters after render_release and
+  * holds the BQL again on return. */
+ static void execute_port(AplGfx *s, unsigned i, const uint32_t *port)
+ {
+@@ -1411,14 +1529,28 @@
+         uint32_t id = port[2 - 2 * j];
+         GpuJob job = { .s = s, .base = base, .engine = i, .desc = port[3 - 2 * j],
+                        .budget = 1u << 18 };
+         g_autofree AplTarget *proof = NULL;
++        g_autoptr(GHashTable) writes = NULL;
++        int64_t resumed_us = 0;
++
++        if (threaded && s->rcs_witness) {
++            writes = g_hash_table_new_full(g_int64_hash, g_int64_equal,
++                                           g_free, NULL);
++            job.writes = writes;
++        }
+         int64_t start_us = g_get_monotonic_time();
+         bool ok = run_context(&job);
+         int64_t drawn_us = g_get_monotonic_time();
+         proof = job.proof;
+         if (threaded) {
+             render_acquire(s);
++            if (writes) {
++                resumed_us = g_get_monotonic_time();
++                if (s->rcs_cancel || !ok) {
++                    witness_join(&job, start_us, drawn_us, resumed_us, false);
++                }
++            }
+         }
+         if (!i && s->rcs_cancel) {
+             return;
+         }
+@@ -1436,8 +1568,11 @@
+         record_status(s, i, more ? 0x14 : 0x18, id);
+         if (!i) {
+             render_time(s, start_us, drawn_us);
+         }
++        if (writes) {
++            witness_join(&job, start_us, drawn_us, resumed_us, true);
++        }
+         if (more && threaded) {
+             render_release(s);
+         }
+     }
+@@ -1918,8 +2053,14 @@
+
+ static void gfx_realize(PCIDevice *pci, Error **errp)
+ {
+     AplGfx *s = (AplGfx *)pci;
++    if (s->rcs_witness &&
++        (!s->verify_plane || !s->rcs_threaded || !s->probe.enabled)) {
++        error_setg(errp, "x-rcs-witness requires x-verify-plane,"
++                   " x-rcs-thread and x-scan-each");
++        return;
++    }
+     if (s->pixel8_mode > 2 || (s->pixel8_mode && !s->raster_workers)) {
+         error_setg(errp, "x-pixel8 requires staged workers, 0=off, 1=verify, 2=use");
+         return;
+     }
+@@ -2031,8 +2172,9 @@
+     memory_region_del_subregion(get_system_memory(), &s->stolen);
+     g_free(s->primary);
+     g_free(s->probe.previous);
+     g_free(s->targets);
++    g_slist_free_full(s->witnesses, g_free);
+     g_free(s->regs);
+     msi_uninit(pci);
+ }
+
+@@ -2051,8 +2193,9 @@
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+     DEFINE_PROP_UINT32("x-rcs-resume-us", AplGfx, resume_us, 100),
+     DEFINE_PROP_BOOL("x-rcs-thread", AplGfx, rcs_threaded, false),
++    DEFINE_PROP_BOOL("x-rcs-witness", AplGfx, rcs_witness, false),
+     DEFINE_PROP_BOOL("x-inspect-batch", AplGfx, inspect_batch, false),
+ };
+
+ static void gfx_init(ObjectClass *oc, const void *variant)

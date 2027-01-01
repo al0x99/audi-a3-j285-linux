@@ -1,0 +1,75 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -53,4 +53,6 @@
+     uint32_t *primary, last_scan;
+     bool captured, scanned[2], unmapped, live;
++    char *frame_dir;
++    int frame_dfd;
+     bool gt_port, pipeline_trace, gen9_rect, gen9_eu, inspect_batch;
+     unsigned rect_copies, rect_fills, traced_triangles;
+@@ -249,10 +251,13 @@
+ {
+     struct stat status;
+-    int fd = open("frame.req", O_WRONLY | O_NONBLOCK | O_NOFOLLOW);
++    int fd = openat(s->frame_dfd, "frame.req",
++                    O_WRONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+     if (fd < 0) {
+         return;
+     }
+     if (fstat(fd, &status) == 0 && S_ISREG(status.st_mode) &&
+-        status.st_nlink == 1 && !status.st_size && unlink("frame.req") == 0) {
++        status.st_nlink == 1 && !status.st_size && status.st_uid == geteuid() &&
++        unlinkat(s->frame_dfd, "frame.req", 0) == 0) {
++        gint64 start = g_get_monotonic_time();
+         uint32_t trailer[] = { cpu_to_le32(s->frame[0]), cpu_to_le32(different) };
+         size_t bytes = pixels * sizeof(uint32_t);
+@@ -260,4 +265,9 @@
+             qemu_write_full(fd, trailer, sizeof(trailer)) != sizeof(trailer)) {
+             fprintf(stderr, "APL display incomplete sample\n");
++        }
++        gint64 duration = g_get_monotonic_time() - start;
++        if (duration >= 50000) {
++            fprintf(stderr, "APL slow snapshot frame=%u start_us=%" G_GINT64_FORMAT
++                    " write_us=%" G_GINT64_FORMAT "\n", s->frame[0], start, duration);
+         }
+     }
+@@ -1696,4 +1706,17 @@
+         return;
+     }
++    s->frame_dfd = AT_FDCWD;
++    if (s->frame_dir) {
++        struct stat st;
++        int dfd = open(s->frame_dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++        if (dfd < 0 || fstat(dfd, &st) || st.st_uid != geteuid() || (st.st_mode & 077)) {
++            if (dfd >= 0) {
++                close(dfd);
++            }
++            error_setg(errp, "Expected a private frame request directory");
++            return;
++        }
++        s->frame_dfd = dfd;
++    }
+     s->status_fd = -1;
+     s->regs = g_new0(uint32_t, 4*MiB);
+@@ -1716,4 +1739,7 @@
+     pci->config[PCI_INTERRUPT_PIN]=1;
+     if (msi_init(pci, 0x90, 1, true, false, errp)) {
++        if (s->frame_dfd >= 0) {
++            close(s->frame_dfd);
++        }
+         return;
+     }
+@@ -1743,4 +1769,7 @@
+     }
+     timer_free(s->vblank);
++    if (s->frame_dfd >= 0) {
++        close(s->frame_dfd);
++    }
+     if (s->status_fd >= 0) {
+         close(s->status_fd);
+@@ -1757,4 +1786,5 @@
+ static const Property gfx_props[] = {
+     DEFINE_PROP_BOOL("x-live-frame", AplGfx, live, false),
++    DEFINE_PROP_STRING("x-frame-dir", AplGfx, frame_dir),
+     DEFINE_PROP_BOOL("x-scan-each", AplGfx, probe.enabled, false),
+     DEFINE_PROP_BOOL("x-gt-port", AplGfx, gt_port, false),

@@ -1,0 +1,129 @@
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -7,7 +7,8 @@
+ typedef struct {
+     BxtImage *image;
+     unsigned wrap_s, wrap_t;
+-    bool linear, uniform;
++    /* Keep both worker flags adjacent for one common-path check. */
++    bool uniform, y0_32, linear;
+     float uniform_rgba[4];
+ } BxtTexture;
+
+@@ -53,6 +54,39 @@
+     return p ? p : black;
+ }
+
++static inline void gen9_bilinear(float *result, unsigned mask,
++                                 float dx, float dy,
++                                 const uint8_t *a, const uint8_t *b,
++                                 const uint8_t *c, const uint8_t *d)
++{
++    result[0] = result[1] = result[2] = 0;
++    result[3] = 1;
++    for (; mask; mask &= mask - 1) {
++        unsigned ch = __builtin_ctz(mask);
++        float top = a[ch] + dx * (b[ch] - a[ch]);
++        float bottom = c[ch] + dx * (d[ch] - c[ch]);
++        result[ch] = (top + dy * (bottom - top)) * (1.0f / 255);
++    }
++}
++
++static inline void gen9_sample_y0_32(const uint8_t *page, float x, float y,
++                                     float *result, unsigned mask)
++{
++    x -= 0.5f;
++    y -= 0.5f;
++    int col = floorf(x), row = floorf(y);
++    float dx = x - col, dy = y - row;
++    unsigned i = gen9_wrap(col, 32, 2), j = gen9_wrap(row, 32, 2);
++
++    /* Each 512-byte Y0 column holds four RGBA8 texels per row.
++     * Outside either edge both taps clamp to the same texel. */
++    unsigned right = (i & 3) == 3 ? 512 - 12 : 4;
++    unsigned down = (unsigned)row < 31 ? 16 : 0;
++    const uint8_t *a = page + (i >> 2) * 512 + j * 16 + (i & 3) * 4;
++    const uint8_t *b = (unsigned)col < 31 ? a + right : a;
++    gen9_bilinear(result, mask & 15u, dx, dy, a, b, a + down, b + down);
++}
++
+ static void gen9_sample_mask(const BxtTexture *sampler, float u, float v,
+                              float *result, unsigned mask)
+ {
+@@ -63,12 +97,18 @@
+         sampler->image->failed = true;
+         return;
+     }
+-    if (sampler->uniform) {
+-        memcpy(result, sampler->uniform_rgba, sizeof(sampler->uniform_rgba));
+-        return;
++    if (unlikely(sampler->uniform || sampler->y0_32)) {
++        if (sampler->uniform) {
++            memcpy(result, sampler->uniform_rgba,
++                   sizeof(sampler->uniform_rgba));
++            return;
++        }
++        /* Empty masks still evaluate coordinates in the original path. */
++        if (!sampler->image->failed && (mask & 15u)) {
++            gen9_sample_y0_32(sampler->image->pages[0], x, y, result, mask);
++            return;
++        }
+     }
+-    result[0] = result[1] = result[2] = 0;
+-    result[3] = 1;
+     if (sampler->linear) {
+         x -= 0.5f;
+         y -= 0.5f;
+@@ -95,14 +135,11 @@
+             mask = (mask & 10u) | ((mask & 1u) << 2) | ((mask & 4u) >> 2);
+         }
+         mask &= (1u << src->cpp) - 1;
+-        for (; mask; mask &= mask - 1) {
+-            unsigned ch = __builtin_ctz(mask);
+-            float top = a[ch] + dx * (b[ch] - a[ch]);
+-            float bottom = c[ch] + dx * (d[ch] - c[ch]);
+-            result[ch] = (top + dy * (bottom - top)) * (1.0f / 255);
+-        }
++        gen9_bilinear(result, mask, dx, dy, a, b, c, d);
+     } else {
+         const uint8_t *p = gen9_texel(sampler, floorf(x), floorf(y));
++        result[0] = result[1] = result[2] = 0;
++        result[3] = 1;
+         for (unsigned ch = 0; ch < src->cpp; ++ch) {
+             result[ch] = p[ch] * (1.0f / 255);
+         }
+@@ -685,6 +722,22 @@
+     t->uniform = !img->failed;
+ }
+
++/* Check the immutable source once, after the worker drops its DMA handle. */
++static bool gen9_can_sample_y0_32(const BxtTexture *t)
++{
++    const BxtImage *img = t->image;
++    if (!img || img->job || img->failed || img->count != 1 ||
++        !img->pages || !img->pages[0]) {
++        return false;
++    }
++    const BxtSurface *s = &img->surf;
++    return !t->uniform && t->linear &&
++           t->wrap_s == 2 && t->wrap_t == 2 &&
++           s->tile == BXT_TILE_Y && s->fmt == BXT_RGBA8 && s->cpp == 4 &&
++           s->width == 32 && s->height == 32 && s->pitch == 128 &&
++           s->size == 4096 && s->channels == 0x977;
++}
++
+ static bool gen9_shade_batch(AplGfx *s, BxtRaster *r, const GArray *list)
+ {
+     uint64_t area = r->work;
+@@ -725,8 +778,10 @@
+         part->dst.job = NULL;
+         part->dst.dirty = dirty + i * r->dst.count;
+         for (unsigned j = 0; j < 2; ++j) {
++            BxtTexture *t = &part->textures[j];
+             part->src[j].job = NULL;
+-            part->textures[j].image = &part->src[j];
++            t->image = &part->src[j];
++            t->y0_32 = gen9_can_sample_y0_32(t);
+         }
+         part->row = i;
+         part->step = n;

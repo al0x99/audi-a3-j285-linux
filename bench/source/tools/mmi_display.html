@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audi MMI · Banco locale P3853</title>
+<style>
+@font-face { font-family: Audi; src: url(/fonts/AudiTypeDisplayHigh-Normal_13_ohne_Hints.ttf) }
+:root { color-scheme: dark; --panel: #000; --ink: #fff; --subtle: #acb1b5; }
+body { margin: 0; background: var(--panel); color: var(--ink); font: 16px Audi, sans-serif; overflow: hidden }
+main { position: fixed; inset: 0; display: grid }
+main.both {
+  /* Share the available height in proportion to each screen's native aspect ratio. */
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.243fr);
+  gap: 6px;
+  max-height: calc(84.36vw + 138px);
+  margin: auto;
+}
+main.cluster { grid-template-rows: minmax(0, 37.61vw) auto; align-content: center; gap: 6px }
+section, aside { display: grid; place-items: center }
+section { position: relative; overflow: hidden }
+.surface { position: absolute; width: 1540px; height: 720px; transform-origin: center }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--panel) }
+.map-switch { position: absolute; right: 40px; bottom: 40px; padding: 18px 26px; border-color: #47c9e8; color: #83e0f6; background: #080d11; font-size: 32px }
+.central-map { position: absolute; overflow: hidden }
+.surface.has-dialog :is(.central-map, .map-switch) { visibility: hidden }
+.central-map iframe { transform-origin: top left; transform: scale(var(--osm-scale)); width: calc(100% / var(--osm-scale)); height: calc(100% / var(--osm-scale)) }
+/* Use the transparent part of the PC cluster's own dial artwork in both VIEW modes. */
+.cluster-map {
+  position: absolute; inset: 0 0 2px;
+  clip-path: path('M17 250 Q17 204 58 180 Q225 78 459 13 Q470 10 485 18 L615 81 H1305 L1435 18 Q1450 10 1461 13 Q1695 78 1862 180 Q1903 204 1903 250 Q1897 434 1786 574 H134 Q23 434 17 250Z');
+  mask-image: linear-gradient(black,black), url(/decorators/pcsim_only/fake_tubes_gb.webp);
+  mask-composite: subtract;
+}
+.cluster-map.large-dials { mask-image: linear-gradient(black,black), url(/decorators/pcsim_only/fake_tubes_kb.webp) }
+.cluster-map iframe { transform-origin: top left; transform: scale(var(--map-scale)); width: calc(100% / var(--map-scale)); height: calc(100% / var(--map-scale)) }
+.gauges {
+  position: absolute; inset: 0 0 2px; z-index: 1; pointer-events: none;
+  --x: 322px; --y: 505px; --r: 159px;
+  background:
+    radial-gradient(circle at var(--x) var(--y), #000 var(--r), transparent calc(var(--r) + 2px)),
+    radial-gradient(circle at calc(100% - var(--x)) var(--y), #000 var(--r), transparent calc(var(--r) + 2px));
+}
+.gauges.large-dials { --x: 375px; --y: 371px; --r: 309px }
+.gauges.no-sample { background: var(--panel); display: grid; place-items: center }
+.gauges.no-sample > *, .gauges.no-sample::after { display: none }
+.gauges.no-sample::before { content: "In attesa dei dati"; position: static; text-align: center;
+  font-size: 46px; color: var(--subtle) }
+.gauges canvas { position: absolute; inset: 0 }
+.gauges .unit { position: absolute; top: calc(var(--y) + 29px); right: calc(var(--x) - 68px); text-align: center; width: 136px; color: #ccc; font-size: 21px }
+.gauges.large-dials .unit { top: calc(var(--y) + 50px); font-size: 24px }
+.gauges .course { position: absolute; top: 632px; left: 1166px; font-size: 34px; line-height: 51px }
+/* The PC backdrop includes a fixed FM frequency and illuminated warning lamps. */
+.gauges::before, .gauges::after { position: absolute; content: ""; background: #000; left: 610px; width: 700px; top: 70px; height: 74px }
+.gauges::after { top: 632px; height: 63px; z-index: -1 }
+.gauges .tab-labels { position: absolute; display: grid; grid-template-columns: 160px 164px 188px 176px; top: 70px; left: 616px; text-align: center; line-height: 72px; color: #bec4c9; font-size: 32px }
+.gauges .tab-labels [aria-current] { color: #fff }
+.gauges .vehicle-label { position: absolute; left: 690px; right: 690px; top: 537px; text-align: center; font-size: 34px }
+.gauges .vehicle-label strong { color: #ffcd33; margin-left: 18px }
+.gauges .vehicle-label.scale { top: 210px }
+nav footer .board-page { width: auto; max-width: 154px }
+.bench { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px }
+.bench button { flex: 0 0 auto; height: 36px; padding: 0 12px }
+.bench select { height: 36px; padding: 0 4px; background: #131517; font: inherit; border: 1px solid #505458 }
+.bench .gear { flex-shrink: 0 }
+.bench label { display: flex; flex: 1 1 0; align-items: center; min-width: 0; gap: 6px }
+.bench label[hidden], .bench[hidden] { display: none }
+.bench input { min-width: 0; flex: 1 1 auto; height: 32px; accent-color: #9acadc; cursor: pointer }
+.bench output { text-align: right; white-space: nowrap; flex-shrink: 0; min-width: 80px }
+.bench small { color: #c2c9cd; white-space: nowrap; font-size: 14px }
+.bench button[hidden] { display: none }
+.bench input[type=range] { width: 100% }
+@media (min-width: 761px) {
+  .bench label { flex-direction: column-reverse; gap: 0 }
+  .bench input { margin: 0; height: 20px; flex: none }
+  .bench output { text-align: center; font-size: 14px; line-height: 16px }
+}
+aside { position: absolute; inset: 0; background: var(--panel); text-align: center; padding: 12px }
+[hidden] { display: none }
+p { color: var(--subtle); line-height: 1.5; margin: 10px 0 }
+strong { font-size: clamp(22px, 3vw, 32px); font-weight: normal }
+button { font: inherit; background: transparent; padding: 10px 22px; color: inherit; border: solid 1px var(--subtle) }
+button:not(:disabled) { cursor: pointer }
+nav { display: grid; width: min(100%, 840px); justify-self: center; gap: 4px; padding: 3px 0 }
+nav div { display: flex; justify-content: center; gap: 4px }
+nav button { flex: 1; padding: 0 6px; height: 44px; border-color: #505458; background: #131517; touch-action: manipulation }
+nav button:focus-visible { outline: 2px solid white; outline-offset: -4px }
+nav button:active, nav button[aria-pressed=true] { background: #243039; border-color: #9acadc; box-shadow: inset 0 -2px #9acadc }
+nav button:disabled { opacity: .5 }
+nav kbd { color: #b6c4ca; font: 14px Audi, sans-serif; margin-left: 10px }
+nav output { color: #c2c9cd; text-align: center; font-size: 14px; line-height: 20px; min-height: 20px }
+nav footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px }
+nav footer output { text-align: left; text-wrap: balance }
+nav footer button { flex: none; min-height: 36px; height: auto; padding: 0 12px; font-size: 15px; color: #ffcd33 }
+nav footer a { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: 15px; color: #9acadc; text-decoration: none }
+nav footer a:hover, nav footer a:focus-visible { text-decoration: underline }
+nav footer select { font: inherit; max-width: 154px; height: 36px; border: 1px solid #505458; color: white; background: #131517; padding: 0 6px }
+nav footer .credit { font: 13px sans-serif; white-space: nowrap }
+nav footer [hidden] { display: none }
+nav .link-state { display: flex; align-items: center; gap: 7px; color: var(--ink); font-size: 14px; white-space: nowrap }
+.link-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #e6b458 }
+.link-state[data-ok=true]::before { background: #61dfbd }
+.native-detail { width: min(440px, calc(100vw - 66px)); background: #111518; border: 1px solid #525a5e; padding: 22px; color: var(--ink) }
+.native-detail::backdrop { background: rgb(0 0 0 / 72%) }
+.native-detail h2 { margin: 0 0 16px; font-size: 22px; font-weight: normal }
+.native-detail table { width: 100%; font-variant-numeric: tabular-nums; border-collapse: collapse }
+.native-detail th, .native-detail td { padding: 9px 0; border-bottom: 1px solid #394147; text-align: right }
+.native-detail th { font-weight: normal; color: #b6c4ca }
+.native-detail th:first-child { text-align: left }
+.native-detail p { font-size: 15px }
+.native-detail form { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; position: sticky; bottom: -22px; padding: 8px 0; background: #111518 }
+.native-detail form button:last-child { margin-left: auto }
+.native-detail:has(figure:not([hidden])) { width: min(590px, calc(100vw - 66px)); max-height: calc(100dvh - 75px) }
+@media (min-width: 741px) {
+  .native-detail:has(figure:not([hidden]) + figure:not([hidden])) { width: min(860px, calc(100vw - 66px)) }
+}
+.native-detail .frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px }
+.native-detail figure { margin: 0 }
+.native-detail img { display: block; width: 100%; aspect-ratio: 8/3; outline: 1px solid #525a5e; background: black }
+.native-detail figcaption { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; margin-top: 8px; font-size: 14px }
+.native-detail a { color: #9acadc }
+.native-detail [data-renderer] { border-top: 1px solid #394147; padding-top: 14px }
+nav footer:has(.link-state) { flex-wrap: wrap }
+nav footer:has(.link-state) output { flex: 1 1 154px }
+@media (max-width: 740px), (max-height: 740px) {
+  .native-detail { font-size: 14px }
+  .native-detail h2 { font-size: 20px; margin-bottom: 8px }
+  .native-detail th, .native-detail td { padding: 5px 0 }
+  .native-detail p { font-size: 14px; margin: 6px 0; line-height: 1.4 }
+  .native-detail [data-renderer] { padding-top: 6px }
+  .native-detail .frames { gap: 12px }
+  .native-detail form { margin-top: 6px }
+}
+@media (min-width: 741px) and (max-height: 740px) {
+  .native-detail:has(figure:not([hidden])) { width: min(860px, calc(100vw - 66px)); padding-block: 12px; max-height: calc(100dvh - 52px) }
+  .native-detail figure { width: min(100%, 430px); justify-self: center }
+  .native-detail form { bottom: -12px }
+}
+@media (max-width: 740px) {
+  .native-detail, .native-detail:has(figure:not([hidden])) { width: calc(100vw - 54px); max-height: calc(100dvh - 60px); padding: 14px; font-size: 14px }
+  .native-detail form { bottom: -14px }
+  .native-detail form button { min-height: 42px; padding: 0 8px; font-size: 14px }
+  nav footer:has(.credit:not([hidden]),button:not([hidden])) { flex-wrap: wrap; gap: 2px 6px; font-size: 14px }
+  nav footer:has(.credit:not([hidden]),button:not([hidden])) output { width: 100%; text-align: center }
+  nav footer:has(.link-state) { justify-content: center }
+  nav footer:has(.link-state) output { flex-basis: 100%; order: 1 }
+  nav footer:has(.link-state) .credit { order: 2 }
+  nav footer:has(button:not([hidden])) select { min-width: 0; width: 30% }
+  nav footer:has(.link-state) select.board-page { width: min(154px, 42%) }
+  nav footer button { padding: 0 6px; font-size: 14px }
+  nav footer .credit { width: 100%; justify-content: center; min-height: 22px }
+}
+nav [data-code^=Page], nav [data-code^=Arrow] { flex: 0 0 48px; font-size: 23px }
+@media (max-width: 760px) {
+  nav button { padding: 0 2px; font-size: 14px }
+  nav kbd { display: none }
+  nav [data-code^=Page], nav [data-code^=Arrow] { flex-basis: 40px }
+  main.both { max-height: calc(84.36vw + 184px) }
+  main.both:has(.cluster-map:not([hidden])) { max-height: calc(84.36vw + 212px) }
+  nav div:first-child { display: grid; grid-template-columns: repeat(4, 1fr) }
+  nav div:nth-child(2) { display: grid; grid-template-columns: 1fr 1.4fr 1fr 1.4fr }
+  main.both:has(.bench:not([hidden])) { max-height: calc(84.36vw + 374px) }
+  .bench { flex-wrap: wrap; gap: 0 8px; padding: 0 6px }
+  .bench small { flex: 1 1 100%; text-align: center; order: -1; line-height: 22px }
+  .bench button { padding: 0 6px }
+  .bench label { flex-basis: 100% }
+  .bench .gear + label { flex-basis: calc(100% - 88px) }
+  .bench output { min-width: 108px }
+}
+@media (max-height: 520px) {
+  nav { gap: 2px; padding: 0 }
+  nav button { height: 32px }
+  nav output { font-size: 12px; line-height: 16px; min-height: 16px }
+}
+</style>
+<main></main>
+<template>
+<section>
+<div class="surface"><iframe title="Display centrale Audi MMI"></iframe></div>
+<aside role="status">
+  <div>
+    <strong>Audi MMI</strong>
+    <p>Avvio del display in corso…</p>
+    <button hidden>Riprova</button>
+  </div>
+</aside>
+</section>
+</template>
+<script>
+const params = new URLSearchParams(location.search);
+const nativeBoard = location.port === '3856';
+const x86Viewer = location.port === '3857';
+const labView = nativeBoard || x86Viewer || location.port === '3853';
+const telemetry = window.parent !== window &&
+  (location.port === '29734' || (nativeBoard && location.pathname === '/display'));
+const mapAvailable = (labView && !x86Viewer) || telemetry;
+const mode = params.get('display');
+const main = document.querySelector('main');
+const template = document.querySelector('template');
+if (mode === 'both') {
+  document.title = 'Audi Virtual Cockpit + MMI · Banco locale P3853';
+  main.classList.add('both');
+} else if (mode === 'fpk') {
+  document.title = 'Audi Virtual Cockpit · Banco locale P3853';
+  main.classList.add('cluster');
+}
+// P3853's PC build maps these physical keyboard codes to steering wheel actions.
+const wheel = document.createElement('nav');
+wheel.setAttribute('aria-label', 'Comandi volante Audi');
+const wheelKeys = {PageUp:'PageUp', KeyV:'v', PageDown:'PageDown', KeyM:'m',
+  ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', Enter:'Enter', Backspace:'Backspace', KeyD:'d'};
+const clusterFrame = () => main.querySelector('iframe').contentWindow;
+const contexts = {native:'BC', radio:'Audio', media:'Audio', phone:'Phone', navi:'Navi'};
+const wheelOutput = document.createElement('output');
+const menus = ['BC', 'Audio', 'Phone', 'Navi'];
+const stageKeys = ['KeyV', 'PageUp', 'PageDown'];
+let instruction = '', connection = nativeBoard ? 'Vista PC' : '', selecting = false, paired = false;
+let radioEnabled = false, mediaEnabled = false;
+let nativeMonitor, renderStatus;
+let graphicsMode = 'pc', armFrame;
+function graphicsLabel() {
+  return {pc:'Vista PC', loading:'Avvio ESEL', arm:'Vista PC · ESEL ARM64', webgl:'Vista PC · WebGL'}[graphicsMode];
+}
+const graphics = nativeBoard ? {
+  preferArm: params.get('renderer') !== 'webgl',
+  current: async () => (await readPeer()).esel,
+  report: (mode, image) => {
+    armFrame = image;
+    if (mode !== graphicsMode) {
+      graphicsMode = mode;
+      showWheelState(graphicsLabel());
+      renderStatus?.();
+    }
+  }
+} : null;
+function monitorBoard(footer) {
+  const status = document.createElement('button');
+  status.className = 'link-state';
+  status.type = 'button';
+  status.setAttribute('aria-haspopup', 'dialog');
+  status.title = 'Stato dei due firmware e del video nativo';
+  footer.prepend(status);
+  const details = document.createElement('dialog');
+  details.className = 'native-detail';
+  details.setAttribute('aria-labelledby', 'board-title');
+  details.innerHTML = `
+    <h2 id="board-title">Quadro J285 e MMI</h2>
+    <table><thead><tr><th>Firmware</th><th>Segnali</th><th>Stati display</th></tr></thead>
+      <tbody><tr><th>J285 0088</th><td></td><td></td></tr>
+      <tr><th>MMI P3853</th><td></td><td></td></tr></tbody></table>
+    <p data-sync></p><p data-context hidden></p><p data-plane></p><p data-health hidden></p>
+    <p data-renderer></p>
+    <p>Comandi PC e dati di marcia simulati.</p>
+    <div class="frames">
+      <figure data-scene hidden>
+        <img alt="Scena 0088 disegnata da ESEL prima della composizione nel browser">
+        <figcaption><span>Scena 0088 · motore P3853</span><a data-export download="AU651-ESEL.png">Salva scena ARM64</a></figcaption>
+      </figure>
+      <figure data-scanout hidden>
+        <img alt="Fotogramma letto dalla memoria video del J285">
+        <figcaption><span></span><a download="J285.bmp">Salva BMP</a></figcaption>
+      </figure>
+    </div>
+    <form method="dialog">
+      <button type="button" data-read hidden>Leggi fotogramma</button>
+      <button>Chiudi</button>
+    </form>`;
+  document.body.append(details);
+  const scene = details.querySelector('[data-scene]');
+  const sceneLink = details.querySelector('[data-export]');
+  function clearScene() {
+    scene.hidden = true;
+    if (sceneLink.href) URL.revokeObjectURL(sceneLink.href);
+    sceneLink.removeAttribute('href');
+    scene.querySelector('img').removeAttribute('src');
+  }
+  renderStatus = () => {
+    details.querySelector('[data-renderer]').textContent = {
+      arm:'ESEL del MMI disegna le scene originali 0088 in una VM ARM64. Il browser aggiunge cornice, testi e OpenStreetMap.',
+      webgl:'Il browser disegna le scene del quadro in WebGL.',
+      pc:'La vista PC del MMI mostra i quadranti statici.',
+      loading:'Attendo il primo fotogramma dal motore ESEL del MMI.'
+    }[graphicsMode];
+    clearScene();
+    if (armFrame && details.open) {
+      sceneLink.href = URL.createObjectURL(armFrame);
+      scene.querySelector('img').src = sceneLink.href;
+      scene.hidden = false;
+    }
+  };
+  // The telemetry frame on a phone is shorter than the two comparison images and their status.
+  const releaseFrame = () => window.frameElement?.removeAttribute('data-native-detail');
+  window.addEventListener('pagehide', releaseFrame);
+  status.onclick = () => {
+    window.frameElement?.setAttribute('data-native-detail', '');
+    details.showModal();
+    renderStatus();
+  };
+  const cells = details.querySelectorAll('td');
+  const selection = details.querySelector('[data-context]');
+  const labels = {16:'Navigazione', 32:'Audio', 48:'Telefono', 176:'Quadro'};
+  const capture = details.querySelector('[data-read]');
+  const figure = details.querySelector('[data-scanout]');
+  const record = figure.querySelector('img');
+  const download = figure.querySelector('a');
+  let reading;
+  const clearFrame = () => {
+    figure.hidden = true;
+    if (record.src) URL.revokeObjectURL(record.src);
+    record.removeAttribute('src');
+    download.removeAttribute('href');
+  };
+  details.onclose = () => {
+    releaseFrame();
+    clearScene();
+    reading?.abort();
+    clearFrame();
+    capture.textContent = 'Leggi fotogramma';
+  };
+  capture.onclick = async () => {
+    capture.disabled = true;
+    capture.textContent = 'Lettura in corso…';
+    reading = new AbortController();
+    try {
+      const reply = await fetch('/j285/frame.bmp', {
+        headers: {'X-MMI-Frame': 'J285'}, signal: reading.signal, cache: 'no-store'
+      });
+      if (!reply.ok) throw new Error('No current scanout');
+      const n = reply.headers.get('X-J285-Frame');
+      const diff = reply.headers.get('X-J285-Different');
+      const blob = await reply.blob();
+      reading.signal.throwIfAborted();
+      clearFrame();
+      record.src = URL.createObjectURL(blob);
+      await record.decode();
+      reading.signal.throwIfAborted();
+      if (record.naturalWidth !== 1920 || record.naturalHeight !== 720) throw new Error('Unexpected mode');
+      download.href = record.src;
+      download.download = 'J285-' + n + '.bmp';
+      figure.querySelector('span').textContent = 'Video J285 n. ' + n + ' · ' +
+        (diff === '0' ? 'colore uniforme' : 'pixel diversi');
+      // Keep both downloads identical to the stills displayed during a moving trip.
+      renderStatus();
+      figure.hidden = false;
+      capture.textContent = 'Aggiorna fotogramma';
+    } catch {
+      clearFrame();
+      if (details.open) capture.textContent = 'Video non disponibile · Riprova';
+    } finally {
+      capture.disabled = false;
+      reading = null;
+    }
+  };
+  const update = peer => {
+    const active = peer?.ready === true;
+    capture.hidden = !peer?.capture;
+    status.dataset.ok = String(active);
+    status.textContent = active ? 'J285 sincronizzato' : peer ? 'J285 in attesa' : 'J285 scollegato';
+    const values = [peer?.j285?.beats, peer?.j285?.displays, peer?.mmi?.beats, peer?.mmi?.displays];
+    cells.forEach((cell, index) => { cell.textContent = String(values[index] ?? '–'); });
+    details.querySelector('[data-sync]').textContent = active ?
+      'Sincronizzazione seriale confermata.' : 'In attesa di entrambi i firmware.';
+    selection.hidden = !active || !Object.hasOwn(labels, peer.context);
+    if (!selection.hidden) {
+      selection.textContent = 'Dal MMI · ' + labels[peer.context] +
+        ([1, 2].includes(peer.view) ? ' · vista ' + peer.view : '');
+    }
+    const gpu = peer?.gpu;
+    const plane = {
+      off:'Il piano video del J285 è spento.',
+      unsupported:'Il formato video corrente non è supportato dal banco.',
+      unmapped:'Il piano video del J285 non è leggibile.',
+      uniform:gpu?.rgb === 0 ? 'Video J285 nero a 1920 × 720.' : 'Video J285 di colore uniforme a 1920 × 720.',
+      pixels:'Il video J285 contiene pixel diversi. Verifica il fotogramma.'
+    }[peer?.scanout] || 'Nessun campione recente dal video J285.';
+    const noDraws = gpu && !gpu.blockedMask && !gpu.direct && !gpu.indirect && gpu.empty;
+    details.querySelector('[data-plane]').textContent = plane + (noDraws ?
+      ' La GPU ha ricevuto solo comandi di disegno 3D vuoti.' : '');
+    const health = details.querySelector('[data-health]');
+    const boot = peer?.startup;
+    health.hidden = !boot;
+    if (boot) {
+      const report = [];
+      if (boot.stopped.length) report.push('Arresto durante l’avvio di ' + boot.stopped.join(', ') + '.');
+      if (boot.hmiTimeout) report.push('Tempo di avvio dell’interfaccia J285 scaduto.');
+      if (boot.audioTimeout) report.push('Tempo di avvio audio scaduto.');
+      if (boot.rejectedFiles) report.push('Verifica fallita per ' + boot.rejectedFiles + ' file.');
+      if (boot.resetRequests) report.push('Il firmware ha richiesto il riavvio.');
+      if (boot.linkErrors) report.push('Errori di collegamento degli shader ' + boot.linkErrors + '.');
+      health.hidden = report.length === 0;
+      health.textContent = report.join(' ');
+    }
+  };
+  update(null);
+  return update;
+}
+function showWheelState(state) {
+  connection = state;
+  const pending = wheel.querySelector('[data-code]:disabled');
+  const text = [connection, pending ? 'Avvio dei comandi del quadro…' : instruction].filter(Boolean).join(' · ');
+  if (wheelOutput.textContent !== text) wheelOutput.textContent = text;
+}
+function visibleSelection() {
+  const frame = clusterFrame();
+  const tubes = frame.document.querySelector('.fpk-tubes');
+  return {
+    menu: contexts[frame.location.hash.split('/')[2]],
+    view: tubes?.classList.contains('fpk-tubes--kb') ? 1 : 2
+  };
+}
+async function readPeer() {
+  const response = await fetch('/cluster', {signal: AbortSignal.timeout(1500)});
+  if (!response.ok) throw new Error('Display peer unavailable');
+  const peer = await response.json();
+  paired ||= peer.available && !nativeBoard;
+  nativeMonitor?.(peer);
+  radioEnabled = peer.radio === true;
+  mediaEnabled = peer.media === true;
+  return peer;
+}
+async function selectDisplay(action) {
+  if (selecting) return;
+  selecting = true;
+  try {
+    let peer = labView ? await readPeer() : null;
+    if (!paired) {
+      showWheelState(nativeBoard ? graphicsLabel() : 'Comandi PC');
+      if (stageKeys.includes(action)) pressWheel(action);
+      else {
+        const fpk = clusterFrame().debuggingService.fpk;
+        fpk.goToContext(fpk.FpkContext[action]);
+      }
+      return;
+    }
+    const startup = performance.now() + 18000;
+    while (!peer.ready && performance.now() < startup) {
+      showWheelState('VM in avvio');
+      await new Promise(resolve => setTimeout(resolve, 350));
+      peer = await readPeer();
+    }
+    if (!peer.ready) throw new Error('Display peer not synchronized');
+    // Choose the absolute target from this tab. The last MMI status can
+    // belong to a different display, especially after a context change.
+    const current = visibleSelection();
+    const index = menus.indexOf(current.menu);
+    const step = action === 'PageDown' ? 1 : -1;
+    const menu = menus.includes(action) ? action : action === 'KeyV' ? current.menu :
+      menus[(index + step + menus.length) % menus.length];
+    if (!menu) return;
+    const view = action === 'KeyV' ? 3 - current.view : current.view;
+    const reply = await fetch('/cluster/' + menu + view, {
+      method:'POST', headers:{'X-MMI-Control':'wheel'}, signal:AbortSignal.timeout(1500)
+    });
+    if (reply.status !== 202) throw new Error('Display request rejected');
+    const until = performance.now() + 3500;
+    while (performance.now() < until) {
+      await new Promise(resolve => setTimeout(resolve, 120));
+      const state = await readPeer();
+      const screen = visibleSelection();
+      if (state.ready && state.sent === peer.sent + 1 && state.answered === state.sent &&
+          state.observed === state.sent && screen.menu === menu && screen.view === view) {
+        showWheelState('Volante emulato');
+        return;
+      }
+    }
+    showWheelState('Cambio non confermato');
+  } catch {
+    showWheelState('VM non raggiungibile');
+  } finally {
+    selecting = false;
+  }
+}
+const mapLayer = document.createElement('div');
+mapLayer.className = 'cluster-map';
+mapLayer.hidden = true;
+let instruments, instrumentPanel;
+// Only readings returned by the PC clients feed telemetry instruments. The
+// route supplies the simulated compass bearing and the two map cursors.
+if (telemetry) window.setTelemetry = sample => {
+  instrumentPanel?.trip(sample && {...sample, course:routeSample?.course});
+};
+function syncGauges(surface, large, context, nativePage) {
+  if (!labView && !telemetry) return;
+  if (!instruments) {
+    instruments = import('/j285.js').then(module => module.instrumentPanel(wheel, telemetry || params.get('quadro') === 'j285', text => {
+      instruction = text || 'Quadro · VIEW cambia formato';
+      showWheelState(connection);
+    }, () => main.querySelector('.central-map iframe')?.contentWindow.routeView?.stop(), graphics, telemetry));
+  }
+  instruments.then(panel => {
+    if (!surface.isConnected) return;
+    if (instrumentPanel !== panel) {
+      instrumentPanel = panel;
+      if (!telemetry && routeSample && !routeSample.done) panel.trip(routeSample);
+    }
+    panel.attach(surface, large, context, nativePage);
+  }).catch(error => {
+    instruments = null;
+    console.warn('J285 display unavailable', error);
+  });
+}
+const city = document.createElement('select');
+city.setAttribute('aria-label', 'Città sulla mappa del quadro');
+city.hidden = true;
+const credit = document.createElement('a');
+credit.className = 'credit';
+credit.href = 'https://www.openstreetmap.org/copyright';
+credit.target = '_blank';
+credit.rel = 'noopener';
+credit.textContent = '© OpenStreetMap contributors';
+credit.hidden = true;
+const audio = document.createElement('audio');
+audio.preload = 'none';
+audio.volume = 0.2;
+const listen = document.createElement('button');
+listen.hidden = true;
+let audioProvider, subscriptions = [], output, listening = false, playFailed = false;
+function audioLabel() {
+  listen.hidden = !output;
+  listen.setAttribute('aria-pressed', String(listening));
+  listen.textContent = output ? (listening ? output.usb ? 'Silenzia' : 'Ferma' :
+    playFailed ? 'Riprova' : 'Ascolta') + ' ' + output.label : '';
+  listen.title = output?.usb ? 'Audio dei file di prova dalla chiavetta virtuale' :
+    'Diretta Internet della stazione FM selezionata';
+}
+function stopAudio(failed = false) {
+  listening = false;
+  playFailed = failed;
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  audioLabel();
+}
+function syncPlayback() {
+  if (!listening || !output) return;
+  const {url, usb, state, time} = output;
+  if (audio.getAttribute('src') !== url) {
+    audio.src = url;
+    if (usb && time) audio.currentTime = time;
+  }
+  if (usb && state !== 'PLAYING') {
+    audio.pause();
+    if (audio.readyState && Math.abs(audio.currentTime - time) >= 1) audio.currentTime = time;
+    return;
+  }
+  // The RUDI clock is in whole seconds. Ignore the normal sub-second drift.
+  const replay = usb && audio.ended && time === 0;
+  if (replay || (usb && audio.readyState && Math.abs(audio.currentTime - time) > 1.2)) audio.currentTime = time;
+  if (replay || (audio.paused && !audio.ended)) {
+    audio.play().catch(error => {
+      if (listening && output?.url === url && error.name !== 'AbortError') stopAudio(true);
+    });
+  }
+}
+audio.onerror = () => { if (listening) stopAudio(true); };
+audio.onended = () => { if (listening && !output?.usb) stopAudio(true); };
+listen.onclick = () => {
+  if (listening || !output) return stopAudio();
+  listening = true;
+  playFailed = false;
+  if (output.usb && output.state === 'PAUSED') output.controller.updatePlaybackState('PLAYING');
+  syncPlayback();
+  audioLabel();
+};
+function attachAudio(app) {
+  const providers = app.debuggingService?.refs?.providers;
+  const radio = providers?.find(p => p?.activeStation$);
+  const controller = providers?.find(p => p?.player$ && p?.updatePlaybackState);
+  const source = providers?.find(p => p?.activeSourceForTuner$);
+  const group = providers?.find(p => p?.activeGroup$);
+  const volume = providers?.find(p => p?.isMuted$);
+  if (!radio || !source || !group || !volume || (mediaEnabled && !controller)) return;
+  if (radio === audioProvider) return;
+  for (const sub of subscriptions) sub.unsubscribe();
+  subscriptions = [];
+  audioProvider = radio;
+  output = undefined;
+  stopAudio();
+  let station, tuner, activeGroup, medium, player;
+  // Only accept the selected station or an active player on the modeled USB.
+  // Never send browser requests to a URL chosen by the guest.
+  function updateSource() {
+    let next;
+    if (activeGroup === 'TUNER' && tuner && station?.isSelected && station.list === 'FM') {
+      const n = [1,2,3].find(i => station.name === 'Rai Radio ' + i && station.frequencyKhz === 90000 + i * 1000);
+      if (n) next = {label:'Rai ' + n, url:'https://icestreaming.rai.it/' + n + '.mp3'};
+    } else if (activeGroup === 'MEDIA' && medium?.type === 'USB' && medium.sourceState === 'ACTIVE' &&
+        medium.player?.id && medium.player.id === player?.id && /^TRACK(0[2-9]|10)?\.WAV$/.test(player.fileName)) {
+      next = {usb:true, label:'USB', url:'/usb/' + player.fileName, controller,
+        time:player.currentPlaytime ?? 0, state:player.playbackState};
+    }
+    const changed = output?.usb !== next?.usb || !next;
+    if (output?.url !== next?.url) playFailed = false;
+    output = next;
+    if (listening && changed) stopAudio();
+    else {
+      syncPlayback();
+      audioLabel();
+    }
+  }
+  function watch(stream, receive) {
+    subscriptions.push(stream.subscribe({
+      next(value) { receive(value); updateSource(); },
+      error() { output = undefined; stopAudio(); }
+    }));
+  }
+  watch(group.activeGroup$, item => { activeGroup = item?.type; });
+  watch(source.activeSourceForTuner$, item => { tuner = item?.type === 'FM' && item.sourceState === 'ACTIVE'; });
+  watch(radio.activeStation$, item => { station = item; });
+  watch(volume.isMuted$, muted => { audio.muted = !!muted; });
+  if (mediaEnabled) {
+    watch(source.activeSourceForMedia$, item => { medium = item; });
+    watch(controller.player$, item => { player = item; });
+  }
+}
+let routeData, routeSample;
+function clusterRoute() {
+  return mapLayer.firstElementChild?.contentWindow.routeView;
+}
+function syncMap(surface, show, largeDials) {
+  const changed = show && mapLayer.hidden;
+  if (show && mapLayer.parentElement !== surface) {
+    const embedded = document.createElement('iframe');
+    embedded.title = 'OpenStreetMap nel Virtual Cockpit';
+    embedded.src = '/osm?cockpit';
+    embedded.addEventListener('load', () => {
+      const view = embedded.contentWindow;
+      if (mapLayer.firstElementChild !== embedded || !view.clusterMap) return;
+      connectWheel(view);
+      city.replaceChildren(new Option('Città', ''));
+      city.options[0].disabled = true;
+      for (const name of view.clusterMap.cities) city.add(new Option(name, name));
+      city.value = view.clusterMap.city;
+      city.onchange = () => view.clusterMap.select(city.value);
+      view.addEventListener('mapmove', () => { city.value = view.clusterMap.city; });
+      if (routeData) {
+        view.routeView?.route(routeData);
+        view.routeView?.frame(routeSample);
+      }
+    });
+    mapLayer.replaceChildren(embedded);
+    surface.append(mapLayer);
+  }
+  mapLayer.classList.toggle('large-dials', largeDials);
+  mapLayer.hidden = city.hidden = credit.hidden = !show;
+  clusterFrame().document.documentElement.toggleAttribute('data-osm', show);
+  if (changed) requestAnimationFrame(() => clusterRoute()?.refresh());
+  const link = wheel.querySelector('footer a[href="/osm"]');
+  if (link) link.hidden = show;
+}
+// Audi renders popups below the main terminal. Reuse its destination rectangles
+// and its live DOM, so the browser still dispatches touches to the original UI.
+function connectPopups(app, surface) {
+  const providers = app.debuggingService?.refs?.providers;
+  const manager = providers?.find(p => p?.getVisualPopupsForDisplay && p?.displayManagement?.annotations$);
+  if (!manager) return false;
+  const doc = app.document;
+  const style = doc.createElement('style');
+  style.textContent = `
+    .context__popups[data-modal]::before {
+      content: ""; position: fixed; inset: 0; background: rgb(0 0 0 / 75%);
+    }`;
+  doc.head.append(style);
+  const placed = new Set();
+  let pending = 0;
+  function show() {
+    pending = 0;
+    const terminal = doc.getElementById('Terminal=AUDI_POPUPS');
+    // Measure the source terminal without the previous composition offset.
+    // A toast can change its text and size during a language transition.
+    for (const el of placed) el.style.removeProperty('translate');
+    placed.clear();
+    let modal = false;
+    for (const popup of manager.getVisualPopupsForDisplay('Driver_Display')) {
+      const el = doc.getElementById(popup.popupId);
+      if (!el || !terminal?.contains(el)) continue;
+      const source = popup.sourceRectProvider?.getRect();
+      const target = popup.targetRectProvider?.getRect();
+      if (!source?.w || !source.h || !target?.w || !target.h) continue;
+      el.style.translate = (target.x - source.x) + 'px ' + (target.y - source.y) + 'px';
+      placed.add(el);
+      modal ||= !!popup.popupBackground?.inputRegionRect;
+    }
+    terminal?.toggleAttribute('data-modal', modal);
+    surface.classList.toggle('has-dialog', modal);
+  }
+  const subscription = manager.displayManagement.annotations$.subscribe(() => {
+    if (!pending) pending = app.requestAnimationFrame(show);
+  });
+  app.addEventListener('pagehide', () => {
+    subscription.unsubscribe();
+    surface.classList.remove('has-dialog');
+  }, {once: true});
+  return true;
+}
+
+function installMap(display, surface) {
+  const opener = document.createElement('button');
+  opener.className = 'map-switch';
+  opener.textContent = 'Usa OpenStreetMap';
+  const center = document.createElement('div');
+  center.className = 'central-map';
+  center.hidden = opener.hidden = true;
+  surface.append(opener, center);
+  let useOsm = params.get('map') === 'osm';
+  let target, observer;
+  function show() {
+    const active = !!target && useOsm;
+    opener.hidden = !target || active;
+    center.hidden = !active;
+    if (!active) {
+      // In the combined view the driver can use Media while the cluster navigates.
+      if (mode !== 'both') center.firstElementChild?.contentWindow.routeView?.stop();
+      return;
+    }
+    // Keep Audi's real status bar and direct-access sidebar interactive.
+    const {x,y,width,height} = target.getBoundingClientRect();
+    Object.assign(center.style, {left:x+'px', top:y+'px', width:width+'px', height:height+'px'});
+    if (center.firstElementChild) {
+      requestAnimationFrame(() => center.firstElementChild?.contentWindow.routeView?.refresh());
+      return;
+    }
+    const frame = document.createElement('iframe');
+    frame.title = 'OpenStreetMap sul display centrale';
+    frame.addEventListener('load', () => {
+      const view = frame.contentWindow;
+      if (mode === 'both') connectWheel(view);
+      if (telemetry && view.routeView) {
+        view.routeView.openDrive = token => new WebSocket(
+          'ws://' + location.hostname + ':' + (nativeBoard ? 14716 : 14714) + '/route/' + token);
+      }
+      view.addEventListener('showhere', () => { useOsm = false; show(); });
+      view.addEventListener('triproute', event => {
+        routeData = event.detail;
+        routeSample = null;
+        if (!telemetry) instrumentPanel?.trip(null);
+        clusterRoute()?.route(routeData);
+        if (routeData && mode === 'both' && mapLayer.hidden) selectDisplay('Navi');
+      });
+      view.addEventListener('tripframe', event => {
+        routeSample = event.detail;
+        clusterRoute()?.frame(routeSample);
+        if (!telemetry) instrumentPanel?.trip(routeSample?.done ? null : routeSample);
+      });
+      view.addEventListener('triptracking', event => {
+        clusterRoute()?.track(event.detail.active, event.detail.overview);
+      });
+    });
+    frame.src = '/osm?central';
+    center.append(frame);
+  }
+  opener.onclick = () => { useOsm = true; show(); };
+  display.addEventListener('load', () => {
+    observer?.disconnect();
+    const doc = display.contentDocument;
+    function check() {
+      const screen = doc.location.hash === '#/main/navi/init' ? doc.getElementById('Screen:NAV_INIT') : null;
+      if (screen !== target) {
+        target = screen;
+        show();
+      }
+    }
+    observer = new MutationObserver(check);
+    observer.observe(doc.body, {subtree:true, childList:true, attributes:true, attributeFilter:['id']});
+    check();
+  });
+}
+function syncWheel(surface, largeDials) {
+  const frame = clusterFrame();
+  const path = frame.location.hash.split('/');
+  const context = contexts[path[2]];
+  const fpk = frame.debuggingService?.fpk;
+  for (const button of wheel.querySelectorAll('[data-context]')) {
+    button.disabled = !fpk?.goToContext || !Number.isInteger(fpk.FpkContext?.[button.dataset.context]);
+    button.setAttribute('aria-pressed', String(context === button.dataset.context));
+  }
+  const screen = frame.document.querySelector('au3-fpk-screen')?.id || '';
+  const waiting = mapAvailable && frame.location.hash === '#/fpk/navi/init' &&
+    screen === 'Screen:NAV_FPK_INIT' && CSS.supports('mask-composite', 'subtract');
+  syncMap(surface, waiting, largeDials);
+  syncGauges(surface, largeDials, context, frame.location.hash === '#/fpk/native' && screen === 'Screen: KOMBI_NATIVE');
+  instruction = waiting ? '↑ ↓ Zoom · HERE fermo' :
+    context === 'BC' ? 'Quadro · VIEW cambia formato' :
+    path.includes('source-selection') ? 'Sorgenti · ↑ ↓ per scegliere, OK per confermare' :
+    path.includes('radio') && path.includes('list') ? '↑ ↓ e OK per scegliere la stazione' :
+    path.includes('media') && mediaEnabled ? 'USB emulata · file audio di prova' :
+    context === 'Audio' ? 'Menu apre le sorgenti audio' :
+    context === 'Phone' && path.includes('not-connected') ? 'Nessun telefono collegato' :
+    path.includes('init') || screen.includes('_INIT') ? 'Inizializzazione in corso' :
+    'Comandi del volante';
+  showWheelState(connection);
+}
+function focusWheelMenu(frame, code) {
+  // The paired VM assigns the focus over KombiSync.
+  if (paired || !['KeyM','KeyD','ArrowUp','ArrowDown','Enter','Backspace'].includes(code)) return;
+  const fpk = frame.debuggingService?.fpk;
+  if (fpk?.FpkFocus?.MMI != null) fpk.manipulateFocus?.(fpk.FpkFocus.MMI);
+}
+function localWheel(code) {
+  if (!mapLayer.hidden && ['ArrowUp','ArrowDown'].includes(code)) {
+    mapLayer.firstElementChild.contentWindow.clusterMap?.zoom(code === 'ArrowUp' ? 1 : -1);
+    return true;
+  }
+  const frame = clusterFrame();
+  return frame.location.hash === '#/fpk/native' &&
+    frame.document.querySelector('au3-fpk-screen:empty')?.id === 'Screen: KOMBI_NATIVE' &&
+    instrumentPanel?.press(code);
+}
+function pressWheel(code) {
+  if (localWheel(code)) return;
+  const frame = clusterFrame();
+  const target = frame.document;
+  function send(type) {
+    if (frame.document !== target) return;
+    target.dispatchEvent(new frame.KeyboardEvent(type, {
+      code, key:wheelKeys[code], bubbles:true, cancelable:true
+    }));
+  }
+  focusWheelMenu(frame, code);
+  send('keydown');
+  setTimeout(() => send('keyup'), 100);
+}
+function forwardWheel(event) {
+  if (document.querySelector('.native-detail[open]') ||
+      !Object.hasOwn(wheelKeys, event.code) || event.defaultPrevented || event.isComposing ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      event.target?.isContentEditable || event.target?.closest?.('input,textarea,select,[role=textbox]') ||
+      (event.code === 'Enter' && event.target?.closest?.('button,a')) ||
+      wheel.querySelector('[data-code]:disabled')) return;
+  // Keep the central display's own list, editor and back shortcuts.
+  if (event.currentTarget !== window && event.currentTarget !== mapLayer.firstElementChild?.contentWindow &&
+      !['KeyV','PageUp','PageDown'].includes(event.code)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.type === 'keydown' && (!event.repeat || event.code.startsWith('Arrow'))) {
+    if (stageKeys.includes(event.code)) selectDisplay(event.code);
+    else pressWheel(event.code);
+  }
+}
+function connectWheel(target) {
+  for (const type of ['keydown','keyup']) target.addEventListener(type, forwardWheel, true);
+}
+if (mode === 'both' || mode === 'fpk') {
+  wheel.innerHTML = `
+    <div>
+      <button disabled data-context="BC">Quadro</button>
+      <button disabled data-context="Audio">Audio</button>
+      <button disabled data-context="Phone">Telefono</button>
+      <button disabled data-context="Navi">Navigazione</button>
+    </div>
+    <div>
+      <button disabled data-code="PageUp" aria-label="Precedente" title="Precedente (Pag↑)">‹</button>
+      <button disabled data-code="KeyV">VIEW<kbd>V</kbd></button>
+      <button disabled data-code="PageDown" aria-label="Successivo" title="Successivo (Pag↓)">›</button>
+      <button disabled data-code="KeyM">Menu<kbd>M</kbd></button>
+      <button disabled data-code="ArrowUp" aria-label="Rotella su">↑</button>
+      <button disabled data-code="Enter">OK<kbd>↵</kbd></button>
+      <button disabled data-code="ArrowDown" aria-label="Rotella giù">↓</button>
+      <button disabled data-code="Backspace">Indietro<kbd>⌫</kbd></button>
+    </div>`;
+  if (labView) {
+    const footer = document.createElement('footer');
+    footer.innerHTML = '<a href="/osm"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>OpenStreetMap</a>';
+    footer.prepend(wheelOutput);
+    footer.append(city, listen, credit, audio);
+    if (nativeBoard) nativeMonitor = monitorBoard(footer);
+    wheel.append(footer);
+    async function checkAudioLink() {
+      try {
+        const peer = await readPeer();
+        if (graphics?.preferArm) instrumentPanel?.renderer(peer.esel);
+        if (listening && !nativeBoard && !peer.ready) stopAudio();
+      } catch {
+        nativeMonitor?.(null);
+        if (listening) stopAudio();
+      }
+    }
+    checkAudioLink();
+    setInterval(() => { if (nativeBoard || listening || !radioEnabled) checkAudioLink(); }, 2500);
+  } else if (telemetry) {
+    const footer = document.createElement('footer');
+    footer.append(wheelOutput, city, credit);
+    wheel.append(footer);
+  } else wheel.append(wheelOutput);
+  for (const button of wheel.querySelectorAll('[data-context],[data-code]')) {
+    button.onclick = () => {
+      const {code, context} = button.dataset;
+      if (context || stageKeys.includes(code)) selectDisplay(context || code);
+      else pressWheel(code);
+    };
+  }
+  connectWheel(window);
+}
+// On a fresh guest ask the Audi language manager before the first dialog
+// is constructed. Never replace a choice already made in the MMI menu.
+function languageAtBoot() {
+  if (!labView) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const port = x86Viewer ? 14717 : nativeBoard ? 14716 : 14713;
+    const socket = new WebSocket('ws://' + location.hostname + ':' + port + '/');
+    const timer = setTimeout(() => finish(null), 1200);
+    function finish(locale) {
+      clearTimeout(timer);
+      resolve(locale);
+      if (socket.readyState < WebSocket.CLOSING) socket.close();
+    }
+    function send(requestId, service, path, body, command = 'retrieve') {
+      socket.send(JSON.stringify({type:'actionRequest', requestId, command, service, path, body, headers:null}));
+    }
+    socket.onerror = socket.onclose = () => finish(null);
+    socket.onopen = () => send(1, '/power', '/clamps', {});
+    socket.onmessage = event => {
+      let response;
+      try { response = JSON.parse(event.data); } catch { return finish(null); }
+      const {type, statusCode, requestId, body} = response || {};
+      if (type !== 'actionResponse' || statusCode !== 200) return finish(null);
+      if (requestId === 1) {
+        if (!Array.isArray(body?.data) || !body.data.some(row => row?.name === 'Clamp_15' && row.isActive)) return finish(null);
+        send(2, '/language', '/components', {search:{name:'componentGUI_Browser'}, autosubscribe:false});
+      } else if (requestId === 2) {
+        if (!Array.isArray(body?.data)) return finish(null);
+        const gui = body.data.find(row => row?.name === 'componentGUI_Browser');
+        if (/^[a-z]{2}_[A-Z]{2}$/.test(gui?.currentLanguage)) return finish(gui.currentLanguage);
+        if (mode === 'fpk' || gui?.state !== 'initial' || gui.requestedLanguage !== 'en_GB' ||
+            !Array.isArray(gui.availableLanguages) || !gui.availableLanguages.some(v => v?.language === 'it_IT')) return finish(null);
+        send(3, '/language', '/changeRequests', {
+          componentType:'graphicalUserInterface', newLanguage:'it_IT', newVoice:'default'
+        }, 'insert');
+      } else if (requestId === 3) finish('it_IT');
+    };
+  });
+}
+const bootLocale = languageAtBoot().catch(() => null);
+for (const variant of mode === 'both' ? ['fpk', '10'] : [mode]) {
+  const panel = template.content.firstElementChild.cloneNode(true);
+  main.append(panel);
+  mount(panel, variant);
+  if (variant === 'fpk') main.append(wheel);
+}
+
+async function mount(panel, variant) {
+  const nativeLocale = await bootLocale;
+  const locale = nativeLocale || 'it_IT';
+  const display = panel.querySelector('iframe');
+  const surface = panel.querySelector('.surface');
+  const loading = panel.querySelector('aside');
+  // The Audi app chooses its layout and translation catalog at boot.
+  const cluster = variant === 'fpk';
+  if (variant === '8') surface.style.width = '1280px';
+  if (cluster) {
+    wheelOutput.textContent = 'Avvio dei comandi del quadro…';
+    for (const control of wheel.querySelectorAll('[data-context],[data-code]')) control.disabled = true;
+    surface.style.width = '1920px';
+    surface.style.height = '722px';
+    display.title = 'Audi Virtual Cockpit · FPK in modalità PC';
+    loading.querySelector('strong').textContent = display.title;
+    display.addEventListener('load', () => {
+      // Suppress only the stock waiting text under the transparent dial cutouts.
+      const doc = display.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = 'html[data-osm] au3-fpk-screen[id="Screen:NAV_FPK_INIT"] {visibility:hidden}';
+      doc.head.append(style);
+      const localKeys = new Set();
+      display.contentWindow.addEventListener('keyup', event => {
+        if (event.isTrusted && localKeys.delete(event.code)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, true);
+      display.contentWindow.addEventListener('keydown', event => {
+        if (Object.hasOwn(wheelKeys, event.code) &&
+            (wheel.querySelector('[data-code]:disabled') || event.isComposing ||
+             event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+             event.target?.isContentEditable || event.target?.closest?.('input,textarea,select,[role=textbox]') ||
+             (event.repeat && !event.code.startsWith('Arrow')))) {
+          event.stopPropagation();
+        } else if (event.isTrusted && localWheel(event.code)) {
+          event.preventDefault();
+          event.stopPropagation();
+          localKeys.add(event.code);
+        } else if (event.isTrusted && stageKeys.includes(event.code)) {
+          event.preventDefault();
+          event.stopPropagation();
+          selectDisplay(event.code);
+        } else if (event.isTrusted) {
+          focusWheelMenu(display.contentWindow, event.code);
+        }
+      }, true);
+    });
+  } else if (mode === 'both') {
+    display.addEventListener('load', () => connectWheel(display.contentWindow));
+  }
+  if (!cluster && mapAvailable) installMap(display, surface);
+  function fit() {
+    const scale = Math.min(panel.clientWidth / surface.offsetWidth, panel.clientHeight / surface.offsetHeight);
+    surface.style.transform = 'scale(' + scale + ')';
+    if (cluster) surface.style.setProperty('--map-scale', Math.min(3.2, Math.max(1, 1 / scale)));
+    else surface.style.setProperty('--osm-scale', Math.min(3.1, Math.max(1, 1 / scale)));
+  }
+  fit();
+  display.src = cluster ? '/index.html#/fpk' : '/index.html#/main';
+  const sizing = new ResizeObserver(fit);
+  sizing.observe(panel);
+  let phase = 'start';
+  let lastClusterRoute;
+  let openMap = params.get('map') === 'osm';
+  let mapKeySent = false;
+  let languageStarted;
+  let languageRestored = false;
+  let missingSince;
+  let lastReturn = -Infinity;
+  let refreshStarted = 0;
+  let gridRequested = false;
+  let popupsConnected = false;
+  const start = performance.now();
+  const message = loading.querySelector('p');
+  const button = loading.querySelector('button');
+  function retry() {
+    stopStartup();
+    sizing.disconnect();
+    const next = template.content.firstElementChild.cloneNode(true);
+    panel.replaceWith(next);
+    mount(next, variant);
+  }
+  function reveal() {
+    loading.hidden = true;
+    if (!cluster) {
+      display.focus();
+      if (params.get('central') === 'map' && mapAvailable) showRoute('#/main/navi/init');
+      if (params.get('central') === 'tilt' && telemetry) showRoute('#/main/car/main/vehicle-monitor');
+    }
+  }
+  // Resolve against the Audi document, never the outer viewer's query string.
+  function showRoute(route) {
+    const target = new URL(display.contentWindow.location.href);
+    target.hash = route;
+    display.contentWindow.location.replace(target.href);
+  }
+  function update() {
+    const app = display.contentWindow;
+    const doc = display.contentDocument;
+    const language = app.debuggingService?.texttool;
+    const elapsed = performance.now() - start;
+    if (cluster) {
+      // The FPK app renders its own simulation backdrop and has no Home tiles.
+      if (languageStarted === undefined && language?.LangIds?.Italian && language.changeLang) {
+        phase = 'language';
+        languageStarted = elapsed;
+        if (!nativeLocale) language.changeLang(language.LangIds.Italian);
+      }
+      // On a cold start the native language provider may deliver its default
+      // after the initial PC selection. Reapply Italian once the default loads.
+      if (!nativeLocale && !languageRestored && languageStarted !== undefined && language?.changeLang && elapsed < 30000) {
+        const lateDefault = app.performance.getEntriesByType('resource').some(r =>
+          r.name.endsWith('/en_GB.json') && r.startTime > languageStarted && r.responseEnd > 0);
+        if (lateDefault) {
+          languageRestored = true;
+          language.changeLang(language.LangIds.Italian);
+        }
+      }
+      const tubes = doc?.querySelector('.fpk-tubes');
+      const screen = doc?.querySelector('au3-fpk-screen');
+      if (tubes && screen) {
+        if (radioEnabled) attachAudio(app);
+        missingSince = undefined;
+        const largeDials = tubes.classList.contains('fpk-tubes--kb');
+        if (!loading.hidden) {
+          // The gauge renderer can start while Audi waits for the first paint.
+          // Leave the steering buttons disabled until the PC API is ready.
+          if (telemetry || params.get('quadro') === 'j285') {
+            syncGauges(surface, largeDials, contexts[app.location.hash.split('/')[2]],
+              screen.id === 'Screen: KOMBI_NATIVE');
+          }
+          reveal();
+        }
+        if (phase !== 'ready') {
+          // Don't change context while Audi is rebuilding the translated screen.
+          const translated = (nativeLocale || phase === 'language') && app.performance.getEntriesByType('resource')
+            .some(r => r.name.endsWith('/' + locale + '.json') && r.responseEnd > 0);
+          // The PC shell handles steering keys before its context API is
+          // published. From BC, the previous menu is Navigation. Only use
+          // this transition when the user requested the map on startup.
+          const keyboardReady = translated && elapsed >= 6500 && doc.readyState === 'complete';
+          if (!keyboardReady && (languageStarted === undefined ? elapsed < 30000 :
+              !translated && elapsed - languageStarted < 6500)) return;
+          phase = 'ready';
+          for (const control of wheel.querySelectorAll('[data-code]')) control.disabled = false;
+          if (keyboardReady && openMap && (nativeBoard || telemetry) && !app.debuggingService?.fpk?.goToContext &&
+              app.location.hash === '#/fpk/native' && !mapKeySent) {
+            mapKeySent = true;
+            pressWheel('PageUp');
+          }
+        }
+        // The PC router uses pushState. The screen also appears before the FPK API.
+        const route = [app.location.hash, screen.id, largeDials,
+          typeof app.debuggingService?.fpk?.goToContext].join(':');
+        if (lastClusterRoute !== route) {
+          lastClusterRoute = route;
+          syncWheel(surface, largeDials);
+          const navi = wheel.querySelector('[data-context="Navi"]');
+          if (openMap && app.location.hash.startsWith('#/fpk/navi/')) {
+            openMap = false;
+          } else if (openMap && !navi.disabled) {
+            openMap = false;
+            navi.click();
+          }
+        }
+      } else {
+        if (!mapLayer.hidden) syncMap(surface, false, false);
+        lastClusterRoute = undefined;
+        missingSince ??= elapsed;
+        if (elapsed - missingSince < (phase === 'ready' ? 4000 : 30000)) return;
+        loading.hidden = false;
+        message.textContent = 'Il quadro non risponde. Puoi riavviarlo senza interrompere il display centrale.';
+        if (listening) stopAudio();
+        for (const control of wheel.querySelectorAll('[data-context],[data-code]')) control.disabled = true;
+        wheelOutput.textContent = 'Quadro in attesa';
+        lastClusterRoute = undefined;
+        if (phase === 'ready') phase = 'recovering';
+        button.onclick = retry;
+        button.hidden = false;
+      }
+      return;
+    }
+    if (labView && !popupsConnected) popupsConnected = connectPopups(app, surface);
+    const onHome = app.location.hash === '#/main/home';
+    const tile = doc?.querySelector('au3-home-screen-tile#Car .label__span');
+    const home = onHome && tile?.innerText;
+    const onOtherPage = !onHome && app.location.hash.startsWith('#/main/');
+    const translated = locale === 'it_IT' ? home === 'VETTURA' : !!home;
+    if (!nativeLocale && phase === 'start' && !translated && language?.LangIds?.Italian && language.changeLang) {
+      phase = 'language';
+      language.changeLang(language.LangIds.Italian);
+    }
+    // Once the display is interactive, never redirect an active user.
+    if (loading.hidden) {
+      if (phase !== 'start' || translated || elapsed > 180000) stopStartup();
+      return;
+    }
+    if (home && elapsed > 5000) {
+      button.textContent = 'Mostra il display';
+      button.onclick = reveal;
+      button.hidden = false;
+    } else if (elapsed > 45000) {
+      message.textContent = 'La Home non ha ancora risposto. Puoi attendere o riprovare.';
+      button.textContent = 'Riprova';
+      button.onclick = retry;
+      button.hidden = false;
+    } else {
+      button.hidden = true;
+    }
+    if (elapsed > 5000 && (home || elapsed <= 45000)) {
+      message.textContent = phase === 'start' && !home ? 'Apertura della Home…' : 'Caricamento dei testi in italiano…';
+    }
+    // On the wide display, Home initially shows widgets waiting for vehicle data.
+    if (home && !gridRequested) {
+      const pager = app.debuggingService?.refs?.providers?.find(p => typeof p?.toggleHomescreenState === 'function');
+      if (pager) {
+        pager.toggleHomescreenState('first-grid-page');
+        gridRequested = true;
+      }
+    }
+    // A native Italian boot can paint Home before the PC providers are ready.
+    if (home && labView && (!gridRequested || !popupsConnected) && elapsed < 6500) return;
+    if (home && (translated || elapsed > 90000)) {
+      reveal();
+      if (translated) stopStartup();
+      return;
+    }
+    // Audi restores the previous screen, which may be waiting for hardware.
+    // Only steer the router while the startup cover is still visible.
+    if (phase === 'refresh' && tile && elapsed - refreshStarted < 4000) return;
+    if (onOtherPage && elapsed - lastReturn > 3000) {
+      lastReturn = elapsed;
+      if (phase === 'refresh') phase = 'home';
+      showRoute('#/main/home');
+      return;
+    }
+    // The original UI translates static labels only when a view is created.
+    if (phase === 'language' && home && app.performance.getEntriesByType('resource').some(r => r.name.endsWith('/it_IT.json'))) {
+      phase = 'refresh';
+      refreshStarted = elapsed;
+      gridRequested = false;
+      lastReturn = -Infinity;
+      showRoute('#/main/home/language-change-dummy');
+    }
+  }
+  function stopStartup() {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', update);
+  }
+  const timer = setInterval(update, 250);
+  document.addEventListener('visibilitychange', update);
+}
+</script>
+</html>

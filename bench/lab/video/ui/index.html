@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video sul quadro</title>
+<link rel="stylesheet" href="/ui/player.css">
+<main>
+  <header>
+    <h1>Video sul quadro</h1>
+    <p id="origin"><b id="label">HYBRID</b> <span id="meaning"></span></p>
+  </header>
+
+  <section class="plane" aria-label="Quadro">
+    <canvas id="a1" width="1920" height="720" role="img" aria-label="Piano A1 del quadro"></canvas>
+    <p id="empty">Il quadro non trasmette ancora immagini</p>
+  </section>
+
+  <section class="transport" aria-label="Comandi del film">
+    <div class="line">
+      <output id="now">0:00</output>
+      <input id="position" type="range" min="0" max="100" value="0" step="0.1" aria-label="Posizione nel film">
+      <output id="left">-0:00</output>
+    </div>
+    <div class="line buttons">
+      <button data-command="previous">Precedente</button>
+      <button data-command="seek" data-value="-10" aria-label="Indietro di 10 secondi">-10 s</button>
+      <button id="play" class="main" data-command="toggle">Riproduci</button>
+      <button data-command="seek" data-value="10" aria-label="Avanti di 10 secondi">+10 s</button>
+      <button data-command="next">Successivo</button>
+      <label class="volume"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="80"></label>
+      <button id="mute" data-command="mute" aria-pressed="false">Muto</button>
+      <button id="listen" aria-pressed="false">Ascolta qui</button>
+    </div>
+  </section>
+
+  <section class="list" aria-labelledby="t-list">
+    <h2 id="t-list">Film</h2>
+    <ol id="films"></ol>
+  </section>
+
+  <section class="side" aria-labelledby="t-drive">
+    <h2 id="t-drive">In marcia</h2>
+    <p id="drive" role="status"></p>
+    <label class="check"><input id="bench" type="checkbox"> Opzione da banco: tieni l'immagine anche in marcia</label>
+    <fieldset id="mode"><legend>Immagine</legend>
+      <label><input type="radio" name="mode" value="fit">Intera</label><label><input type="radio" name="mode" value="fill">Riempi</label><label><input type="radio" name="mode" value="crop">Pixel reali</label>
+    </fieldset>
+    <fieldset id="wheel"><legend>Tasti del volante</legend>
+      <button data-command="key" data-value="up">Su</button><button data-command="key" data-value="ok">OK</button><button data-command="key" data-value="down">Giù</button><button data-command="key" data-value="view">VIEW</button>
+      <p id="focus"></p>
+    </fieldset>
+  </section>
+
+  <section class="measures" aria-labelledby="t-measures">
+    <h2 id="t-measures">Immagini al secondo</h2>
+    <dl>
+      <dt>Inviate dalla sorgente</dt><dd id="m-source"></dd>
+      <dt>Nuove su A1</dt><dd id="m-new"></dd>
+      <dt>Presentazioni del quadro</dt><dd id="m-a1"></dd>
+      <dt>Immagine rispetto al suono</dt><dd id="m-offset"></dd>
+      <dt>Scartate perché in ritardo</dt><dd id="m-dropped"></dd>
+    </dl>
+  </section>
+  <p id="error" role="alert"></p>
+</main>
+<script type="module" src="/ui/player.js"></script>
+</html>

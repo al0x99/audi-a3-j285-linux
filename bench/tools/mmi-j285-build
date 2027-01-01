@@ -1,0 +1,77 @@
+#!/bin/bash
+# Build the isolated J285 lab targets. Never replace the system QEMU.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+project=$PWD
+board=$project/.local-mmi/j285
+mkdir -p "$board"
+work=$(mktemp -d "$board/build.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+version=11.1.3
+name=qemu-$version
+archive=${J285_QEMU_SOURCE:-$work/$name.tar.xz}
+if [[ -z "${J285_QEMU_SOURCE:-}" ]]; then
+    curl -fsSL --proto '=https' --proto-redir '=https' --max-filesize 240000000 \
+        --connect-timeout 12 --retry 2 --max-time 600 -o "$archive" \
+        "https://download.qemu.org/$name.tar.xz"
+fi
+printf '5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22  %s\n' \
+    "$archive" | shasum -c -a 256 -
+tar -xJf "$archive" -C "$work" "$name"
+src=$work/$name
+patch -s -d "$src" -p1 < "$project/tools/$name-apl.patch"
+cp "$project/tools/mmi_usb_link.h" "$src/include/"
+cp "$project/tools/mmi_samv71.c" "$project/tools/mmi_kss.c" "$src/hw/arm/"
+cp "$project/tools/mmi_j285_usb.c" "$src/hw/usb/"
+cp "$project/tools/mmi_lpss.c" "$src/hw/i2c/"
+cp "$project/tools/mmi_gfx.c" "$project/tools/mmi_ipu.c" "$project/tools/mmi_gen9"{,_raster}.inc "$src/hw/display/"
+if [[ -n "${J285_IGA:-}" ]]; then
+    python3 -B "$project/tools/mmi_j285_eu.py" --iga "$J285_IGA" --output "$src/hw/display/mmi_eu_cache.inc"
+elif [[ -n "${J285_EU_CACHE:-}" ]]; then
+    install -m 600 "$J285_EU_CACHE" "$src/hw/display/mmi_eu_cache.inc"
+fi
+printf "\narm_common_ss.add(when: 'CONFIG_MPS2', if_true: files('mmi_samv71.c', 'mmi_kss.c'))\n" >> "$src/hw/arm/meson.build"
+printf "\nsystem_ss.add(when: 'CONFIG_USB_NETWORK', if_true: files('mmi_j285_usb.c'))\n" >> "$src/hw/usb/meson.build"
+printf "\nsystem_ss.add(when: 'CONFIG_PC', if_true: files('mmi_lpss.c'))\n" >> "$src/hw/i2c/meson.build"
+printf "\nsystem_ss.add(when: 'CONFIG_PC', if_true: files('mmi_gfx.c', 'mmi_ipu.c'))\n" >> "$src/hw/display/meson.build"
+printf '\nCONFIG_DESIGNWARE_I2C=y\n' >> "$src/configs/devices/x86_64-softmmu/default.mak"
+# QEMU's build venv stays offline after this step.
+cat > "$work/wheels.txt" <<'WHEELS'
+pip==26.3.1 --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb
+setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab
+packaging==26.4 --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+WHEELS
+python3 -m pip --isolated download --quiet --disable-pip-version-check --require-hashes \
+    --only-binary=:all: --dest "$src/python/wheels/" -r "$work/wheels.txt"
+mkdir "$work/build"
+cd "$work/build"
+fdt=(--enable-fdt=system)
+if command -v brew >/dev/null && dtc=$(brew --prefix dtc) && [[ -f "$dtc/include/libfdt.h" ]]; then
+    fdt+=("--extra-cflags=-I$dtc/include" "--extra-ldflags=-L$dtc/lib")
+fi
+"$src/configure" --target-list=x86_64-softmmu,arm-softmmu --prefix="$work/qemu" \
+    --disable-user --disable-werror --disable-debug-info --enable-plugins --enable-tcg \
+    --disable-hvf --disable-cocoa --disable-sdl --disable-gtk --disable-opengl \
+    --disable-virglrenderer --disable-vnc --disable-slirp --disable-docs --disable-tools \
+    --disable-guest-agent --disable-download --disable-capstone --audio-drv-list= \
+    --without-default-features "${fdt[@]}"
+nice -n 10 ninja -j "${JOBS:-4}" qemu-system-x86_64 qemu-system-arm
+./qemu-system-arm -machine help > "$work/boards"
+grep -q '^samv71-lab ' "$work/boards"
+grep -q '^kss-lab ' "$work/boards"
+./qemu-system-x86_64 -device help > "$work/models"
+for model in apollo-emmc apollo-uart{0,1,2,3} apollo-xhci sam-usb apollo-host \
+             apollo-505 apollo-500 apollo-hda apollo-i2c{0,1,2,3} apollo-spi{0,1}; do
+    grep -q "\"$model\"" "$work/models"
+done
+out=${J285_QEMU_OUT:-$board/qemu-apl}
+mkdir -p "$out"
+cp "$src"/pc-bios/{bios-256k,kvmvapic,multiboot_dma}.bin "$out/"
+cp "$src/include/plugins/qemu-plugin.h" "$out/"
+cp "$src/COPYING" "$out/"
+mv -f qemu-system-x86_64 "$out/qemu-system-x86_64"
+mv -f qemu-system-arm "$out/qemu-system-arm"
+"$out/qemu-system-x86_64" -version
+"$out/qemu-system-arm" -version

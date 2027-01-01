@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+url=http://127.0.0.1:3853/
+session=p3853-web
+if ! tmux has-session -t "=$session" 2>/dev/null; then
+    test -s .local-mmi/ivi.cpio || { echo 'Missing IVI ramdisk' >&2; exit 1; }
+    tmux new-session -d -s "$session" -x 160 -y 50 'exec python3 tools/mmi_web.py'
+fi
+curl --noproxy '*' -fs --retry 3 --retry-connrefused --retry-delay 1 --max-time 3 "$url" |
+    cmp -s - tools/mmi_display.html || { echo 'Unexpected or unavailable local display' >&2; exit 1; }
+echo "$url"

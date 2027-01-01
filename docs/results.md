@@ -509,7 +509,7 @@ Thirteen control units, including body, climate, lights and energy, run as one o
 
 ## Phone and navigation
 
-These tests combine the cluster with [LIVI](https://github.com/f-io/LIVI), an open source CarPlay and Android Auto head unit by Lasse Heitgres. No LIVI code is included here. Of 20 scenarios, **10 pass, 7 are partial and 3 are blocked** because they need a real iPhone. The six rows below are examples. A session can meet the duration check and still lose the centre image.
+These tests combine the cluster with [LIVI](https://github.com/f-io/LIVI), an open source CarPlay and Android Auto head unit by Lasse Heitgres. LIVI is not included here. The [adapters](../bench/lab/livi) that connect it to the bench are. Of 20 scenarios, **10 pass, 7 are partial and 3 are blocked** because they need a real iPhone. The six rows below are examples. A session can meet the duration check and still lose the centre image.
 
 | Scenario | State | Evidence and limit |
 |---|---|---|

@@ -1,0 +1,19 @@
+{
+  "name": "due-archi",
+  "title": "Due archi",
+  "note": "SIMULATED. Two open arcs with the map between them.",
+  "map": {"x": 560, "y": 96, "width": 800, "high": 540, "cx": 960, "cy": 380, "zoom": 720, "height": 140, "back": 119, "pitch": 0.62, "reach": 900, "fog": 90, "marker": 1.4},
+  "palettes": {
+    "night": {"back": "#0b1419", "text": "#f3f1ea", "soft": "#9fb0b6", "line": "#3d525b", "accent": "#ffa54a", "limit": "#e2513f", "good": "#7fdca4"},
+    "day": {"back": "#e9ebe6", "text": "#14252d", "soft": "#53666e", "line": "#a3b0b3", "accent": "#c8590a", "limit": "#b8271a", "good": "#1d7a47"}
+  },
+  "gauges": [
+    {"type": "arc", "value": "speed_kmh", "x": 280, "y": 372, "radius": 218, "from": 140, "to": 400, "max": 260, "step": 20, "every": 2},
+    {"type": "digits", "value": "speed_kmh", "x": 280, "y": 420, "size": 150, "align": "center", "unit": "km/h"},
+    {"type": "arc", "value": "tach_rpm", "x": 1640, "y": 372, "radius": 218, "from": 140, "to": 400, "max": 7000, "limit": 6000, "step": 1000, "every": 1, "scale": 1000},
+    {"type": "digits", "value": "gear", "x": 1640, "y": 420, "size": 150, "align": "center", "unit": "marcia"},
+    {"type": "bar", "value": "fuel_l", "x": 1510, "y": 668, "width": 260, "max": 50, "unit": "l", "label": "Benzina"},
+    {"type": "bar", "value": "coolant_c", "x": 150, "y": 668, "width": 260, "min": 50, "max": 130, "unit": "°C", "label": "Acqua"}
+  ],
+  "blocks": {"turn": [580, 116, 400], "media": null}
+}

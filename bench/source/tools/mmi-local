@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+case "${1:-debian}" in
+  debian) kernel=.local-mmi/linux
+          checksum=0c57da85c644612106cba32d3528151c73b752ad72eb0f20b898f677406e5e65 ;;
+  jammy)  kernel=.local-mmi/linux-jammy
+          checksum=75b6003ed539bc2cd916f2a4a16585e40017c36ac47902bc8cc7e2b1a35f6dea ;;
+  *) echo 'Usage: mmi-local [debian|jammy]' >&2; exit 2 ;;
+esac
+printf '%s  %s\n' "$checksum" "$kernel" | shasum -a 256 -c -
+test -s .local-mmi/ivi.cpio || { echo "Missing IVI ramdisk" >&2; exit 1; }
+exec qemu-system-aarch64 -name Audi-P3853 -machine virt,accel=hvf -cpu host \
+  -m 5120 -smp 2 -nodefaults -monitor none -display none -serial stdio \
+  -nic none -no-reboot -kernel "$kernel" -initrd .local-mmi/ivi.cpio \
+  -append 'console=ttyAMA0 rdinit=/init quiet panic=1'

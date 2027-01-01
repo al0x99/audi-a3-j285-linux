@@ -1,0 +1,122 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -100,6 +100,8 @@
+     GHashTable *state;
+     bool scan_cost;
+     ScanHistory scan_history;
++    uint32_t scan_count_mode;
++    uint64_t scan_count_calls;
+ } AplGfx;
+
+ #define REG(a) s->regs[(a) / 4]
+@@ -398,6 +400,62 @@
+     }
+ }
+
++#include "scan-count.inc"
++
++/* Use the original scalar loops unless mode 2 supplied both results. */
++static inline unsigned lab_scan_finish(AplGfx *s, unsigned pixels,
++                                       uint32_t initial, const LabScanCount *simd)
++{
++    unsigned different = 0;
++
++    if (simd) {
++        different = simd->different;
++    } else {
++        for (unsigned i = 1; i < pixels; i++) {
++            different += ((le32_to_cpu(s->primary[i]) ^ initial) & 0xffffff) != 0;
++        }
++    }
++    display_state(s, different ? APL_PIXELS : APL_UNIFORM, initial, different);
++    if (s->probe.enabled) {
++        ScanProbe *p = &s->probe;
++        p->reads++;
++        p->lit += different != 0 || (initial & 0xffffff) != 0;
++        p->nonuniform += different != 0;
++        if (simd) {
++            p->changes += simd->changed;
++        } else if (p->previous) {
++            for (unsigned i = 0; i < pixels; i++) {
++                if ((s->primary[i] ^ p->previous[i]) & cpu_to_le32(0xffffff)) {
++                    p->changes++;
++                    break;
++                }
++            }
++        }
++    }
++    return different;
++}
++
++/* Keep SIMD dispatch, timing and diagnostics out of the default path. */
++__attribute__((noinline))
++static unsigned lab_scan_enabled(AplGfx *s, unsigned pixels, uint32_t initial)
++{
++    LabScanCount simd;
++    const uint32_t *prev = s->probe.enabled ? s->probe.previous : NULL;
++    uint64_t scans = ++s->scan_count_calls;
++    bool sample = lab_scan_sample(scans);
++    int64_t start = sample ? g_get_monotonic_time() : 0;
++    bool counted = lab_scan_try(s->primary, prev, pixels, initial, &simd);
++    int64_t avx2_us = sample && counted ? g_get_monotonic_time() - start : -1;
++    uint32_t before = s->probe.changes;
++    const LabScanCount *fast = counted ? &simd : NULL;
++    unsigned different = lab_scan_finish(s, pixels, initial,
++                                         s->scan_count_mode == 2 ? fast : NULL);
++
++    lab_scan_report(s->scan_count_mode, scans, s->frame[0], fast, different,
++                    s->probe.changes != before, avx2_us);
++    return different;
++}
++
+ /* Measured 1920x720 XRGB8888 modes only, with no offset or rotation. */
+ static void read_primary(AplGfx *s, ScanCost *cost)
+ {
+@@ -453,25 +511,9 @@
+         }
+     }
+     uint32_t initial = le32_to_cpu(s->primary[0]);
+-    unsigned different = 0;
+-    for (unsigned i = 1; i < pixels; i++) {
+-        different += ((le32_to_cpu(s->primary[i]) ^ initial) & 0xffffff) != 0;
+-    }
+-    display_state(s, different ? APL_PIXELS : APL_UNIFORM, initial, different);
+-    if (s->probe.enabled) {
+-        ScanProbe *p = &s->probe;
+-        p->reads++;
+-        p->lit += different != 0 || (initial & 0xffffff) != 0;
+-        p->nonuniform += different != 0;
+-        if (p->previous) {
+-            for (unsigned i = 0; i < pixels; i++) {
+-                if ((s->primary[i] ^ p->previous[i]) & cpu_to_le32(0xffffff)) {
+-                    p->changes++;
+-                    break;
+-                }
+-            }
+-        }
+-    }
++    unsigned different = unlikely(s->scan_count_mode) ?
++                         lab_scan_enabled(s, pixels, initial) :
++                         lab_scan_finish(s, pixels, initial, NULL);
+     if (!s->scanned[x_tiled]) {
+         fprintf(stderr, "APL display 1920x720 %s XRGB8888\n",
+                 x_tiled ? "X-tiled" : "linear");
+@@ -1881,6 +1923,10 @@
+ static void gfx_realize(PCIDevice *pci, Error **errp)
+ {
+     AplGfx *s = (AplGfx *)pci;
++    if (s->scan_count_mode > 2) {
++        error_setg(errp, "x-scan-count expects 0=off, 1=verify, 2=use");
++        return;
++    }
+     if (s->pixel8_mode > 2 || (s->pixel8_mode && !s->raster_workers)) {
+         error_setg(errp, "x-pixel8 requires staged workers, 0=off, 1=verify, 2=use");
+         return;
+@@ -1975,6 +2021,7 @@
+     DEFINE_PROP_BOOL("x-live-frame", AplGfx, live, false),
+     DEFINE_PROP_STRING("x-frame-dir", AplGfx, frame_dir),
+     DEFINE_PROP_BOOL("x-scan-cost", AplGfx, scan_cost, false),
++    DEFINE_PROP_UINT32("x-scan-count", AplGfx, scan_count_mode, 0),
+     DEFINE_PROP_BOOL("x-scan-each", AplGfx, probe.enabled, false),
+     DEFINE_PROP_BOOL("x-gt-port", AplGfx, gt_port, false),
+     DEFINE_PROP_BOOL("x-pipeline-trace", AplGfx, pipeline_trace, false),

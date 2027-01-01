@@ -1,0 +1,18 @@
+{
+  "name": "orizzonte",
+  "title": "Orizzonte",
+  "note": "SIMULATED. The tachometer is the horizon of the map.",
+  "map": {"x": 0, "y": 0, "width": 1920, "high": 720, "cx": 960, "cy": 493, "zoom": 800, "height": 75, "back": 150, "pitch": 0.30, "reach": 1250, "fog": 120, "marker": 1.5},
+  "palettes": {
+    "night": {"back": "#0b1419", "text": "#f3f1ea", "soft": "#9fb0b6", "line": "#3d525b", "accent": "#ffa54a", "limit": "#e2513f", "good": "#7fdca4"},
+    "day": {"back": "#e9ebe6", "text": "#14252d", "soft": "#53666e", "line": "#a3b0b3", "accent": "#c8590a", "limit": "#b8271a", "good": "#1d7a47"}
+  },
+  "gauges": [
+    {"type": "ribbon", "value": "tach_rpm", "x": 150, "y": 246, "width": 1620, "max": 7000, "limit": 6000, "step": 1000, "unit": "giri/min × 1000"},
+    {"type": "digits", "value": "speed_kmh", "x": 960, "y": 176, "size": 190, "align": "center", "beside": 1, "unit": "km/h"},
+    {"type": "digits", "value": "gear", "x": 250, "y": 150, "size": 110, "align": "right", "beside": 1, "unit": "marcia"},
+    {"type": "bar", "value": "fuel_l", "x": 1500, "y": 668, "width": 270, "max": 50, "unit": "l", "label": "Benzina"},
+    {"type": "bar", "value": "coolant_c", "x": 150, "y": 668, "width": 270, "min": 50, "max": 130, "unit": "°C", "label": "Acqua"}
+  ],
+  "blocks": {"turn": [150, 330, 430], "media": [1370, 330, 400]}
+}

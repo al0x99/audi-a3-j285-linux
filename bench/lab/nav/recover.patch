@@ -1,0 +1,5 @@
+--- a/lab/navigation_session.py
++++ b/lab/navigation_session.py
+@@ -21 +21 @@
+-import bench_movie
++import nav_recovery as bench_movie

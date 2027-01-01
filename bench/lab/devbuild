@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Build the effective QEMU source of the msr profile with local edits and
+# install it as the separate -msr-dev- profile. Pinned profiles stay untouched.
+#
+#   lab/devbuild              compile and install, JOBS sets the parallelism
+#   lab/devbuild diff [PATHS] print the patch against the tagged source
+#   lab/devbuild apply FILE   apply such a patch to this source tree
+#   lab/devbuild git ARGS     any other git command on the QEMU source
+#   lab/devbuild init         tag the current source, main tree only
+set -euo pipefail
+umask 077
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1748390400 PYTHONNOUSERSITE=1 PYTHONHASHSEED=1
+cd "$(dirname "$0")/.."
+cache=$PWD/.local-mmi/linux
+tree=$cache/build-msr
+src=$tree/stage/qemu-11.1.3
+obj=$tree/stage/build
+out=$cache/bin/k29-kvm-memo-refresh-clock-ipu-simd-scan-serial-msr-dev-dac
+source_git() { git --git-dir="$tree/source.git" --work-tree="$src" -c user.name="Audi A3 Lab" -c user.email=lab@localhost "$@"; }
+
+case ${1:-build} in
+    init)
+        [[ ! -e $tree/source.git ]] || { echo "Source already tagged" >&2; exit 2; }
+        git init -q --bare "$tree/source.git"
+        printf '/%s/\n' roms pc-bios tests docs po subprojects python contrib > "$tree/source.git/info/exclude"
+        source_git config core.bare false
+        source_git add -A && source_git commit -q -m "Effective msr source" && source_git tag base
+        ;;
+    diff) shift; source_git add -A -N . && source_git diff base -- "$@" ;;
+    apply) (cd "$src" && patch --batch --forward --fuzz=0 -p1) < "$2" ;;
+    git) shift; source_git "$@" ;;
+    build)
+        nice -n 5 ninja -C "$obj" -j "${JOBS:-16}" qemu-system-x86_64 qemu-system-arm
+        mkdir -p "$out"
+        cp "$src"/pc-bios/{bios-256k,kvmvapic,multiboot_dma}.bin "$src/include/plugins/qemu-plugin.h" "$src/COPYING" "$out/"
+        cp "$src/hw/display/mmi_gfx.c" "$out/mmi_gfx.c"
+        for binary in qemu-system-{x86_64,arm}; do
+            install -m 700 "$obj/$binary" "$out/$binary.new" && mv "$out/$binary.new" "$out/$binary"
+        done
+        { echo "base=$(source_git rev-parse base)"; source_git diff base | sha256sum | sed 's/ .*/  local.patch/'; } > "$out/provenance"
+        (cd "$out" && sha256sum qemu-system-* ./*.bin ./*.h ./*.c provenance > MANIFEST)
+        "$out/qemu-system-x86_64" -version | head -1
+        ;;
+    *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

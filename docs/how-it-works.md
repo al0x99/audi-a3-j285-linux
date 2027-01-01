@@ -15,7 +15,7 @@ The A3 that started this project reports **4398** for its centre unit. Those fou
 
 | Source | What you see | How to check it |
 |---|---|---|
-| [Bench recording](media/hero.webp) | The cluster software draws the needles and menus around a simulated map, music and call. | [Read the measurements](results.md#cluster). The firmware and the bench that runs it are private. |
+| [Bench recording](media/hero.webp) | The cluster software draws the needles and menus around a simulated map, music and call. | [Read the measurements](results.md#cluster). The [bench code](../bench/README.md) is public. The firmware is not. |
 | [Browser demo](https://al0x99.github.io/audi-mmi-cockpit/drive/) | A dashboard drawn in Canvas responds to the Python vehicle model. | [Drive it locally](../README.md#try-the-vehicle-model) or inspect the [model](drive/model). |
 | [Synthetic PNGs](results.md#try-the-frame-counter-check) | A square moves while extra rows of control data change. | [Run the counter](../README.md#try-a-pixel-check) and compare the full frame with the visible area. |
 | [Owner reports](https://al0x99.github.io/audi-mmi-cockpit/navigation/) | Drivers describe the screens in their own cars. | [Read a report](firmware.md#reading-a-phone-report) and follow its source. |

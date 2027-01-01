@@ -1,0 +1,157 @@
+--- a/lab/ivi_sys.py
++++ b/lab/ivi_sys.py
+@@ -28,18 +28,17 @@
+ PAIR = ("sys", "ivi")
+
+
+-def settings(system):
++def settings(system, iviroot):
+     profile = json.loads(system.read("etc/enforcer/broker.json"))
+     check(profile["program"] == BROKER and profile["accessids"] == {
+         "enabled": True, "setuid": 1010, "setgid": 1010} and profile["apparmor"]["enabled"]
+         and profile["apparmor"]["file"] == "/etc/enforcer/apparmor/broker", "Bad SYS broker profile")
+     boot = system.read("sbin/init").decode().splitlines()
+-    check(boot[155] == "/usr/bin/enforcerd &" and boot[218] == 'echo "/usr/bin/broker" >/tmp/enforcerd'
+-          and boot[209] == "/sbin/ifconfig xenbr0 10.0.0.131 netmask 255.255.255.192", "SYS startup changed")
++    check(boot[159] == "/usr/bin/enforcerd &" and boot[226] == 'echo "/usr/bin/broker" >/tmp/enforcerd'
++          and boot[217] == "/sbin/ifconfig xenbr0 10.0.0.131 netmask 255.255.255.192", "SYS startup changed")
+     env = dict(re.findall(r'^export (IPL_CONFIG_DIR|IPL_CONFIG_FILE_POPUPCONF|OEM|REGION|HMI_TYPE|CHIP_VENDOR|BUILD_MODE)="?([/\w.:_-]+)"?$',
+-                          "\n".join(boot[133:147]), re.M))
++                          "\n".join(boot[137:151]), re.M))
+     check(len(env) == 7 and env["BUILD_MODE"] == "production", "Bad SYS environment")
+-    iviroot = Volume(base.VOLUMES / "9_ivi_root_C3.img")
+     for vol in (system, iviroot):
+         fw = clean(vol.read("etc/eso/framework.json").decode())
+         broker, = (r for r in fw["procs"] if r["id"] == 100)
+--- a/lab/ivi_chain.py
++++ b/lab/ivi_chain.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Boot two private P3853 service slices. Preserve the stock startup gates and policies."""
++"""Boot two private P4398 service slices. Preserve the stock startup gates and policies."""
+ import argparse
+ from contextlib import ExitStack
+ from functools import lru_cache
+@@ -16,14 +16,18 @@
+
+ import iap2_probe as base
+ import ivi_sys as pair
++import p4398
+ from assets import newc_entries, record
+ from bench import LINUX, save, sha256
+ from iap2_probe import check, utc
+ from smartphone import Volume, clean
+
+ SCRIPT = Path(__file__).with_name("ivi_chain_init.sh")
+-IVI = base.VOLUMES / "9_ivi_root_C3.img"
+-OPT = base.VOLUMES / "9_opt_ivi_C3.img"
++IVI = p4398.VOLUMES / "9_ivi_root_C3.img"
++OPT = p4398.VOLUMES / "9_opt_ivi_C3.img"
++SYS = p4398.VOLUMES / "9_sys_root_C3.img"
++INPUTS = {p: base.EXPECTED[p] for p in (base.KERNEL, base.QEMU, base.RADIO)}
++INPUTS.update({p4398.VOLUMES / k: v for k, v in p4398.DIGESTS.items()})
+ PROGRAMS = {
+     "sys": ("rstp", "rccpersistencebackend", "broker", "ooc", "servicemgrSYS", "persistenceTNG_mibhigh"),
+     "ivi": ("servicemgrmibhigh", "oocl", "medialauncher", "connectivity_launcher",
+@@ -52,19 +56,20 @@
+           sm["sm_process_name"] == IDS[102 if node == "ivi" else 103], "Wrong service manager")
+     meta = dict(routes=rows, manager=sm["sm_process_name"])
+     if node == "sys":
+-        meta.update(pair.settings(root))
++        meta.update(pair.settings(root, Volume(IVI)))
+         init = "sbin/init"
+-        start = lines(init, 319, 328)
++        start = lines(init, 388, 397)
+         check('/bin/waitfor /tmp/runmode' in start and 'read RUNMODE < /tmp/runmode' in start
+               and '"$RUNMODE" = "normal"' in start, "Missing SYS gate")
+-        meta.update(logbuf=lines(init, 155, 156), rstp=lines(init, 179, 186), startup=start, ooc=lines(init, 296, 296),
+-                    tracing=lines(init, 721, 721), broker_start=lines(init, 219, 219))
++        meta.update(logbuf=lines(init, 159, 160), rstp=lines(init, 183, 189) + lines(init, 194, 194), startup=start, ooc=lines(init, 364, 364),
++                    tracing=lines(init, 802, 802), broker_start=lines(init, 227, 227))
+         module = root.read("lib/modules/4.4.36/extra/pmnotify.ko")
+         meta["pmnotify"] = dict(sha256=digest(module), abi=re.search(rb"vermagic=(\S+)", module)[1].decode(),
+-                                init=lines(init, 295, 295), pminf=b"/dev/pminf" in root.read("usr/bin/ooc"))
+-        seq = clean(root.read("etc/eso/servicemgr_sys.json").decode())["on_startup_normal"][:2]
++                                init=lines(init, 363, 363), pminf=b"/dev/pminf" in root.read("usr/bin/ooc"))
++        seq = clean(root.read("etc/eso/servicemgr_sys.json").decode())["on_startup_normal"][:4]
+         check([(x["cmd"], x["app"], x["blocking"]) for x in seq] ==
+-              [("init", "persistence", True), ("run", "persistence", True)], "Unexpected SYS order")
++              [("init", "ccm", False), ("run", "ccm", False),
++               ("init", "persistence", True), ("run", "persistence", True)], "Unexpected SYS order")
+         meta["sequence"] = seq
+     else:
+         env = lines("etc/rc.d/23_path_env", 1, 25)
+@@ -75,8 +80,8 @@
+         check(start.count("/bin/waitfor -t 5") == 2 and 'SM_RUNMODE="on_startup_normal"' in start,
+               "Missing IVI waits")
+         meta.update(environment=dict(common, LANG="en_US.UTF-8"), startup=start,
+-                    logbuf=lines("etc/rc.d/15_logbuf", 8, 11), ooc=lines("etc/rc.d/90_apps", 15, 15),
+-                    tracing=lines("etc/rc.d/90_apps", 18, 18))
++                    logbuf=lines("etc/rc.d/15_logbuf", 8, 11), ooc=lines("etc/rc.d/90_apps", 8, 8),
++                    tracing=lines("etc/rc.d/90_apps", 11, 11))
+         seq = clean(root.read("etc/eso/dsistartup.json").decode())["on_startup_normal"][3]["commands"][:7]
+         check(seq[0]["cmd"] == "sleep" and seq[0]["timeout"] == 5000 and
+               [(x["cmd"], x["app"], x["blocking"]) for x in seq[1:]] ==
+@@ -85,6 +90,11 @@
+         meta["children"] = {name: children[name] for name in ("iap2connectionmanager", "carplay", "gal")}
+         check(all(child["useEnforcer"] for child in meta["children"].values()), "Unexpected child launcher")
+         meta["sequence"] = seq
++    for field, program in (("ooc", "ooc" if node == "sys" else "oocl"), ("tracing", "traceserver")):
++        check(f'echo "/usr/bin/{program}' in meta[field] and "/tmp/enforcerd" in meta[field], field)
++    if node == "sys":
++        check("/usr/bin/rstp " in meta["rstp"] and "/usr/bin/rccpersistencebackend " in meta["rstp"],
++              "Unexpected SYS transport launch")
+     return meta
+
+
+@@ -95,8 +105,12 @@
+     defaults = root.read("etc/ld.so.conf").decode().split()
+     check(defaults == ["/lib", "/usr/lib", "/gpl/lib"], "Unexpected loader configuration")
+
++    gpl = p4398.Libraries(node)
++
+     @lru_cache(None)
+     def lookup(path):
++        if path == "/gpl/lib" or path.startswith("/gpl/lib/"):
++            return gpl, gpl.get_dir_entry_from_path(PurePosixPath(path[9:]))
+         fs, rel = (opt.fs, path[5:]) if path.startswith("/opt/") else (root.fs, path[1:])
+         return fs, fs.get_dir_entry_from_path(PurePosixPath(rel))
+
+@@ -164,6 +178,10 @@
+         for file in policies if isinstance(policies, list) else [policies]:
+             put(file)
+         meta["profiles"][name] = dict(program=p["program"], policies=policies, ids=p["accessids"])
++        if name == "bluetooth":
++            paths = [v for k, v in p["environment"]["add_to_env"] if k == "LD_LIBRARY_PATH"]
++            check(paths == ["/opt/cinemo/lib/"], "Unexpected Bluetooth search path")
++            search = (paths[0].rstrip("/"),)
+         put(p["program"], search)
+
+     for path in ("/proc", "/dev", "/sys", "/tmp", "/run", "/var/flags", "/var/persist", "/var/volatile",
+@@ -236,7 +254,7 @@
+ def build(stack, dest):
+     cell = base.offline()
+     check(int(cell[4:]) >= 3, "Preserve IUSB01 and IUSB02")
+-    for path, expected in pair.INPUTS.items():
++    for path, expected in INPUTS.items():
+         check(sha256(path) == expected, str(path))
+     _, busybox = base.inspect_pc()
+     modules = {}
+@@ -246,13 +264,13 @@
+                 modules[Path(path).name] = data[start:start+size]
+     check(len(modules) == 3, "Missing lab adapters")
+     images = {}
+-    meta = dict(cell=cell, utc=utc(), firmware="MHI3_ER_AU_P3853_8W0906961BA C3 index 9",
+-                inputs={str(p): h for p, h in pair.INPUTS.items()},
+-                scripts={p.name: sha256(p) for p in (Path(__file__), SCRIPT, Path(pair.__file__),
++    meta = dict(cell=cell, utc=utc(), firmware="MHI3_ER_AU_P4398_8W0906961DG C3 index 9",
++                inputs={str(p): h for p, h in INPUTS.items()},
++                scripts={p.name: sha256(p) for p in (Path(__file__), SCRIPT, Path(pair.__file__), Path(p4398.__file__),
+                                                       Path(base.__file__), Path(base.smartphone.__file__))},
+                 modules={k: digest(v) for k, v in modules.items()})
+     for node in pair.PAIR:
+-        root = Volume(pair.SYS if node == "sys" else IVI)
++        root = Volume(SYS if node == "sys" else IVI)
+         opt = None if node == "sys" else Volume(OPT)
+         info = meta[node] = inspect(root, opt, node)
+         image = images[node] = stack.enter_context(os.fdopen(os.memfd_create(node), "w+b"))

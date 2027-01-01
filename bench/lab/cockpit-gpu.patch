@@ -1,0 +1,4184 @@
+diff --git a/accel/kvm/kvm-all.c b/accel/kvm/kvm-all.c
+index 5433a22..dc45d9f 100644
+--- a/accel/kvm/kvm-all.c
++++ b/accel/kvm/kvm-all.c
+@@ -2196,6 +2196,10 @@ void kvm_init_irq_routing(KVMState *s)
+ 
+ void kvm_irqchip_commit_routes(KVMState *s)
+ {
++    /* Every IOAPIC window write commits all routes, and the ioctl waits for an
++     * SRCU grace period. Masking a pin leaves the table unchanged, so skip it. */
++    static struct kvm_irq_routing *committed;
++    size_t size;
+     int ret;
+ 
+     if (kvm_gsi_direct_mapping()) {
+@@ -2207,9 +2211,17 @@ void kvm_irqchip_commit_routes(KVMState *s)
+     }
+ 
+     s->irq_routes->flags = 0;
++    size = sizeof(*s->irq_routes) +
++           s->irq_routes->nr * sizeof(s->irq_routes->entries[0]);
++    if (committed && committed->nr == s->irq_routes->nr &&
++        !memcmp(committed, s->irq_routes, size)) {
++        return;
++    }
+     trace_kvm_irqchip_commit_routes();
+     ret = kvm_vm_ioctl(s, KVM_SET_GSI_ROUTING, s->irq_routes);
+     assert(ret == 0);
++    g_free(committed);
++    committed = g_memdup2(s->irq_routes, size);
+ }
+ 
+ void kvm_add_routing_entry(KVMState *s,
+diff --git a/hw/display/memo.inc b/hw/display/memo.inc
+index c7ae5ca..6d65a43 100644
+--- a/hw/display/memo.inc
++++ b/hw/display/memo.inc
+@@ -1,6 +1,6 @@
+ /* SPDX-License-Identifier: GPL-2.0-or-later */
+ /* Memoize only proven identity transformations on fully staged draw inputs.
+- * The BQL still owns all translations, memory accesses, completion and IRQs.
++ * The thread that executes the context owns all translations and accesses.
+  * No frame, title, scene, CRC or guest address selects a cached outcome. */
+ typedef struct {
+     BxtRaster state;
+diff --git a/hw/display/mmi_cuda.inc b/hw/display/mmi_cuda.inc
+new file mode 100644
+index 0000000..15390ec
+--- /dev/null
++++ b/hw/display/mmi_cuda.inc
+@@ -0,0 +1,2076 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Optional CUDA backend of the Gen9 raster, x-raster=cuda.
++ *
++ * The thread that executes the context still parses every command and decodes
++ * every draw with the code of the CPU raster. Instead of drawing it records the
++ * draw. Helper threads fetch and transform the vertices and compare the bound
++ * textures with their copy on the card. The batch runs in one launch at the end
++ * of the context, or earlier when a command depends on memory that is not
++ * written yet. Guest memory changes only after the card has finished, in the
++ * original tiling and before the store that announces the completion.
++ *
++ * Whatever the card cannot do, and every batch that fails, goes through the CPU
++ * raster from the recorded state. Guest-visible results are the same bytes. */
++#include <dlfcn.h>
++#include "system/tcg.h"
++#include "mmi_cuda_table.inc"
++
++typedef unsigned long long CuPtr;
++typedef struct {
++    int (*init)(unsigned);
++    int (*device_get)(int *, int);
++    int (*device_attribute)(int *, int, int);
++    int (*device_name)(char *, int, int);
++    int (*context_create)(void **, unsigned, int);
++    int (*context_destroy)(void *);
++    int (*context_set)(void *);
++    int (*module_load)(void **, const void *);
++    int (*module_function)(void **, void *, const char *);
++    int (*module_global)(CuPtr *, size_t *, void *, const char *);
++    int (*memory)(CuPtr *, size_t);
++    int (*host_memory)(void **, size_t, unsigned);
++    int (*upload)(CuPtr, const void *, size_t);
++    int (*upload_async)(CuPtr, const void *, size_t, void *);
++    int (*download)(void *, CuPtr, size_t);
++    int (*download_async)(void *, CuPtr, size_t, void *);
++    int (*fill)(CuPtr, unsigned, size_t);
++    int (*stream_create)(void **, unsigned);
++    int (*stream_wait)(void *);
++    int (*launch)(void *, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned,
++                  void *, void **, void **);
++    int (*error_name)(int, const char **);
++} CudaApi;
++
++/* Shared with lab/cuda/shade.cuh and raster.cu. */
++enum { TEX_LINEAR = 1, TEX_SWAP = 2, TEX_OPAQUE = 4, LAB_FILL = 0xffff };
++#define NO_PAGE UINT32_MAX
++typedef struct {
++    uint32_t pages, offset, pitch;
++    uint16_t width, height;
++    uint8_t tile, shift, flags, wrap_s, wrap_t, pad[3];
++} LabTex;
++typedef struct {
++    uint32_t constants, color;
++    uint16_t shader;
++    uint8_t rgb, opaque, disabled, src_rgb, dst_rgb, src_a, dst_a, pad[3];
++    LabTex tex[2];
++} LabGpuDraw;
++typedef struct {
++    int16_t x0, y0, x1, y1;
++} LabBox;
++typedef struct {
++    int32_t x[3], y[3];
++    float w[3];
++    uint32_t coefs, draw, pad;
++} LabTri;
++typedef struct {
++    uint32_t slot;
++    int16_t x, y, origin;
++    uint8_t tile, load;
++} LabPage;
++typedef struct {
++    CuPtr tris, boxes, draws, floats, pages, info, fail, out;
++    uint32_t count, serial;
++} LabBatch;
++QEMU_BUILD_BUG_ON(sizeof(LabTex) != 24 || sizeof(LabGpuDraw) != 68 || sizeof(LabTri) != 48 ||
++                  sizeof(LabPage) != 12 || sizeof(LabBatch) != 72);
++
++enum {
++    LAB_POOL = 32768,                   /* guest pages kept on the card, 128 MiB */
++    LAB_HASH = 1 << 17,
++    LAB_STAGING = 16 * MiB,
++    LAB_SLOT_WORDS = 65536,             /* page tables of the bound textures */
++    LAB_PAGES = 4096,                   /* target pages per batch */
++    LAB_CHECKS = 8192,                  /* texture pages per batch */
++    LAB_UPLOAD = LAB_CHECKS + LAB_PAGES,
++    LAB_RECORDS = 512,
++    LAB_TRIANGLES = 32768,
++    LAB_TARGETS = 16,
++    LAB_SURFACES = 512,
++    LAB_TASKS = 8192,
++    LAB_HEADER = 64 + LAB_PAGES * 32,   /* failure flag and four counters pairs per page */
++};
++
++/* State that a recorded draw needs when it is repeated on the CPU. */
++static const uint32_t lab_state_ops[] = {
++    0x7808, 0x7809, 0x780a, 0x780c, 0x7855, 0x6101, 0x7810, 0x7820, 0x781f, 0x7851, 0x7821, 0x780f,
++    0x7824, 0x7850, 0x784e, 0x7900, 0x7812, 0x782f, 0x7817, 0x7815, 0x7919, 0x7847, GEN9_PS_TABLE,
++};
++enum { LAB_VB, LAB_VE, LAB_IB, LAB_VF, LAB_PACK };
++
++typedef struct {
++    BxtRaster r;
++    uint32_t words[7], topology, debug, color;
++    GBytes *state[G_N_ELEMENTS(lab_state_ops)];
++    const LabCudaKernel *kernel;
++    LabTex tex[2];
++    unsigned target, stores, count, room, groups, coef_room, attribute[48], tri_at, coef_at, constants_at;
++    int x0, y0, x1, y1;
++    LabTri *tris;
++    LabBox *boxes;
++    float *coefs;
++    GPtrArray *geometry;
++    bool fill, clear, failed, geometry_incomplete;
++} LabRecord;
++
++typedef struct {
++    uint64_t page;
++    uint8_t *host, *room;               /* guest RAM behind the page, to read and to write */
++    uint32_t checked, written, sampled; /* context or batch number */
++    uint32_t epoch, room_epoch;
++    bool shadow;                        /* the host copy equals the card */
++} LabSlot;
++
++typedef struct {
++    uint64_t page;
++    uint8_t *host;
++    uint32_t epoch;
++} LabHost;
++typedef struct {
++    uint64_t page;
++    uint16_t offset, size;
++    uint32_t after;                     /* records before this store */
++    uint8_t data[16];
++} LabStore;
++/* VT-d region below the bus master address space of the GPU. */
++typedef struct LabNotifier {
++    IOMMUNotifier n;
++    MemoryRegion *mr;
++    LabCuda *owner;
++    QLIST_ENTRY(LabNotifier) next;
++} LabNotifier;
++typedef struct {
++    uint64_t tag;
++    uint64_t page;
++    const uint64_t *entries;
++    bool writable;
++} LabTable;
++/* Translations of one context, like the TLB of the real engine. Page table
++ * entries are read each time, only the upper levels are kept. */
++typedef struct LabView {
++    AplGfx *s;
++    const uint32_t *epoch;
++    uint64_t pdp[4];
++    unsigned mode, nstores;
++    const LabStore *stores;             /* stores that a geometry read must not miss */
++    LabTable tables[64];
++    LabHost hosts[1024];
++} LabView;
++
++typedef struct {
++    QemuThread thread;
++    LabView view;
++    LabCuda *owner;
++    uint8_t *scratch, *indices;
++    size_t scratch_size, index_size;
++    BxtVertex *vertices;
++    uint32_t *elements;
++    uint8_t *valid;
++    size_t vertex_room, element_room;
++} LabHelper;
++
++typedef void LabRun(LabCuda *c, LabHelper *h, uint32_t a, uint32_t b);
++typedef struct {
++    LabRun *run;
++    uint32_t a, b;
++} LabTask;
++
++typedef struct {
++    BxtSurface surf;
++    uint32_t *slots;
++    uint64_t *phys;
++    uint8_t *used;
++    unsigned count, room, origin, across;
++    int fill;                           /* first record, if it is a rectangle fill */
++} LabTarget;
++
++typedef struct {
++    uint64_t address;
++    uint32_t size, pages;
++} LabBinding;
++
++struct LabCuda {
++    AplGfx *s;
++    CudaApi api;
++    void *library, *context, *module, *raster, *place, *stream;
++    CuPtr pool, staging_card, upload_card, out_card;
++    uint8_t *staging, *upload, *out, *shadow;
++    uint32_t *upload_slots;
++    bool dead, busy, helpers_stop;
++    uint32_t serial, batch, generation;
++    uint32_t epoch;                     /* changes with every IOMMU invalidation */
++    MemoryListener listener;
++    QLIST_HEAD(, LabNotifier) notifiers;
++    LabSlot *slots;
++    uint32_t *hash, used;
++    LabRecord *records;
++    uint64_t geometry_bytes;
++    unsigned count, triangles, slot_words, checks, checks_sent;
++    uint64_t checked_batches, checked_pages, bad_pages, bad_pixels, bad_batches, missed, bad_counts, check_errors;
++    uint32_t *check;
++    LabTarget targets[LAB_TARGETS];
++    unsigned ntargets, target_rows;
++    LabBinding bindings[LAB_SURFACES];
++    unsigned nbindings;
++    LabStore stores[32];
++    unsigned nstores, stored;
++    struct {
++        uint32_t target, page;
++        bool filled, write;
++    } *list;
++    unsigned pages;
++    size_t body;
++    uint32_t uploads, broken;
++    LabTask tasks[LAB_TASKS];
++    uint32_t head QEMU_ALIGNED(64);
++    uint32_t tail QEMU_ALIGNED(64);
++    uint32_t done QEMU_ALIGNED(64);
++    uint32_t sleepers QEMU_ALIGNED(64);
++    QemuSemaphore wake;
++    unsigned nhelpers;
++    LabHelper helpers[8];
++    uint32_t strips[90];
++    uint64_t batches, uploaded, redone, slow;
++    uint64_t contexts;
++    int64_t opened, times[8];           /* gather, stage, submit, wait, commit, proof, context */
++};
++
++/* ---- Guest memory ---- */
++
++/* Translate exactly this page. Any other address could raise a VT-d fault
++ * that the guest sees. */
++static uint8_t *lab_translate(LabView *v, uint64_t page, bool write)
++{
++    MemTxAttrs attrs = { .memory = 1 };
++    hwaddr at, size = 4096;
++    RCU_READ_LOCK_GUARD();
++    MemoryRegion *mr = address_space_translate(&v->s->pci.bus_master_as, page, &at, &size, write, attrs);
++    if (size < 4096 || !memory_access_is_direct(mr, write, attrs) ||
++        /* Translated code and dirty logs need the slow path. */
++        (write && (tcg_enabled() || memory_region_get_dirty_log_mask(mr)))) {
++        return NULL;
++    }
++    return (uint8_t *)memory_region_get_ram_ptr(mr) + at;
++}
++
++/* Host address of one page of guest RAM, NULL for anything else. */
++static inline uint8_t *lab_host(LabView *v, uint64_t page)
++{
++    LabHost *h = &v->hosts[(page >> 12) % G_N_ELEMENTS(v->hosts)];
++    uint32_t epoch = qatomic_load_acquire(v->epoch);
++    if (likely(h->page == page && h->epoch == epoch)) {
++        return h->host;
++    }
++    uint8_t *host = lab_translate(v, page, false);
++    if (host) {
++        *h = (LabHost) { page, host, epoch };
++    }
++    return host;
++}
++
++static inline uint8_t *lab_slot_host(LabView *v, LabSlot *slot)
++{
++    uint32_t epoch = qatomic_load_acquire(v->epoch);
++    if (unlikely(slot->epoch != epoch)) {
++        uint8_t *host = lab_translate(v, slot->page, false);
++        if (!host) {
++            return NULL;
++        }
++        slot->host = host;
++        slot->epoch = epoch;
++    }
++    return slot->host;
++}
++
++static bool lab_store(LabView *v, LabSlot *slot, const uint8_t *data)
++{
++    uint32_t epoch = qatomic_load_acquire(v->epoch);
++    if (unlikely(slot->room_epoch != epoch)) {
++        slot->room = lab_translate(v, slot->page, true);
++        slot->room_epoch = epoch;
++    }
++    if (likely(slot->room)) {
++        memcpy(slot->room, data, 4096);
++        return true;
++    }
++    return gpu_mem(v->s, slot->page, (uint8_t *)data, 4096, true);
++}
++
++static void lab_log_start(MemoryListener *listener, MemoryRegionSection *section, int old, int new)
++{
++    qatomic_inc(&container_of(listener, LabCuda, listener)->epoch);
++}
++
++static void lab_unmapped(IOMMUNotifier *n, IOMMUTLBEntry *entry)
++{
++    qatomic_inc(&container_of(n, LabNotifier, n)->owner->epoch);
++}
++
++static void lab_region_add(MemoryListener *listener, MemoryRegionSection *section)
++{
++    LabCuda *c = container_of(listener, LabCuda, listener);
++    qatomic_inc(&c->epoch);
++    if (!memory_region_is_iommu(section->mr)) {
++        return;
++    }
++    LabNotifier *item = g_new0(LabNotifier, 1);
++    IOMMUMemoryRegion *iommu = IOMMU_MEMORY_REGION(section->mr);
++    Int128 end = int128_sub(int128_add(int128_make64(section->offset_within_region), section->size), int128_one());
++    iommu_notifier_init(&item->n, lab_unmapped, IOMMU_NOTIFIER_UNMAP, section->offset_within_region,
++                        int128_get64(end), memory_region_iommu_attrs_to_index(iommu, MEMTXATTRS_UNSPECIFIED));
++    item->mr = section->mr;
++    item->owner = c;
++    memory_region_register_iommu_notifier(section->mr, &item->n, &error_fatal);
++    QLIST_INSERT_HEAD(&c->notifiers, item, next);
++}
++
++static void lab_region_del(MemoryListener *listener, MemoryRegionSection *section)
++{
++    LabCuda *c = container_of(listener, LabCuda, listener);
++    LabNotifier *item;
++    qatomic_inc(&c->epoch);
++    QLIST_FOREACH(item, &c->notifiers, next) {
++        if (item->mr == section->mr && item->n.start == section->offset_within_region) {
++            memory_region_unregister_iommu_notifier(item->mr, &item->n);
++            QLIST_REMOVE(item, next);
++            g_free(item);
++            break;
++        }
++    }
++}
++
++static bool lab_walk(LabView *v, uint64_t addr, LabTable *t)
++{
++    uint64_t table;
++    int shift;
++    if (v->mode == 3 && addr < 1ULL << 48) {
++        table = v->pdp[0];
++        shift = 39;
++    } else if (addr <= UINT32_MAX && v->mode == 1) {
++        table = v->pdp[addr >> 30];
++        shift = 21;
++    } else {
++        return false;
++    }
++    bool writable = true;
++    for (; shift > 12; shift -= 9) {
++        uint64_t entry, off = ((addr >> shift) & 511) << 3;
++        if (!(table & PAGE_MASK_48) || !gpu_mem(v->s, (table & PAGE_MASK_48) + off, &entry, 8, false)) {
++            return false;
++        }
++        table = le64_to_cpu(entry);
++        if (!(table & 1) || (table & 128)) {
++            return false;
++        }
++        writable &= table >> 1 & 1;
++    }
++    if (!(table & PAGE_MASK_48)) {
++        return false;
++    }
++    *t = (LabTable) { .tag = (addr >> 21) + 1, .page = table & PAGE_MASK_48, .writable = writable,
++                      .entries = (const uint64_t *)lab_host(v, table & PAGE_MASK_48) };
++    return true;
++}
++
++static inline bool lab_page(LabView *v, uint64_t addr, bool write, uint64_t *page)
++{
++    uint64_t tag = (addr >> 21) + 1, entry;
++    LabTable *t = &v->tables[tag & 63];
++    if (unlikely(t->tag != tag) && !lab_walk(v, addr, t)) {
++        return false;
++    }
++    unsigned i = (addr >> 12) & 511;
++    if (likely(t->entries)) {
++        entry = qatomic_read(&t->entries[i]);
++    } else if (!gpu_mem(v->s, t->page + i * 8, &entry, 8, false)) {
++        return false;
++    }
++    entry = le64_to_cpu(entry);
++    if (!(entry & 1) || (write && !(entry & 2 && t->writable))) {
++        return false;
++    }
++    *page = entry & PAGE_MASK_48;
++    return true;
++}
++
++static bool lab_read(LabView *v, uint64_t addr, void *data, size_t n)
++{
++    while (n) {
++        uint64_t page;
++        size_t chunk = MIN(n, 4096 - (addr & 4095));
++        if (!lab_page(v, addr, false, &page)) {
++            return false;
++        }
++        for (unsigned i = 0; i < v->nstores; ++i) {
++            if (v->stores[i].page == page) {
++                return false;
++            }
++        }
++        const uint8_t *host = lab_host(v, page);
++        if (host) {
++            memcpy(data, host + (addr & 4095), chunk);
++        } else if (!gpu_mem(v->s, page + (addr & 4095), data, chunk, false)) {
++            return false;
++        }
++        data = (uint8_t *)data + chunk;
++        addr += chunk;
++        n -= chunk;
++    }
++    return true;
++}
++
++static void lab_view_begin(LabView *v, const GpuJob *job, const uint32_t *epoch)
++{
++    v->s = job->s;
++    memcpy(v->pdp, job->pdp, sizeof(v->pdp));
++    v->mode = (job->desc >> 3) & 3;
++    v->epoch = epoch;
++    v->nstores = 0;
++    memset(v->tables, 0, sizeof(v->tables));
++}
++
++/* ---- Helper threads ---- */
++
++static bool lab_task(LabCuda *c, LabHelper *h)
++{
++    for (;;) {
++        uint32_t head = qatomic_load_acquire(&c->head);
++        if (head == qatomic_load_acquire(&c->tail)) {
++            return false;
++        }
++        LabTask t = c->tasks[head % LAB_TASKS];
++        if (qatomic_cmpxchg(&c->head, head, head + 1) == head) {
++            t.run(c, h, t.a, t.b);
++            qatomic_inc(&c->done);
++            return true;
++        }
++    }
++}
++
++static void lab_push(LabCuda *c, LabRun *run, uint32_t a, uint32_t b)
++{
++    uint32_t tail = c->tail;
++    while (tail - qatomic_load_acquire(&c->done) >= LAB_TASKS - 1) {
++        if (!lab_task(c, &c->helpers[0])) {
++            cpu_relax();
++        }
++    }
++    c->tasks[tail % LAB_TASKS] = (LabTask) { run, a, b };
++    qatomic_store_release(&c->tail, tail + 1);
++    smp_mb();
++    if (qatomic_read(&c->sleepers)) {
++        qemu_sem_post(&c->wake);
++    }
++}
++
++/* The calling thread helps, then waits for the tasks still running. */
++static void lab_drain(LabCuda *c)
++{
++    while (lab_task(c, &c->helpers[0])) {
++    }
++    while (qatomic_load_acquire(&c->done) != c->tail) {
++        cpu_relax();
++    }
++}
++
++static void *lab_helper(void *opaque)
++{
++    LabHelper *h = opaque;
++    LabCuda *c = h->owner;
++    rcu_register_thread();
++    while (!qatomic_read(&c->helpers_stop)) {
++        int64_t until = g_get_monotonic_time() + 200;
++        bool worked = false;
++        while (!(worked = lab_task(c, h)) && g_get_monotonic_time() < until) {
++            for (unsigned i = 0; i < 16; ++i) {
++                cpu_relax();
++            }
++        }
++        if (worked) {
++            continue;
++        }
++        qatomic_inc(&c->sleepers);
++        smp_mb();
++        if (qatomic_read(&c->head) == qatomic_read(&c->tail) && !qatomic_read(&c->helpers_stop)) {
++            qemu_sem_wait(&c->wake);
++        }
++        qatomic_dec(&c->sleepers);
++    }
++    rcu_unregister_thread();
++    return NULL;
++}
++
++/* ---- Pages on the card ---- */
++
++static inline uint32_t lab_find(const LabCuda *c, uint64_t page, uint32_t *place)
++{
++    uint32_t h = ((page >> 12) * 0x9e3779b97f4a7c15ULL) >> 47;
++    for (;; h = (h + 1) & (LAB_HASH - 1)) {
++        uint32_t i = c->hash[h];
++        if (!i || c->slots[i - 1].page == page) {
++            *place = h;
++            return i - 1;
++        }
++    }
++}
++
++static uint32_t lab_slot(LabCuda *c, uint64_t page)
++{
++    uint32_t place, i = lab_find(c, page, &place);
++    if (i == NO_PAGE) {
++        i = c->used++;
++        c->slots[i] = (LabSlot) { .page = page };
++        c->hash[place] = i + 1;
++    }
++    return i;
++}
++
++/* A write that is not a PPGTT access. Any page may have changed. */
++static bool lab_barrier(GpuJob *job)
++{
++    LabCuda *c = job->s->cuda;
++    bool ok = lab_flush(job, c);
++    ++c->serial;
++    return ok;
++}
++
++/* Another part of the parser changed this page in guest memory. */
++static void lab_note_write(LabCuda *c, uint64_t page)
++{
++    uint32_t place, i = lab_find(c, page, &place);
++    if (i != NO_PAGE) {
++        c->slots[i].checked = 0;
++    }
++}
++
++/* Compare guest pages with the copy on the card and queue the changed ones. */
++static void lab_check(LabCuda *c, LabHelper *h, uint32_t from, uint32_t to)
++{
++    for (uint32_t i = from; i < to; ++i) {
++        uint32_t n = c->check[i];
++        LabSlot *slot = &c->slots[n];
++        uint8_t *copy = c->shadow + (size_t)n * 4096, bounce[4096];
++        const uint8_t *guest = lab_slot_host(&h->view, slot);
++        if (!guest) {
++            if (!gpu_mem(c->s, slot->page, bounce, 4096, false)) {
++                qatomic_set(&c->broken, 1);
++                return;
++            }
++            guest = bounce;
++        }
++        if (slot->shadow && !memcmp(copy, guest, 4096)) {
++            continue;
++        }
++        memcpy(copy, guest, 4096);
++        slot->shadow = true;
++        uint32_t at = qatomic_fetch_inc(&c->uploads);
++        memcpy(c->upload + (size_t)at * 4096, copy, 4096);
++        c->upload_slots[at] = n;
++    }
++}
++
++static void lab_send_checks(LabCuda *c, unsigned least)
++{
++    while (c->checks - c->checks_sent >= least && c->checks != c->checks_sent) {
++        unsigned n = MIN(48, c->checks - c->checks_sent);
++        lab_push(c, lab_check, c->checks_sent, c->checks_sent + n);
++        c->checks_sent += n;
++    }
++}
++
++static inline void lab_need(LabCuda *c, uint32_t slot)
++{
++    if (c->slots[slot].checked != c->serial) {
++        c->slots[slot].checked = c->serial;
++        c->check[c->checks++] = slot;
++    }
++}
++
++/* ---- Geometry, one record per task ---- */
++
++static const uint32_t *lab_state(const LabRecord *rec, unsigned i, size_t min_words)
++{
++    GBytes *bytes = rec->state[i];
++    return bytes && g_bytes_get_size(bytes) >= min_words * 4 ? g_bytes_get_data(bytes, NULL) : NULL;
++}
++
++/* The first half of gen9_raster, then the edge and attribute setup. */
++static bool lab_setup(LabRecord *rec, const BxtVertex *aa, const BxtVertex *bb, const BxtVertex *cc, bool count)
++{
++    BxtRaster *r = &rec->r;
++    BxtScreen p[3] = {{.vertex=aa}, {.vertex=bb}, {.vertex=cc}};
++    BxtScreen *a = p, *b = p+1, *c = p+2;
++    for (unsigned i = 0; i < 3; ++i) {
++        const float *pos = p[i].vertex->vue + 4;
++        if (!(pos[3] > 0)) {
++            return true;
++        }
++        p[i].inv_w = 1.0f / pos[3];
++        float x = pos[0] * p[i].inv_w * r->viewport[0] + r->viewport[3];
++        float y = pos[1] * p[i].inv_w * r->viewport[1] + r->viewport[4];
++        if (!(fabsf(x) < 65536 && fabsf(y) < 65536)) {
++            return false;
++        }
++        p[i].x = lrintf(x * 256);
++        p[i].y = lrintf(y * 256);
++    }
++    int64_t area = gen9_edge(a, b, c->x, c->y);
++    if (!area || r->cull == 0 || (r->cull == 2 && area > 0) || (r->cull == 3 && area < 0)) {
++        return true;
++    }
++    if (area < 0) {
++        b = p+2;
++        c = p+1;
++    }
++    int x0 = MAX(r->left, MIN(a->x, MIN(b->x, c->x)) >> 8);
++    int y0 = MAX(r->top, MIN(a->y, MIN(b->y, c->y)) >> 8);
++    int x1 = MIN(r->right, MAX(a->x, MAX(b->x, c->x)) >> 8);
++    int y1 = MIN(r->bottom, MAX(a->y, MAX(b->y, c->y)) >> 8);
++    if (x1 < x0 || y1 < y0) {
++        return true;
++    }
++    if (count) {
++        r->work += (uint64_t)(x1-x0+1) * (y1-y0+1);
++        ++r->triangles;
++    }
++    if (r->work > 64 * MiB) {
++        return false;
++    }
++    unsigned n = rec->count;
++    if (n == rec->room) {
++        rec->room = MAX(64, rec->room * 2);
++        rec->tris = g_renew(LabTri, rec->tris, rec->room);
++        rec->boxes = g_renew(LabBox, rec->boxes, rec->room);
++    }
++    if ((n + 1) * rec->groups * 3 > rec->coef_room) {
++        rec->coef_room = MAX(rec->room * MAX(rec->groups, 4) * 3, rec->coef_room * 2);
++        rec->coefs = g_renew(float, rec->coefs, rec->coef_room);
++    }
++    ++rec->count;
++    rec->boxes[n] = (LabBox) { x0, y0, x1, y1 };
++    rec->tris[n] = (LabTri) { .x = { a->x, b->x, c->x }, .y = { a->y, b->y, c->y },
++                              .w = { a->inv_w, b->inv_w, c->inv_w } };
++    float *coef = rec->coefs + (size_t)n * rec->groups * 3;
++    for (unsigned i = 0; i < rec->groups; ++i, coef += 3) {
++        unsigned j = rec->attribute[i];
++        coef[2] = a->vertex->vue[j];
++        coef[0] = b->vertex->vue[j] - coef[2];
++        coef[1] = c->vertex->vue[j] - coef[2];
++    }
++    rec->x0 = MIN(rec->x0, x0);
++    rec->y0 = MIN(rec->y0, y0);
++    rec->x1 = MAX(rec->x1, x1);
++    rec->y1 = MAX(rec->y1, y1);
++    return true;
++}
++
++static inline bool lab_inside(const BxtVertex *v)
++{
++    float x = v->vue[4], y = v->vue[5], z = v->vue[6], w = v->vue[7];
++    return w + x >= 0 && w + -x >= 0 && w + y >= 0 && w + -y >= 0 && w + z >= 0 && w + -z >= 0;
++}
++
++static bool lab_primitive(LabRecord *rec, GArray *clipped, const BxtVertex *a, const BxtVertex *b,
++                          const BxtVertex *c)
++{
++    if (lab_inside(a) && lab_inside(b) && lab_inside(c)) {
++        return lab_setup(rec, a, b, c, true);
++    }
++    /* The original clipper collects its output with the exact limits. */
++    BxtRaster *r = &rec->r;
++    g_array_set_size(clipped, 0);
++    r->batch = clipped;
++    bool ok = gen9_clip(r, a, b, c);
++    r->batch = NULL;
++    for (unsigned i = 0; ok && i < clipped->len; ++i) {
++        const BxtTriangle *t = &g_array_index(clipped, BxtTriangle, i);
++        ok = lab_setup(rec, &t->a, &t->b, &t->c, false);
++    }
++    return ok;
++}
++
++typedef struct {
++    const BxtInput *input;
++    unsigned offset, end;
++    uint8_t lane, kind;                 /* 0 end check, 1 float, 2 byte, 3 unorm */
++} LabFetch;
++
++/* Capture bytes before a helper reuses its scratch space. An index buffer or
++ * vertex stream can be rewritten by the guest before CPU verification starts.
++ * Preserve the raw inputs, not the transformed vertices or coverage. */
++static bool lab_fetch(LabHelper *h, LabRecord *rec, uint64_t address, void *data, size_t size)
++{
++    if (!lab_read(&h->view, address, data, size)) {
++        return false;
++    }
++    if (h->owner->s->raster_check) {
++        /* Helpers share a per-batch budget. Report an incomplete check on
++         * overflow without changing which draws the GPU executes. */
++        size_t bytes = sizeof(BxtGeometry) + size;
++        if (qatomic_fetch_add(&h->owner->geometry_bytes, bytes) + bytes > 128 * MiB) {
++            rec->geometry_incomplete = true;
++            return true;
++        }
++        BxtGeometry *input = g_malloc(bytes);
++        input->address = address;
++        input->size = size;
++        if (size) {
++            memcpy(input->bytes, data, size);
++        }
++        if (!rec->geometry) {
++            rec->geometry = g_ptr_array_new_with_free_func(g_free);
++        }
++        g_ptr_array_add(rec->geometry, input);
++    }
++    return true;
++}
++
++/* gen9_draw_indexed on a snapshot of the state. It accepts at most what the
++ * original accepts. A failed record is repeated there. */
++static bool lab_vertices(LabHelper *h, LabRecord *rec, GArray *clipped)
++{
++    BxtRaster *r = &rec->r;
++    const uint32_t *draw = rec->words;
++    const uint32_t *vb = lab_state(rec, LAB_VB, 5), *ve = lab_state(rec, LAB_VE, 3);
++    const uint32_t *ib = lab_state(rec, LAB_IB, 5), *vf = lab_state(rec, LAB_VF, 2);
++    const uint32_t *pack = lab_state(rec, LAB_PACK, 5);
++    unsigned start = r->start, n = draw[2];
++    if (!vb || !ve || !ib || !vf || !pack || !(vf[0] & 512) || (get_length(vb[0]) & 3) != 1 ||
++        !lab_state(rec, LAB_VB, get_length(vb[0])) || !lab_state(rec, LAB_VE, get_length(ve[0])) ||
++        get_length(ve[0]) > 33 || !(get_length(ve[0]) & 1) || start >= 64) {
++        return false;
++    }
++    unsigned size = 1u << ((ib[1] >> 8) & 3);
++    if (size > 4 || (n + (uint64_t)draw[3])*size > ib[4] || n > 131072) {
++        return false;
++    }
++    if (h->element_room < n) {
++        h->element_room = MAX(n, 8192);
++        h->elements = g_renew(uint32_t, h->elements, h->element_room);
++        h->indices = g_realloc(h->indices, h->element_room * 4);
++    }
++    if (!lab_fetch(h, rec, pair64(ib+2) + (uint64_t)draw[3]*size, h->indices, n*size)) {
++        return false;
++    }
++    uint32_t lo = UINT32_MAX, hi = 0, *elements = h->elements;
++    for (unsigned i = 0; i < n; ++i) {
++        const uint8_t *p = h->indices+i*size;
++        uint32_t index = size == 1 ? *p : size == 2 ? lduw_le_p(p) : ldl_le_p(p);
++        if ((vf[0] & 256) && index == vf[1]) {
++            elements[i] = UINT32_MAX;
++            continue;
++        }
++        int64_t pos = (int64_t)index + (int32_t)draw[6];
++        if (pos < 0 || pos >= UINT32_MAX) {
++            return false;
++        }
++        elements[i] = pos;
++        lo = MIN(lo, elements[i]);
++        hi = MAX(hi, elements[i]);
++    }
++    if (lo == UINT32_MAX) {
++        return true;
++    }
++    unsigned count = hi-lo+1;
++    if (count > 131072) {
++        return false;
++    }
++    BxtInput streams[64] = {0};
++    unsigned total = 0;
++    for (unsigned i = 1; i < get_length(vb[0]); i += 4) {
++        BxtInput *stream = &streams[vb[i] >> 26];
++        stream->pitch = vb[i] & 4095;
++        uint64_t begin = (uint64_t)lo * stream->pitch, addr = pair64(vb+i+1);
++        unsigned limit = vb[i+3];
++        if (stream->length || !stream->pitch || begin >= limit || limit > 32*MiB ||
++            addr > (1ULL << 48) - limit) {
++            return false;
++        }
++        stream->length = MIN((uint64_t)count*stream->pitch, limit-begin);
++        if (total + stream->length > 32*MiB) {
++            return false;
++        }
++        if (h->scratch_size < total + stream->length) {
++            h->scratch_size = MAX(2 * (size_t)(total + stream->length), 256 * KiB);
++            h->scratch = g_realloc(h->scratch, h->scratch_size);
++        }
++        if (!lab_fetch(h, rec, addr+begin, h->scratch + total, stream->length)) {
++            return false;
++        }
++        /* The scratch area can still move, keep an offset until it is complete. */
++        stream->data = (uint8_t *)(uintptr_t)(total + 1);
++        total += stream->length;
++    }
++    for (unsigned i = 0; i < 64; ++i) {
++        if (streams[i].data) {
++            streams[i].data = h->scratch + (uintptr_t)streams[i].data - 1;
++        }
++    }
++
++    /* Decode the vertex elements once. */
++    float lanes[64] = {0};
++    LabFetch fetch[96];
++    unsigned nfetch = 0, at = start, words = get_length(ve[0]);
++    for (unsigned j = 1; j+1 < words; j += 2) {
++        uint32_t entry = ve[j], ctrl = ve[j+1];
++        unsigned offset = entry & 4095, fmt = (entry >> 16) & 511;
++        unsigned components = fmt == 0 ? 4 : fmt == 64 ? 3 : fmt == 133 ? 2 :
++                              fmt == 216 ? 1 : fmt == 245 || fmt == 199 ? 4 : 0;
++        unsigned step = fmt == 245 || fmt == 199 ? 1 : 4;
++        const BxtInput *buf = streams + (entry >> 26);
++        if (!(entry & (1u << 25)) || !components || !buf->data) {
++            return false;
++        }
++        fetch[nfetch++] = (LabFetch) { buf, offset, offset + components*step, 0, 0 };
++        unsigned element = (j-1)/2;
++        unsigned mask = (pack[1+element/8] >> (4*(element%8))) & 15;
++        for (unsigned k = 0; k < 4; ++k) {
++            if (!(mask & (1u << k))) {
++                continue;
++            }
++            unsigned kind = (ctrl >> (28-k*4)) & 7;
++            if (at >= 64) {
++                return false;
++            }
++            if (kind == 1) {
++                if (k >= components) {
++                    return false;
++                }
++                fetch[nfetch++] = (LabFetch) { buf, offset + k*step, 0, at++, step == 4 ? 1 : fmt == 199 ? 3 : 2 };
++            } else if (kind == 2 || kind == 3) {
++                lanes[at++] = kind == 3;
++            } else {
++                return false;
++            }
++        }
++    }
++    if (at <= start || (r->vs->vectors & ((1ULL << start) - 1)) ||
++        (at < 64 && (r->vs->vectors >> at))) {
++        return false;
++    }
++
++    if (h->vertex_room < count) {
++        h->vertex_room = MAX(count, 4096);
++        h->vertices = g_renew(BxtVertex, h->vertices, h->vertex_room);
++        h->valid = g_realloc(h->valid, h->vertex_room);
++    }
++    memset(h->valid, 0, count);
++    const BxtVertex *a = NULL, *b = NULL;
++    unsigned seen = 0;
++    for (unsigned i = 0; i < n; ++i) {
++        if (elements[i] == UINT32_MAX) {
++            seen = 0;
++            continue;
++        }
++        unsigned j = elements[i]-lo;
++        BxtVertex *c = &h->vertices[j];
++        if (!h->valid[j]) {
++            for (unsigned k = 0; k < nfetch; ++k) {
++                const LabFetch *f = &fetch[k];
++                unsigned begin = j*f->input->pitch;
++                const uint8_t *data = f->input->data + begin + f->offset;
++                if (!f->kind) {
++                    if (begin + f->end > f->input->length) {
++                        return false;
++                    }
++                } else if (f->kind == 1) {
++                    lanes[f->lane] = gen9_float(ldl_le_p(data));
++                } else {
++                    lanes[f->lane] = (float)*data * (f->kind == 3 ? 1.0f/255 : 1.0f);
++                }
++            }
++            memset(c, 0, sizeof(*c));
++            r->vs->run(r->vertex, lanes, NULL, c->vue);
++            unsigned mask = gen9_position_nan(c);
++            if (mask && r->normal_clip) {
++                r->nan_mask |= mask;
++            } else if (!isfinite(c->vue[4]) || !isfinite(c->vue[5]) ||
++                       !isfinite(c->vue[6]) || !isfinite(c->vue[7])) {
++                return false;
++            }
++            h->valid[j] = 1;
++        }
++        if (!seen) {
++            a = c;
++        } else if (seen == 1) {
++            b = c;
++        } else {
++            bool odd = rec->topology == 5 && (seen & 1);
++            if (!lab_primitive(rec, clipped, odd ? b : a, odd ? a : b, c)) {
++                return false;
++            }
++            if (rec->topology == 4) {
++                seen = 0;
++                continue;
++            }
++            if (rec->topology == 5) {
++                a = b;
++            }
++            b = c;
++        }
++        ++seen;
++    }
++    return true;
++}
++
++static void lab_geometry(LabCuda *c, LabHelper *h, uint32_t index, uint32_t unused)
++{
++    LabRecord *rec = &c->records[index];
++    g_autoptr(GArray) clipped = g_array_new(false, false, sizeof(BxtTriangle));
++    h->view.stores = c->stores;
++    h->view.nstores = rec->stores;
++    rec->failed = !lab_vertices(h, rec, clipped);
++    h->view.nstores = 0;
++}
++
++/* ---- Batch ---- */
++
++typedef struct {
++    uint32_t boxes, tris, floats;
++} LabLayout;
++
++static void lab_emit(LabCuda *c, LabHelper *h, uint32_t index, uint32_t unused)
++{
++    const LabRecord *rec = &c->records[index];
++    const LabLayout *at = (const LabLayout *)(c->staging + LAB_STAGING - 64);
++    int origin = c->targets[rec->target].origin;
++    LabBox *boxes = (LabBox *)(c->staging + at->boxes) + rec->tri_at;
++    LabTri *tris = (LabTri *)(c->staging + at->tris) + rec->tri_at;
++    for (unsigned i = 0; i < rec->count; ++i) {
++        boxes[i] = rec->boxes[i];
++        boxes[i].y0 += origin;
++        boxes[i].y1 += origin;
++        tris[i] = rec->tris[i];
++        tris[i].draw = index;
++        tris[i].coefs = rec->coef_at + i * rec->groups * 3;
++    }
++    memcpy((float *)(c->staging + at->floats) + rec->coef_at, rec->coefs,
++           (size_t)rec->count * rec->groups * 3 * sizeof(float));
++}
++
++static void lab_commit(LabCuda *c, LabHelper *h, uint32_t from, uint32_t to)
++{
++    const uint8_t *data = c->out + c->body;
++    for (uint32_t i = from; i < to; ++i) {
++        const LabTarget *t = &c->targets[c->list[i].target];
++        if (c->list[i].write && !lab_store(&h->view, &c->slots[t->slots[c->list[i].page]], data + (size_t)i * 4096)) {
++            qatomic_set(&c->broken, 1);
++        }
++    }
++}
++
++static void lab_reset(LabCuda *c)
++{
++    for (unsigned i = 0; i < c->count; ++i) {
++        for (unsigned j = 0; j < G_N_ELEMENTS(lab_state_ops); ++j) {
++            g_clear_pointer(&c->records[i].state[j], g_bytes_unref);
++        }
++        g_clear_pointer(&c->records[i].geometry, g_ptr_array_unref);
++    }
++    c->count = c->triangles = c->slot_words = c->checks = c->checks_sent = 0;
++    c->ntargets = c->target_rows = c->nbindings = 0;
++    c->uploads = c->broken = 0;
++    c->geometry_bytes = 0;
++    c->nstores = c->stored = 0;
++    ++c->batch;
++}
++
++static bool lab_failed(LabCuda *c, int code, const char *what)
++{
++    if (!code) {
++        return false;
++    }
++    const char *name = NULL;
++    if (c->api.error_name) {
++        c->api.error_name(code, &name);
++    }
++    if (!c->dead) {
++        fprintf(stderr, "APL CUDA raster off, %s: %s. The CPU raster continues.\n", what, name ? name : "error");
++    }
++    c->dead = true;
++    return true;
++}
++
++/* A fence or a counter that follows some draws. It may reach the guest later,
++ * but never before the pixels it announces, so it waits for the batch. */
++static bool lab_defer(GpuJob *job, LabCuda *c, uint64_t addr, const void *data, size_t n)
++{
++    uint64_t page;
++    uint32_t place, slot;
++    if (n > sizeof(c->stores->data) || (addr & 4095) + n > 4096 || c->nstores == G_N_ELEMENTS(c->stores) ||
++        c->used == LAB_POOL || !lab_page(job->view, addr, true, &page) || !lab_host(job->view, page)) {
++        return false;
++    }
++    slot = lab_find(c, page, &place);
++    bool known = false;
++    for (unsigned i = 0; i < c->nstores; ++i) {
++        known |= c->stores[i].page == page;
++    }
++    if (!known && slot != NO_PAGE && (c->slots[slot].written == c->batch || c->slots[slot].sampled == c->batch)) {
++        return false;
++    }
++    /* Any later use as a texture, a target or a state read ends the batch. */
++    c->slots[lab_slot(c, page)].written = c->batch;
++    LabStore *store = &c->stores[c->nstores];
++    *store = (LabStore) { .page = page, .offset = addr & 4095, .size = n, .after = c->count };
++    memcpy(store->data, data, n);
++    ++c->nstores;
++    return true;
++}
++
++/* True if guest memory holds these bytes already and no recorded draw will
++ * change them. The tags of a cleared surface are zero from frame to frame. */
++static bool lab_same(GpuJob *job, LabCuda *c, uint64_t addr, const void *data, size_t n)
++{
++    uint64_t page;
++    uint32_t place, slot;
++    if ((addr & 4095) + n > 4096 || !lab_page(job->view, addr, true, &page)) {
++        return false;
++    }
++    const uint8_t *host = lab_host(job->view, page);
++    slot = lab_find(c, page, &place);
++    return host && (slot == NO_PAGE || c->slots[slot].written != c->batch) &&
++           !memcmp(host + (addr & 4095), data, n);
++}
++
++/* Run the stores that precede this record. */
++static bool lab_stores(LabCuda *c, unsigned record)
++{
++    for (; c->stored < c->nstores && c->stores[c->stored].after <= record; ++c->stored) {
++        const LabStore *store = &c->stores[c->stored];
++        if (!gpu_mem(c->s, store->page + store->offset, (void *)store->data, store->size, true)) {
++            return false;
++        }
++        lab_note_write(c, store->page);
++    }
++    return true;
++}
++
++/* Repeat records on the CPU with the state they were submitted with. */
++static bool lab_redo(GpuJob *job, LabCuda *c, unsigned from, unsigned to)
++{
++    AplGfx *s = c->s;
++    GHashTable *state = job->state;
++    unsigned topology = job->topology;
++    uint32_t debug = REG(0x20d8);
++    bool ok = true;
++    job->redo = true;
++    for (unsigned i = from; ok && i < to; ++i) {
++        LabRecord *rec = &c->records[i];
++        g_autoptr(GHashTable) snapshot = g_hash_table_new(g_direct_hash, g_direct_equal);
++        for (unsigned j = 0; j < G_N_ELEMENTS(lab_state_ops); ++j) {
++            if (rec->state[j]) {
++                g_hash_table_insert(snapshot, GUINT_TO_POINTER(lab_state_ops[j]), rec->state[j]);
++            }
++        }
++        job->state = snapshot;
++        job->topology = rec->topology;
++        REG(0x20d8) = rec->debug;
++        if (job->check_pages && rec->geometry_incomplete) {
++            ok = false;
++            break;
++        }
++        job->geometry = job->check_pages ? rec->geometry : NULL;
++        job->next_input = 0;
++        ok = (job->check_pages || lab_stores(c, i)) &&
++             (rec->fill ? gen9_rectangle(job, rec->words) : gen9_triangles(job, rec->words));
++        if (job->geometry && job->next_input != job->geometry->len) {
++            ok = false;
++        }
++        job->geometry = NULL;
++        c->redone += !job->check_pages;
++    }
++    job->redo = false;
++    job->state = state;
++    job->topology = topology;
++    REG(0x20d8) = debug;
++    return ok;
++}
++
++static void lab_mark(LabCuda *c, const LabRecord *rec)
++{
++    LabTarget *t = &c->targets[rec->target];
++    bool x = t->surf.tile == BXT_TILE_X;
++    unsigned sx = x ? 7 : 5, sy = x ? 3 : 5;
++    for (int y = rec->y0 >> sy; y <= rec->y1 >> sy; ++y) {
++        uint8_t *row = t->used + y * t->across;
++        for (int p = rec->x0 >> sx; p <= rec->x1 >> sx; ++p) {
++            row[p] |= rec->fill ? 3 : 1;
++        }
++    }
++}
++
++static inline bool lab_covers(const LabRecord *rec, int x, int y, int w, int h)
++{
++    return rec->x0 <= x && rec->x1 >= x + w - 1 && rec->y0 <= y && rec->y1 >= y + h - 1;
++}
++
++/* Verification is read-only for the guest. The CPU draws into private copies
++ * of pages and sees its own writes until the entire batch has been compared. */
++static bool lab_check_rw(GpuJob *job, uint64_t address, uint8_t *data, size_t size, bool write)
++{
++    LabCuda *c = job->s->cuda;
++    while (size) {
++        uint64_t page;
++        unsigned offset = address & 4095;
++        size_t chunk = MIN(size, 4096 - offset);
++        if (!lab_page(job->view, address, write, &page)) {
++            return false;
++        }
++        uint8_t *copy = g_hash_table_lookup(job->check_pages, GSIZE_TO_POINTER(page));
++        if (write) {
++            if (!copy) {
++                copy = g_malloc(4096);
++                g_hash_table_insert(job->check_pages, GSIZE_TO_POINTER(page), copy);
++                if (chunk != 4096 && !gpu_mem(c->s, page, copy, 4096, false)) {
++                    return false;
++                }
++            }
++            memcpy(copy + offset, data, chunk);
++        } else if (copy) {
++            memcpy(data, copy + offset, chunk);
++        } else if (!gpu_mem(c->s, page + offset, data, chunk, false)) {
++            return false;
++        }
++        size -= chunk;
++        address += chunk;
++        data += chunk;
++    }
++    return true;
++}
++
++static void lab_compare(GpuJob *job, LabCuda *c, unsigned count, uint64_t fragments, uint64_t changed)
++{
++    AplGfx *s = c->s;
++    uint64_t draws = s->raster_draws, start = s->raster_fragments, writes = s->raster_writes;
++    unsigned fills = s->rect_fills, clears = s->ccs_ops;
++    g_autoptr(GHashTable) written = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
++    GpuJob reference = *job;
++    reference.check_pages = written;
++    bool ok = lab_redo(&reference, c, 0, count);
++    bool counters = s->raster_fragments - start != fragments || s->raster_writes - writes != changed;
++    seqlock_write_begin(&s->raster_seq);
++    qatomic_set(&s->raster_draws, draws);
++    qatomic_set(&s->raster_fragments, start);
++    seqlock_write_end(&s->raster_seq);
++    s->raster_writes = writes;
++    s->rect_fills = fills;
++    s->ccs_ops = clears;
++
++    uint64_t bad = 0, pixels = 0;
++    for (unsigned i = 0; ok && i < c->pages; ++i) {
++        const LabTarget *t = &c->targets[c->list[i].target];
++        uint64_t page = t->phys[c->list[i].page];
++        const uint8_t *card = c->out + c->body + (size_t)i * 4096;
++        uint8_t old[4096];
++        const uint8_t *cpu = g_hash_table_lookup(written, GSIZE_TO_POINTER(page));
++        if (!cpu) {
++            if (!gpu_mem(s, page, old, sizeof(old), false)) {
++                ok = false;
++                break;
++            }
++            cpu = old;
++        }
++        if (memcmp(cpu, card, 4096)) {
++            unsigned n = 0;
++            for (unsigned at = 0; at < 4096; at += 4) {
++                n += ldl_le_p(cpu + at) != ldl_le_p(card + at);
++            }
++            fprintf(stderr, "APL CHECK page differs target=%" PRIx64 " %ux%u page=%u pixels=%u\n",
++                    t->surf.address, t->surf.width, t->surf.height, c->list[i].page, n);
++            ++bad;
++            pixels += n;
++        }
++        g_hash_table_remove(written, GSIZE_TO_POINTER(page));
++    }
++    /* A CPU write outside the submitted pages is legal only if unchanged. */
++    GHashTableIter iter;
++    gpointer key, copy;
++    g_hash_table_iter_init(&iter, written);
++    while (ok && g_hash_table_iter_next(&iter, &key, &copy)) {
++        uint8_t old[4096];
++        ok = gpu_mem(s, GPOINTER_TO_SIZE(key), old, sizeof(old), false);
++        if (ok && memcmp(copy, old, sizeof(old))) {
++            ++c->missed;
++            fprintf(stderr, "APL CHECK page missed by the card page=%zx\n", GPOINTER_TO_SIZE(key));
++        }
++    }
++    c->checked_batches++;
++    c->checked_pages += ok ? c->pages : 0;
++    c->bad_pages += bad;
++    c->bad_pixels += pixels;
++    c->bad_batches += bad != 0;
++    c->bad_counts += counters;
++    c->check_errors += !ok;
++    fprintf(stderr, "APL CHECK contexts=%" PRIu64 " batches=%" PRIu64 " pages=%" PRIu64
++            " different_batches=%" PRIu64 " different_pages=%" PRIu64 " different_pixels=%" PRIu64
++            " missed=%" PRIu64 " counter_differences=%" PRIu64 " errors=%" PRIu64 " cpu=%d\n",
++            c->contexts + 1, c->checked_batches, c->checked_pages, c->bad_batches, c->bad_pages,
++            c->bad_pixels, c->missed, c->bad_counts, c->check_errors, ok);
++}
++
++/* Draw the recorded batch and write it to guest memory. */
++static bool lab_flush(GpuJob *job, LabCuda *c)
++{
++    if (!c->count || c->busy) {
++        return true;
++    }
++    AplGfx *s = c->s;
++    const CudaApi *api = &c->api;
++    int64_t begin = g_get_monotonic_time();
++    c->busy = true;
++    lab_send_checks(c, 1);
++    lab_drain(c);
++    int64_t gathered = g_get_monotonic_time();
++
++    unsigned count = c->count, triangles = 0, floats = 0, fills = 0, clears = 0;
++    for (unsigned i = 0; i < count; ++i) {
++        LabRecord *rec = &c->records[i];
++        if (rec->failed) {
++            count = i;
++            break;
++        }
++        rec->tri_at = triangles;
++        rec->constants_at = floats;
++        rec->coef_at = floats + (rec->fill ? 0 : rec->kernel->constants);
++        triangles += rec->count;
++        floats = rec->coef_at + rec->count * rec->groups * 3;
++        fills += rec->fill;
++        clears += rec->clear;
++        if (rec->count) {
++            lab_mark(c, rec);
++        }
++    }
++
++    /* Pages of the targets, with the old pixels unless a fill replaces them. */
++    LabPage *pages = NULL;
++    size_t at = ROUND_UP(c->slot_words * 4, 64), draws_at = at, pages_at;
++    at = pages_at = ROUND_UP(at + count * sizeof(LabGpuDraw), 64);
++    pages = (LabPage *)(c->staging + pages_at);
++    c->pages = 0;
++    for (unsigned i = 0; i < c->ntargets; ++i) {
++        LabTarget *t = &c->targets[i];
++        bool x = t->surf.tile == BXT_TILE_X;
++        unsigned w = x ? 128 : 32, h = x ? 8 : 32;
++        const LabRecord *fill = t->fill >= 0 && t->fill < count ? &c->records[t->fill] : NULL;
++        for (unsigned p = 0; p < t->count; ++p) {
++            if (!t->used[p]) {
++                continue;
++            }
++            bool filled = t->used[p] & 2;
++            t->used[p] = 0;
++            int px = p % t->across * w, py = p / t->across * h;
++            bool load = !fill || !lab_covers(fill, px, py, w, h);
++            if (load) {
++                lab_need(c, t->slots[p]);
++            }
++            pages[c->pages] = (LabPage) { t->slots[p], px, py + t->origin, t->origin, t->surf.tile, load };
++            c->list[c->pages].target = i;
++            c->list[c->pages].page = p;
++            c->list[c->pages].filled = filled;
++            ++c->pages;
++        }
++    }
++    lab_send_checks(c, 1);
++    at = ROUND_UP(at + c->pages * sizeof(LabPage), 64);
++    LabLayout layout = { .floats = at };
++    layout.boxes = ROUND_UP(layout.floats + (size_t)floats * 4, 64);
++    layout.tris = ROUND_UP(layout.boxes + (size_t)triangles * sizeof(LabBox), 64);
++    size_t end = layout.tris + (size_t)triangles * sizeof(LabTri);
++    bool fits = triangles <= LAB_TRIANGLES && floats < 4 * MiB && end <= LAB_STAGING - 64;
++    if (fits) {
++        LabGpuDraw *draws = (LabGpuDraw *)(c->staging + draws_at);
++        memcpy(c->staging + LAB_STAGING - 64, &layout, sizeof(layout));
++        for (unsigned i = 0; i < count; ++i) {
++            const LabRecord *rec = &c->records[i];
++            const BxtRaster *r = &rec->r;
++            draws[i] = (LabGpuDraw) { .constants = rec->constants_at, .color = rec->color, .shader = LAB_FILL };
++            if (!rec->fill) {
++                draws[i].shader = rec->kernel - lab_cuda_kernels;
++                draws[i].rgb = r->dst.surf.fmt == BXT_RGBA8;
++                draws[i].opaque = r->dst.surf.fmt == BXT_BGRX8;
++                draws[i].disabled = r->blend & 15;
++                draws[i].src_rgb = r->src_rgb;
++                draws[i].dst_rgb = r->dst_rgb;
++                draws[i].src_a = r->src_a;
++                draws[i].dst_a = r->dst_a;
++                memcpy(draws[i].tex, rec->tex, sizeof(rec->tex));
++                memcpy((float *)(c->staging + layout.floats) + rec->constants_at, r->pixel,
++                       rec->kernel->constants * sizeof(float));
++            }
++            if (rec->count) {
++                lab_push(c, lab_emit, i, 0);
++            }
++        }
++    }
++    lab_drain(c);
++    int64_t staged = g_get_monotonic_time(), ready = staged;
++
++    bool card = fits && !c->dead && !qatomic_read(&c->broken);
++    const size_t body = c->body = ROUND_UP(64 + c->pages * 32, 4096);
++    if (card) {
++        LabBatch batch = {
++            .tris = c->staging_card + layout.tris, .boxes = c->staging_card + layout.boxes,
++            .draws = c->staging_card + draws_at, .floats = c->staging_card + layout.floats,
++            .pages = c->staging_card + pages_at, .info = c->out_card + 64, .fail = c->out_card,
++            .out = c->out_card + body, .count = triangles, .serial = c->batch,
++        };
++        void *arguments[] = { &batch };
++        int code = 0;
++        if (c->uploads) {
++            CuPtr list = c->upload_card + LAB_UPLOAD * 4096ULL;
++            void *placed[] = { &c->upload_card, &list };
++            code = api->upload_async(c->upload_card, c->upload, (size_t)c->uploads * 4096, c->stream);
++            code = code ? code : api->upload_async(list, c->upload_slots, c->uploads * 4, c->stream);
++            code = code ? code : api->launch(c->place, c->uploads, 1, 1, 256, 1, 1, 0, c->stream, placed, NULL);
++        }
++        if (c->pages) {
++            code = code ? code : api->upload_async(c->staging_card, c->staging, end, c->stream);
++            code = code ? code : api->launch(c->raster, c->pages * 4, 1, 1, 256, 1, 1, 0, c->stream, arguments, NULL);
++            code = code ? code : api->download_async(c->out, c->out_card, body + (size_t)c->pages * 4096, c->stream);
++        }
++        ready = g_get_monotonic_time();
++        if (c->pages || c->uploads) {
++            code = code ? code : api->stream_wait(c->stream);
++        }
++        card = !lab_failed(c, code, "launch");
++        if (card && c->pages && *(uint32_t *)c->out) {
++            /* A sample outside the mapped texture. The original decides. */
++            lab_failed(c, api->fill(c->out_card, 0, 1), "reset");
++            card = false;
++        }
++        c->uploaded += c->uploads;
++    }
++    int64_t drawn = g_get_monotonic_time();
++
++    bool ok = true;
++    if (card) {
++        const uint32_t *info = (const uint32_t *)(c->out + 64);
++        uint64_t fragments = 0, changed = 0;
++        unsigned written = 0;
++        for (unsigned i = 0; i < c->pages; ++i, info += 8) {
++            unsigned different = info[1] + info[3] + info[5] + info[7];
++            fragments += (uint64_t)info[0] + info[2] + info[4] + info[6];
++            changed += different;
++            c->list[i].write = different || c->list[i].filled;
++            written += c->list[i].write;
++            LabSlot *slot = &c->slots[c->targets[c->list[i].target].slots[c->list[i].page]];
++            slot->checked = c->serial;
++            slot->shadow &= !c->list[i].write;
++        }
++        if (s->raster_check) {
++            lab_compare(job, c, count, fragments, changed);
++        }
++        for (unsigned i = 0; i < c->pages; i += 64) {
++            lab_push(c, lab_commit, i, MIN(i + 64, c->pages));
++        }
++        lab_drain(c);
++        ok = !c->broken;
++        if (s->probe.enabled) {
++            qatomic_add(&s->probe.stores, written);
++        }
++        seqlock_write_begin(&s->raster_seq);
++        qatomic_set(&s->raster_draws, s->raster_draws + count - fills);
++        qatomic_set(&s->raster_fragments, s->raster_fragments + fragments);
++        seqlock_write_end(&s->raster_seq);
++        s->raster_writes += changed;
++        s->rect_fills += fills - clears;
++        s->ccs_ops += clears;
++        for (unsigned i = 0; i < count; ++i) {
++            const BxtSurface *d = &c->records[i].r.dst.surf;
++            if (!c->records[i].fill && d->fmt == BXT_BGRX8 && d->tile == BXT_TILE_X &&
++                d->width == 1920 && d->height == 720 && d->pitch == 7680) {
++                job->render_target = d->address;
++            }
++        }
++    } else {
++        /* The card may hold pixels that never reached the guest. */
++        for (unsigned i = 0; i < c->pages; ++i) {
++            LabSlot *slot = &c->slots[c->targets[c->list[i].target].slots[c->list[i].page]];
++            slot->checked = 0;
++            slot->shadow = false;
++        }
++        for (unsigned i = 0; i < c->checks; ++i) {
++            c->slots[c->check[i]].checked = 0;
++            c->slots[c->check[i]].shadow = false;
++        }
++        count = 0;
++    }
++    unsigned rest = c->count, last = c->count;
++    c->count = 0;
++    if (ok && count < rest) {
++        ok = lab_redo(job, c, count, rest);
++    }
++    ok = ok && lab_stores(c, rest);
++    int64_t committed = g_get_monotonic_time();
++    c->times[0] += gathered - begin;
++    c->times[1] += staged - gathered;
++    c->times[2] += ready - staged;
++    c->times[3] += drawn - ready;
++    c->times[4] += committed - drawn;
++    ++c->batches;
++    if (s->pipeline_trace && (c->batches <= 8 || rest != count || committed - begin > 10000)) {
++        fprintf(stderr, "APL CUDA batch=%" PRIu64 " draws=%u cpu_draws=%u tris=%u pages=%u uploads=%u bytes=%zu"
++                " gather_us=%" PRId64 " stage_us=%" PRId64 " submit_us=%" PRId64 " card_us=%" PRId64 " commit_us=%" PRId64
++                " total.redone=%" PRIu64 "\n", c->batches, count, rest - count, triangles, c->pages, c->uploads,
++                end, gathered - begin, staged - gathered, ready - staged, drawn - ready,
++                committed - drawn, c->redone);
++    }
++    /* A card shared with a long job may be slower than the CPU. */
++    c->slow = drawn - staged > 40000 ? c->slow + 1 : 0;
++    if (c->slow == 16 && !c->dead) {
++        fprintf(stderr, "APL CUDA raster off, the card is busy: 16 batches above 40 ms. The CPU raster continues.\n");
++        c->dead = true;
++    }
++    c->count = last;
++    lab_reset(c);
++    c->busy = false;
++    return ok;
++}
++
++/* ---- Recording ---- */
++
++/* Page list of a texture in the staging area. Unmapped pages stay marked and
++ * the shader reports them if it samples one. */
++static bool lab_texture(GpuJob *job, LabCuda *c, const BxtTexture *t, LabTex *out)
++{
++    const BxtSurface *surf = &t->image->surf;
++    unsigned offset = surf->address & 4095, count = DIV_ROUND_UP(offset + (uint64_t)surf->size, 4096);
++    LabBinding *b = NULL;
++    for (unsigned i = c->nbindings; i-- > 0 && !b;) {
++        if (c->bindings[i].address == surf->address && c->bindings[i].size == surf->size) {
++            b = &c->bindings[i];
++        }
++    }
++    if (!b) {
++        b = &c->bindings[c->nbindings++];
++        *b = (LabBinding) { surf->address, surf->size, c->slot_words };
++        uint32_t *list = (uint32_t *)c->staging + c->slot_words;
++        c->slot_words += count;
++        for (unsigned i = 0; i < count; ++i) {
++            uint64_t page;
++            list[i] = NO_PAGE;
++            if (lab_page(job->view, surf->address - offset + i * 4096ULL, false, &page)) {
++                list[i] = lab_slot(c, page);
++                c->slots[list[i]].sampled = c->batch;
++                lab_need(c, list[i]);
++            }
++        }
++        lab_send_checks(c, 48);
++    }
++    *out = (LabTex) {
++        .pages = b->pages, .offset = offset, .pitch = surf->pitch, .width = surf->width, .height = surf->height,
++        .tile = surf->tile, .shift = surf->cpp == 4 ? 2 : surf->cpp - 1, .wrap_s = t->wrap_s, .wrap_t = t->wrap_t,
++        .flags = (t->linear ? TEX_LINEAR : 0) | (surf->fmt == BXT_BGRX8 || surf->fmt == BXT_BGRA8 ? TEX_SWAP : 0) |
++                 (surf->channels == 0x971 || surf->fmt == BXT_BGRX8 ? TEX_OPAQUE : 0),
++    };
++    return true;
++}
++
++/* True if a page of this surface waits for pixels, or is sampled, in the batch. */
++static bool lab_conflict(GpuJob *job, LabCuda *c, const BxtSurface *surf, bool target)
++{
++    unsigned offset = surf->address & 4095, count = DIV_ROUND_UP(offset + (uint64_t)surf->size, 4096);
++    for (unsigned i = 0; i < count; ++i) {
++        uint64_t page;
++        uint32_t place, n;
++        if (lab_page(job->view, surf->address - offset + i * 4096ULL, false, &page) &&
++            (n = lab_find(c, page, &place)) != NO_PAGE &&
++            (c->slots[n].written == c->batch || (target && c->slots[n].sampled == c->batch))) {
++            return true;
++        }
++    }
++    return false;
++}
++
++static int lab_find_target(const LabCuda *c, const BxtSurface *surf)
++{
++    for (unsigned i = 0; i < c->ntargets; ++i) {
++        const BxtSurface *t = &c->targets[i].surf;
++        if (t->address == surf->address && t->pitch == surf->pitch && t->tile == surf->tile &&
++            t->width == surf->width && t->height == surf->height) {
++            return i;
++        }
++    }
++    return -1;
++}
++
++static bool lab_bound(const LabCuda *c, const BxtSurface *surf)
++{
++    for (unsigned i = 0; i < c->nbindings; ++i) {
++        if (c->bindings[i].address == surf->address && c->bindings[i].size == surf->size) {
++            return true;
++        }
++    }
++    return false;
++}
++
++/* Make room and order for one more record. Return its target or -1 for the CPU,
++ * -2 after a failed flush. */
++static int lab_admit(GpuJob *job, LabCuda *c, const BxtSurface *dst, const BxtTexture *tex, unsigned samplers,
++                     unsigned triangles)
++{
++    unsigned pages = dst->size / 4096, words = 0;
++    if ((dst->tile != BXT_TILE_X && dst->tile != BXT_TILE_Y) || dst->cpp != 4 || dst->size % 4096 ||
++        pages > LAB_PAGES || triangles > LAB_TRIANGLES / 2 || dst->height > 16384) {
++        return -1;
++    }
++    for (unsigned i = 0; i < 2; ++i) {
++        if (samplers & (1u << i)) {
++            const BxtSurface *surf = &tex[i].image->surf;
++            if (surf->address & (surf->cpp - 1) || surf->size > 8 * MiB) {
++                return -1;
++            }
++            words += surf->size / 4096 + 2;
++        }
++    }
++    int target = lab_find_target(c, dst);
++    bool flush = c->count == LAB_RECORDS || c->triangles + triangles > LAB_TRIANGLES - 4096 ||
++                 c->slot_words + words > LAB_SLOT_WORDS || c->nbindings + 2 > LAB_SURFACES ||
++                 c->checks + words > LAB_CHECKS || c->used + words + pages > LAB_POOL ||
++                 (target < 0 && (c->ntargets == LAB_TARGETS || c->target_rows + dst->height > 32000));
++    unsigned total = 0;
++    for (unsigned i = 0; i < c->ntargets; ++i) {
++        total += c->targets[i].count;
++    }
++    flush |= target < 0 && total + pages > LAB_PAGES;
++    for (unsigned i = 0; !flush && i < 2; ++i) {
++        flush = (samplers & (1u << i)) && !lab_bound(c, &tex[i].image->surf) &&
++                lab_conflict(job, c, &tex[i].image->surf, false);
++    }
++    flush = flush || (target < 0 && c->count && lab_conflict(job, c, dst, true));
++    if (flush) {
++        if (!lab_flush(job, c)) {
++            return -2;
++        }
++        target = -1;
++    }
++    if (c->used + words + pages > LAB_POOL) {
++        /* Start again with an empty card. No record refers to a slot now. */
++        memset(c->hash, 0, LAB_HASH * sizeof(*c->hash));
++        c->used = 0;
++    }
++    if (target >= 0) {
++        return target;
++    }
++    LabTarget *t = &c->targets[c->ntargets];
++    if (t->room < pages) {
++        t->room = pages;
++        t->slots = g_renew(uint32_t, t->slots, pages);
++        t->phys = g_renew(uint64_t, t->phys, pages);
++        t->used = g_realloc(t->used, pages);
++    }
++    t->surf = *dst;
++    t->count = pages;
++    t->across = dst->pitch / (dst->tile == BXT_TILE_X ? 512 : 128);
++    t->origin = c->target_rows;
++    t->fill = -1;
++    memset(t->used, 0, pages);
++    for (unsigned i = 0; i < pages; ++i) {
++        if (!lab_page(job->view, dst->address + i * 4096ULL, true, &t->phys[i])) {
++            return -1;
++        }
++    }
++    for (unsigned i = 0; i < pages; ++i) {
++        t->slots[i] = lab_slot(c, t->phys[i]);
++        c->slots[t->slots[i]].written = c->batch;
++    }
++    for (unsigned i = 0; i < 2; ++i) {
++        if ((samplers & (1u << i)) && lab_conflict(job, c, &tex[i].image->surf, false)) {
++            return -1;                  /* The draw samples its own target. */
++        }
++    }
++    c->target_rows += ROUND_UP(dst->height, 32);
++    return c->ntargets++;
++}
++
++static void lab_snapshot(GpuJob *job, LabRecord *rec, const uint32_t *draw)
++{
++    AplGfx *s = job->s;
++    memcpy(rec->words, draw, sizeof(rec->words));
++    rec->topology = job->topology;
++    rec->debug = REG(0x20d8);
++    for (unsigned i = 0; i < G_N_ELEMENTS(lab_state_ops); ++i) {
++        GBytes *bytes = g_hash_table_lookup(job->state, GUINT_TO_POINTER(lab_state_ops[i]));
++        rec->state[i] = bytes ? g_bytes_ref(bytes) : NULL;
++    }
++    rec->count = rec->groups = 0;
++    rec->stores = job->s->cuda->nstores;
++    rec->failed = rec->fill = rec->clear = rec->geometry_incomplete = false;
++    rec->x0 = rec->y0 = INT_MAX;
++    rec->x1 = rec->y1 = INT_MIN;
++}
++
++/* 1 recorded, 0 failed, -1 draw it on the CPU. */
++static int lab_cuda_draw(GpuJob *job, const uint32_t *draw)
++{
++    LabCuda *c = job->s->cuda;
++    if (!job->view || c->dead) {
++        return c->count ? (lab_flush(job, c) ? -1 : 0) : -1;
++    }
++    if (c->count == LAB_RECORDS && !lab_flush(job, c)) {
++        return 0;
++    }
++    LabRecord *rec = &c->records[c->count];
++    BxtRaster *r = &rec->r;
++    memset(r, 0, sizeof(*r));
++    job->defer = true;
++    const char *reason = gen9_submit(job, draw, r);
++    job->defer = false;
++    const LabCudaKernel *k = reason ? NULL : &lab_cuda_kernels[r->ps - gen9_catalog];
++    unsigned bound = job->topology == 4 ? draw[2] / 3 : draw[2];
++    int target = -1;
++    if (k && k->supported && k->constants <= r->ps_setup &&
++        (!k->groups || k->group[0] * 4 >= r->ps_setup)) {
++        target = lab_admit(job, c, &r->dst.surf, r->textures, r->ps->samplers, bound);
++        if (target == -2) {
++            return 0;
++        }
++        if (rec != &c->records[c->count]) {
++            /* The flush emptied the list. */
++            LabRecord *moved = &c->records[c->count];
++            memcpy(&moved->r, r, sizeof(*r));
++            for (unsigned i = 0; i < 2; ++i) {
++                moved->r.textures[i].image = &moved->r.src[i];
++            }
++            rec = moved;
++            r = &rec->r;
++        }
++    }
++    if (target < 0) {
++        return lab_flush(job, c) ? -1 : 0;
++    }
++    lab_snapshot(job, rec, draw);
++    rec->kernel = k;
++    rec->target = target;
++    rec->groups = k->groups;
++    for (unsigned i = 0; i < k->groups; ++i) {
++        unsigned at = k->group[i] * 4 - r->ps_setup;
++        rec->attribute[i] = r->first_attr + r->slots[at / 16] * 4 + at % 16 / 4;
++    }
++    memset(rec->tex, 0, sizeof(rec->tex));
++    for (unsigned i = 0; i < 2; ++i) {
++        if (r->ps->samplers & (1u << i)) {
++            lab_texture(job, c, &r->textures[i], &rec->tex[i]);
++        }
++    }
++    c->triangles += bound;
++    lab_push(c, lab_geometry, c->count++, 0);
++    return 1;
++}
++
++static int lab_cuda_fill(GpuJob *job, const uint32_t *draw, const BxtSurface *dst,
++                         unsigned x0, unsigned y0, unsigned x1, unsigned y1, const uint8_t *rgba,
++                         bool clear)
++{
++    LabCuda *c = job->s->cuda;
++    if (!job->view || c->dead) {
++        return lab_flush(job, c) ? -1 : 0;
++    }
++    int target = lab_admit(job, c, dst, NULL, 0, 1);
++    if (target < 0) {
++        return target == -2 || !lab_flush(job, c) ? 0 : -1;
++    }
++    LabRecord *rec = &c->records[c->count];
++    lab_snapshot(job, rec, draw);
++    rec->r.dst.surf = *dst;
++    rec->fill = true;
++    rec->clear = clear;
++    rec->target = target;
++    memcpy(&rec->color, rgba, 4);
++    if (!rec->room) {
++        rec->room = 64;
++        rec->tris = g_renew(LabTri, rec->tris, rec->room);
++        rec->boxes = g_renew(LabBox, rec->boxes, rec->room);
++    }
++    rec->count = 1;
++    rec->x0 = x0;
++    rec->y0 = y0;
++    rec->x1 = x1 - 1;
++    rec->y1 = y1 - 1;
++    rec->boxes[0] = (LabBox) { x0, y0, x1 - 1, y1 - 1 };
++    rec->tris[0] = (LabTri) { .pad = 0 };
++    bool first = true;
++    for (unsigned i = 0; i < c->count; ++i) {
++        first &= c->records[i].target != target;
++    }
++    if (first) {
++        c->targets[target].fill = c->count;
++    }
++    ++c->triangles;
++    ++c->count;
++    return 1;
++}
++
++/* PPGTT access of the thread that executes the context. */
++static bool lab_rw(GpuJob *job, uint64_t addr, void *data, size_t n, bool write)
++{
++    LabCuda *c = job->s->cuda;
++    if (job->check_pages) {
++        return lab_check_rw(job, addr, data, n, write);
++    }
++    if (write && c->count && !c->busy) {
++        if (lab_same(job, c, addr, data, n) || lab_defer(job, c, addr, data, n)) {
++            return true;
++        }
++        if (!lab_flush(job, c)) {
++            return false;
++        }
++    }
++    if (!write && !c->count) {
++        return lab_read(job->view, addr, data, n);
++    }
++    while (n) {
++        uint64_t page;
++        size_t chunk = MIN(n, 4096 - (addr & 4095));
++        if (!lab_page(job->view, addr, write, &page)) {
++            return false;
++        }
++        if (write) {
++            if (!gpu_mem(job->s, page + (addr & 4095), data, chunk, true)) {
++                return false;
++            }
++            lab_note_write(c, page);
++        } else {
++            uint32_t place, slot = c->busy ? NO_PAGE : lab_find(c, page, &place);
++            if (slot != NO_PAGE && c->slots[slot].written == c->batch && !lab_flush(job, c)) {
++                return false;
++            }
++            const uint8_t *host = lab_host(job->view, page);
++            if (host) {
++                memcpy(data, host + (addr & 4095), chunk);
++            } else if (!gpu_mem(job->s, page + (addr & 4095), data, chunk, false)) {
++                return false;
++            }
++        }
++        data = (uint8_t *)data + chunk;
++        addr += chunk;
++        n -= chunk;
++    }
++    return true;
++}
++
++/* Checksum of a finished A1 target, one strip of 15 tiles per task. */
++static void lab_strip(LabCuda *c, LabHelper *h, uint32_t strip, uint32_t unused)
++{
++    const LabTarget *t = &c->targets[0];
++    const uint8_t *tile[15];
++    uint32_t crc = 0;
++    for (unsigned i = 0; i < 15; ++i) {
++        uint32_t place, n = lab_find(c, t->phys[strip * 15 + i], &place);
++        tile[i] = n != NO_PAGE ? lab_slot_host(&h->view, &c->slots[n]) :
++                  lab_host(&h->view, t->phys[strip * 15 + i]);
++        if (!tile[i]) {
++            qatomic_set(&c->broken, 1);
++            return;
++        }
++    }
++    for (unsigned row = 0; row < 8; ++row) {
++        for (unsigned i = 0; i < 15; ++i) {
++            crc = crc32(crc, tile[i] + row * 512, 512);
++        }
++    }
++    c->strips[strip] = crc;
++}
++
++static bool lab_proof(GpuJob *job, AplTarget *proof)
++{
++    LabCuda *c = job->s->cuda;
++    int64_t begin = g_get_monotonic_time();
++    if (!job->view || c->dead) {
++        return false;
++    }
++    LabTarget *t = &c->targets[0];
++    if (t->room < APL_A1_PAGES) {
++        t->room = APL_A1_PAGES;
++        t->slots = g_renew(uint32_t, t->slots, t->room);
++        t->phys = g_renew(uint64_t, t->phys, t->room);
++        t->used = g_realloc(t->used, t->room);
++    }
++    for (unsigned i = 0; i < APL_A1_PAGES; ++i) {
++        if (!lab_page(job->view, proof->address + i*4096, false, &t->phys[i])) {
++            return false;
++        }
++        proof->pages[i] = t->phys[i];
++    }
++    c->broken = 0;
++    for (unsigned i = 0; i < 90; ++i) {
++        lab_push(c, lab_strip, i, 0);
++    }
++    lab_drain(c);
++    if (c->broken) {
++        c->broken = 0;
++        return false;
++    }
++    z_off_t bytes = 15 * 4096;
++    uint32_t crc = c->strips[0];
++    for (unsigned i = 1; i < 90; ++i) {
++        crc = crc32_combine(crc, c->strips[i], bytes);
++    }
++    proof->crc = crc;
++    proof->valid = true;
++    c->times[5] += g_get_monotonic_time() - begin;
++    return true;
++}
++
++/* ---- Life cycle ---- */
++
++static void lab_cuda_begin(GpuJob *job)
++{
++    LabCuda *c = job->s->cuda;
++    if (job->engine || c->dead) {
++        return;
++    }
++    static __thread uint32_t current;
++    if (current != c->generation) {
++        if (lab_failed(c, c->api.context_set(c->context), "context")) {
++            return;
++        }
++        current = c->generation;
++    }
++    c->opened = g_get_monotonic_time();
++    ++c->serial;
++    for (unsigned i = 0; i <= c->nhelpers; ++i) {
++        lab_view_begin(&c->helpers[i].view, job, &c->epoch);
++    }
++    job->view = &c->helpers[0].view;
++    for (unsigned i = qatomic_read(&c->sleepers); i; --i) {
++        qemu_sem_post(&c->wake);
++    }
++}
++
++static void lab_report(LabCuda *c, unsigned n)
++{
++    if (c->s->pipeline_trace && n) {
++        int64_t *t = c->times;
++        fprintf(stderr, "APL CUDA contexts=%" PRIu64 " batches=%" PRIu64 " pages=%" PRIu64 " redone=%" PRIu64
++                " epoch=%u mean_us gather=%" PRId64 " stage=%" PRId64 " submit=%" PRId64 " card=%" PRId64
++                " commit=%" PRId64 " proof=%" PRId64 " context=%" PRId64 "\n", c->contexts, c->batches,
++                c->uploaded, c->redone, qatomic_read(&c->epoch), t[0] / n, t[1] / n, t[2] / n,
++                t[3] / n, t[4] / n, t[5] / n, t[6] / n);
++    }
++    memset(c->times, 0, sizeof(c->times));
++}
++
++/* After an error or a cancelled context nothing recorded may reach the guest. */
++static void lab_cuda_end(GpuJob *job)
++{
++    LabCuda *c = job->s->cuda;
++    lab_drain(c);
++    if (c->count) {
++        for (unsigned i = 0; i < c->checks; ++i) {
++            c->slots[c->check[i]].checked = 0;
++            c->slots[c->check[i]].shadow = false;
++        }
++        lab_reset(c);
++    }
++    job->view = NULL;
++    c->times[6] += g_get_monotonic_time() - c->opened;
++    if (!(++c->contexts % 256)) {
++        lab_report(c, 256);
++    }
++}
++
++
++static void lab_cuda_close(AplGfx *s)
++{
++    LabCuda *c = s->cuda;
++    if (!c) {
++        return;
++    }
++    lab_report(c, c->contexts % 256);
++    s->cuda = NULL;
++    s->raster_tried = false;
++    if (c->epoch) {
++        memory_listener_unregister(&c->listener);
++    }
++    qatomic_set(&c->helpers_stop, true);
++    for (unsigned i = 0; i < 2 * c->nhelpers; ++i) {
++        qemu_sem_post(&c->wake);
++    }
++    for (unsigned i = 1; i <= c->nhelpers; ++i) {
++        qemu_thread_join(&c->helpers[i].thread);
++    }
++    for (unsigned i = 0; i < G_N_ELEMENTS(c->helpers); ++i) {
++        g_free(c->helpers[i].scratch);
++        g_free(c->helpers[i].indices);
++        g_free(c->helpers[i].vertices);
++        g_free(c->helpers[i].elements);
++        g_free(c->helpers[i].valid);
++    }
++    for (unsigned i = 0; c->records && i < LAB_RECORDS; ++i) {
++        g_free(c->records[i].tris);
++        g_free(c->records[i].boxes);
++        g_free(c->records[i].coefs);
++        g_clear_pointer(&c->records[i].geometry, g_ptr_array_unref);
++    }
++    for (unsigned i = 0; i < LAB_TARGETS; ++i) {
++        g_free(c->targets[i].slots);
++        g_free(c->targets[i].phys);
++        g_free(c->targets[i].used);
++    }
++    if (c->context) {
++        c->api.context_destroy(c->context);
++    }
++    if (c->shadow) {
++        munmap(c->shadow, (size_t)LAB_POOL * 4096);
++    }
++    qemu_sem_destroy(&c->wake);
++    g_free(c->records);
++    g_free(c->slots);
++    g_free(c->hash);
++    g_free(c->check);
++    g_free(c->list);
++    free(c);
++}
++
++static bool lab_symbols(LabCuda *c)
++{
++    static const struct {
++        const char *name;
++        size_t at;
++    } table[] = {
++#define LAB_SYMBOL(field, name) { name, offsetof(CudaApi, field) }
++        LAB_SYMBOL(init, "cuInit"), LAB_SYMBOL(device_get, "cuDeviceGet"),
++        LAB_SYMBOL(device_attribute, "cuDeviceGetAttribute"), LAB_SYMBOL(device_name, "cuDeviceGetName"),
++        LAB_SYMBOL(context_create, "cuCtxCreate_v2"), LAB_SYMBOL(context_destroy, "cuCtxDestroy_v2"),
++        LAB_SYMBOL(context_set, "cuCtxSetCurrent"), LAB_SYMBOL(module_load, "cuModuleLoadData"),
++        LAB_SYMBOL(module_function, "cuModuleGetFunction"), LAB_SYMBOL(module_global, "cuModuleGetGlobal_v2"),
++        LAB_SYMBOL(memory, "cuMemAlloc_v2"), LAB_SYMBOL(host_memory, "cuMemHostAlloc"),
++        LAB_SYMBOL(upload, "cuMemcpyHtoD_v2"), LAB_SYMBOL(upload_async, "cuMemcpyHtoDAsync_v2"),
++        LAB_SYMBOL(download, "cuMemcpyDtoH_v2"), LAB_SYMBOL(download_async, "cuMemcpyDtoHAsync_v2"),
++        LAB_SYMBOL(fill, "cuMemsetD32_v2"), LAB_SYMBOL(stream_create, "cuStreamCreate"),
++        LAB_SYMBOL(stream_wait, "cuStreamSynchronize"), LAB_SYMBOL(launch, "cuLaunchKernel"),
++        LAB_SYMBOL(error_name, "cuGetErrorName"),
++#undef LAB_SYMBOL
++    };
++    c->library = dlopen("libcuda.so.1", RTLD_NOW | RTLD_LOCAL);
++    for (unsigned i = 0; c->library && i < G_N_ELEMENTS(table); ++i) {
++        void *symbol = dlsym(c->library, table[i].name);
++        if (!symbol) {
++            return false;
++        }
++        memcpy((uint8_t *)&c->api + table[i].at, &symbol, sizeof(symbol));
++    }
++    return c->library;
++}
++
++/* The same libm that serves the CPU raster fills the table of powf(x, 1.5). */
++static void lab_power_table(uint16_t *table)
++{
++    for (unsigned i = 0; i < 65536; ++i) {
++        uint16_t bits = i;
++        _Float16 h;
++        memcpy(&h, &bits, 2);
++        h = (_Float16)powf((float)h, 1.5f);
++        memcpy(&table[i], &h, 2);
++    }
++}
++
++/* Any failure here leaves the CPU raster in charge, with one line in the log. */
++static void lab_cuda_open(AplGfx *s)
++{
++    s->raster_tried = true;
++    if (!s->raster_name || !strcmp(s->raster_name, "cpu")) {
++        return;
++    }
++    int64_t start = g_get_monotonic_time();
++    const char *problem = NULL;
++    g_autofree char *image = NULL;
++    gsize size = 0;
++    LabCuda *c = NULL;
++    if (posix_memalign((void **)&c, 64, sizeof(*c))) {
++        return;
++    }
++    memset(c, 0, sizeof(*c));
++    static uint32_t generation;
++    c->s = s;
++    c->batch = 1;
++    c->generation = ++generation;
++    qemu_sem_init(&c->wake, 0);
++    s->cuda = c;
++    int device = 0, major = 0, code = 0;
++    char name[64] = "";
++    if (strcmp(s->raster_name, "cuda")) {
++        problem = "unknown raster name";
++    } else if (!s->raster_image || !g_file_get_contents(s->raster_image, &image, &size, NULL)) {
++        problem = "no kernel image, see x-raster-image";
++    } else if (!lab_symbols(c)) {
++        problem = "no CUDA driver library";
++    }
++    CudaApi *api = &c->api;
++    CuPtr power = 0, global = 0;
++    uint32_t id = 0;
++#define TRY(call) (code = code ? code : (call))
++    if (!problem) {
++        TRY(api->init(0));
++        TRY(api->device_get(&device, 0));
++        TRY(api->device_name(name, sizeof(name), device));
++        TRY(api->device_attribute(&major, 75, device));
++        TRY(api->context_create(&c->context, 1 /* spin */, device));
++        TRY(api->module_load(&c->module, image));
++        TRY(api->module_global(&global, &size, c->module, "kernels_id"));
++        TRY(api->download(&id, global, 4));
++        if (!code && id != LAB_CUDA_ID) {
++            problem = "the kernel image belongs to another shader catalog";
++        }
++        TRY(api->module_function(&c->raster, c->module, "raster"));
++        TRY(api->module_function(&c->place, c->module, "place"));
++        TRY(api->stream_create(&c->stream, 0));
++        TRY(api->memory(&c->pool, (size_t)LAB_POOL * 4096));
++        TRY(api->memory(&c->staging_card, LAB_STAGING));
++        TRY(api->memory(&c->upload_card, (size_t)LAB_UPLOAD * 4100));
++        TRY(api->memory(&c->out_card, ROUND_UP(LAB_HEADER, 4096) + (size_t)LAB_PAGES * 4096));
++        TRY(api->memory(&power, 131072));
++        TRY(api->host_memory((void **)&c->staging, LAB_STAGING, 0));
++        TRY(api->host_memory((void **)&c->upload, (size_t)LAB_UPLOAD * 4100, 0));
++        TRY(api->host_memory((void **)&c->out, ROUND_UP(LAB_HEADER, 4096) + (size_t)LAB_PAGES * 4096, 0));
++        TRY(api->module_global(&global, &size, c->module, "fixed"));
++        g_autofree uint16_t *table = g_new(uint16_t, 65536);
++        lab_power_table(table);
++        TRY(api->upload(power, table, 131072));
++        CuPtr fixed[4] = { c->pool, c->staging_card, power, c->out_card };
++        TRY(api->upload(global, fixed, sizeof(fixed)));
++        TRY(api->fill(c->out_card, 0, 16));
++        if (code && !problem) {
++            const char *text = NULL;
++            api->error_name(code, &text);
++            problem = text ? text : "CUDA error";
++        }
++        api->context_set(NULL);
++    }
++#undef TRY
++    if (!problem) {
++        c->shadow = mmap(NULL, (size_t)LAB_POOL * 4096, PROT_READ | PROT_WRITE,
++                         MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
++        if (c->shadow == MAP_FAILED) {
++            c->shadow = NULL;
++            problem = "no memory for the texture copies";
++        }
++    }
++    if (problem) {
++        fprintf(stderr, "APL CUDA raster not available: %s. The CPU raster continues.\n", problem);
++        lab_cuda_close(s);
++        s->raster_tried = true;
++        return;
++    }
++    c->upload_slots = (uint32_t *)(c->upload + (size_t)LAB_UPLOAD * 4096);
++    c->slots = g_new0(LabSlot, LAB_POOL);
++    c->hash = g_new0(uint32_t, LAB_HASH);
++    c->records = g_new0(LabRecord, LAB_RECORDS);
++    c->check = g_new(uint32_t, LAB_UPLOAD);
++    c->list = g_malloc0_n(LAB_PAGES, sizeof(*c->list));
++    c->epoch = 1;
++    c->listener = (MemoryListener) { .name = "j285-cuda", .region_add = lab_region_add,
++                                     .region_del = lab_region_del, .log_start = lab_log_start };
++    memory_listener_register(&c->listener, &s->pci.bus_master_as);
++    c->nhelpers = MIN(MAX(s->raster_workers, 2), 8) - 1;
++    for (unsigned i = 0; i <= c->nhelpers; ++i) {
++        c->helpers[i].owner = c;
++        if (i) {
++            qemu_thread_create(&c->helpers[i].thread, "j285-gen9", lab_helper, &c->helpers[i], QEMU_THREAD_JOINABLE);
++        }
++    }
++    fprintf(stderr, "APL CUDA raster on %s, architecture %d, catalog %08x, %u helpers, %" PRId64 " ms\n",
++            name, major, id, c->nhelpers, (g_get_monotonic_time() - start) / 1000);
++}
+diff --git a/hw/display/mmi_gen9.inc b/hw/display/mmi_gen9.inc
+index 467682e..57f3cd4 100644
+--- a/hw/display/mmi_gen9.inc
++++ b/hw/display/mmi_gen9.inc
+@@ -11,6 +11,10 @@ typedef struct {
+     uint32_t clear[4];
+ } BxtSurface;
+ 
++static int lab_cuda_fill(GpuJob *job, const uint32_t *draw, const BxtSurface *dst,
++                         unsigned x0, unsigned y0, unsigned x1, unsigned y1, const uint8_t *rgba,
++                         bool clear);
++
+ static bool gen9_dwords(GpuJob *job, uint64_t addr, uint32_t *dst, unsigned count)
+ {
+     if (!job_rw(job, false, addr, dst, 4 * count, false)) {
+@@ -111,7 +115,7 @@ static bool gen9_open_image(GpuJob *job, BxtImage *image, unsigned bti)
+     }
+     image->job = job;
+     image->count = DIV_ROUND_UP(image->surf.size, 4096);
+-    image->pages = g_new0(uint8_t *, image->count);
++    image->pages = job->defer ? NULL : g_new0(uint8_t *, image->count);
+     return true;
+ }
+ 
+@@ -191,7 +195,7 @@ static float gen9_float(uint32_t bits)
+     return f;
+ }
+ 
+-static bool gen9_ccs(GpuJob *job, const uint32_t *vb, const uint32_t *ve, uint32_t control)
++static bool gen9_ccs(GpuJob *job, const uint32_t *draw, const uint32_t *vb, const uint32_t *ve, uint32_t control)
+ {
+     static const uint32_t layout[] = {
+         0x78090005, 0x02000000, 0x22220000, 0x02000000,
+@@ -229,6 +233,13 @@ static bool gen9_ccs(GpuJob *job, const uint32_t *vb, const uint32_t *ve, uint32
+             }
+             color[i] = lrintf(255.0f * MIN(1.0f, MAX(0.0f, f)));
+         }
++        if (job->s->cuda && !job->redo) {
++            int done = lab_cuda_fill(job, draw, &dst, 0, 0, dst.width, dst.height, color, true);
++            if (done >= 0) {
++                memset(tags, 0, sizeof(tags));
++                return done && job_rw(job, false, dst.auxiliary, tags, sizeof(tags), true);
++            }
++        }
+         g_autofree uint8_t *image = g_malloc(dst.size);
+         if (!job_rw(job, false, dst.address, image, dst.size, false)) {
+             return false;
+@@ -319,7 +330,7 @@ static bool gen9_rectangle(GpuJob *job, const uint32_t *draw)
+         return false;
+     }
+     if (ps[6] & 0x1c0) {
+-        return gen9_ccs(job, vb, ve, ps[6]);
++        return gen9_ccs(job, draw, vb, ve, ps[6]);
+     }
+     unsigned stride = vb[1] & 4095;
+     if ((stride != 24 && stride != 32) || vb[4] < 3 * stride) {
+@@ -430,6 +441,12 @@ static bool gen9_rectangle(GpuJob *job, const uint32_t *draw)
+     if (dst.cpp != 4 || x1 > dst.width || y1 > dst.height) {
+         return false;
+     }
++    if (!input && s->cuda && !job->redo) {
++        int done = lab_cuda_fill(job, draw, &dst, x0, y0, x1, y1, rgba, false);
++        if (done >= 0) {
++            return done;
++        }
++    }
+     g_autofree uint8_t *image = g_malloc(dst.size);
+     if (!job_rw(job, false, dst.address, image, dst.size, false)) {
+         return false;
+diff --git a/hw/display/mmi_gen9_raster.inc b/hw/display/mmi_gen9_raster.inc
+index 7cbb363..2c8d80d 100644
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -167,6 +167,7 @@ typedef struct {
+     bool normal_clip, parallel;
+     GArray *batch;
+     int x0, y0, x1, y1;
++    unsigned start;
+     unsigned row, step, pixel8_mode, serial8_mode;
+     uint64_t pixel8_blocks, serial8_blocks;
+ } BxtRaster;
+@@ -550,6 +551,30 @@ static bool gen9_vertex(BxtRaster *r, const BxtInput *streams, unsigned vertex,
+            isfinite(out->vue[6]) && isfinite(out->vue[7]);
+ }
+ 
++typedef struct {
++    uint64_t address;
++    size_t size;
++    uint8_t bytes[];
++} BxtGeometry;
++
++static bool gen9_geometry_read(GpuJob *job, uint64_t address, void *data, size_t size)
++{
++    if (!job->geometry) {
++        return job_rw(job, false, address, data, size, false);
++    }
++    if (job->next_input >= job->geometry->len) {
++        return false;
++    }
++    const BxtGeometry *input = g_ptr_array_index(job->geometry, job->next_input++);
++    if (address != input->address || size != input->size) {
++        return false;
++    }
++    if (size) {
++        memcpy(data, input->bytes, size);
++    }
++    return true;
++}
++
+ static bool gen9_draw_indexed(GpuJob *job, BxtRaster *r, const uint32_t *draw, unsigned start)
+ {
+     const uint32_t *vb = pipeline_state(job, 0x7808, 5);
+@@ -568,7 +593,7 @@ static bool gen9_draw_indexed(GpuJob *job, BxtRaster *r, const uint32_t *draw, u
+         return false;
+     }
+     g_autofree uint8_t *indices = g_malloc(draw[2] * size);
+-    if (!job_rw(job, false, pair64(ib+2) + (uint64_t)draw[3]*size, indices, draw[2]*size, false)) {
++    if (!gen9_geometry_read(job, pair64(ib+2) + (uint64_t)draw[3]*size, indices, draw[2]*size)) {
+         return false;
+     }
+     uint32_t lo = UINT32_MAX, hi = 0;
+@@ -615,7 +640,7 @@ static bool gen9_draw_indexed(GpuJob *job, BxtRaster *r, const uint32_t *draw, u
+         }
+         stream->data = g_malloc(stream->length);
+         g_ptr_array_add(data, stream->data);
+-        if (!job_rw(job, false, addr+begin, stream->data, stream->length, false)) {
++        if (!gen9_geometry_read(job, addr+begin, stream->data, stream->length)) {
+             return false;
+         }
+     }
+@@ -704,6 +729,7 @@ static void *gen9_worker(void *opaque)
+ 
+ static void gen9_pool_close(AplGfx *s)
+ {
++    lab_cuda_close(s);
+     if (!s->raster_pool) {
+         return;
+     }
+@@ -719,8 +745,9 @@ static void gen9_pool_close(AplGfx *s)
+     g_clear_pointer(&s->raster_pool, g_free);
+ }
+ 
+-/* Gather through PPGTT under the BQL. An unused page may be absent, in
+- * which case the original demand-loaded path decides if the draw is valid.
++/* Gather through PPGTT on the thread that executes the context. An unused
++ * page may be absent, in which case the original demand-loaded path decides
++ * if the draw is valid.
+  * The destination is X-tiled, 128 pixels by eight rows per 4 KiB page. */
+ static bool gen9_gather(BxtRaster *r)
+ {
+@@ -967,6 +994,10 @@ static const char *gen9_submit(GpuJob *job, const uint32_t *draw, BxtRaster *r)
+         !gen9_blend_factor(r->src_a) || !gen9_blend_factor(r->dst_a)) {
+         return "blend";
+     }
++    if (job->defer) {
++        r->start = next_v;
++        return NULL;
++    }
+     g_autoptr(GArray) batch = NULL;
+     if (job->s->raster_workers && r->dst.surf.tile == BXT_TILE_X &&
+         draw[2] <= 8192 && r->src[0].surf.size + r->src[1].surf.size <= 8 * MiB) {
+@@ -985,8 +1016,14 @@ static const char *gen9_submit(GpuJob *job, const uint32_t *draw, BxtRaster *r)
+ 
+ static bool gen9_triangles(GpuJob *job, const uint32_t *draw)
+ {
+-    BxtRaster r = {0};
+     AplGfx *s = job->s;
++    if (s->cuda && !job->redo) {
++        int done = lab_cuda_draw(job, draw);
++        if (done >= 0) {
++            return done;
++        }
++    }
++    BxtRaster r = {0};
+     bool profile = s->pipeline_trace && (s->raster_draws & 4095) < 256;
+     int64_t start_us = profile ? g_get_monotonic_time() : 0;
+     const char *reason = gen9_submit(job, draw, &r);
+@@ -1033,8 +1070,10 @@ static bool gen9_triangles(GpuJob *job, const uint32_t *draw)
+                 (unsigned)r.textures[0].uniform | ((unsigned)r.textures[1].uniform << 1));
+     }
+     if (!reason) {
+-        s->raster_draws++;
+-        s->raster_fragments += r.fragments;
++        seqlock_write_begin(&s->raster_seq);
++        qatomic_set(&s->raster_draws, s->raster_draws + 1);
++        qatomic_set(&s->raster_fragments, s->raster_fragments + r.fragments);
++        seqlock_write_end(&s->raster_seq);
+         s->raster_writes += r.changed;
+         if (r.dst.surf.fmt == BXT_BGRX8 && r.dst.surf.tile == BXT_TILE_X &&
+             r.dst.surf.width == 1920 && r.dst.surf.height == 720 && r.dst.surf.pitch == 7680) {
+diff --git a/hw/display/mmi_gfx.c b/hw/display/mmi_gfx.c
+index 805fb22..e1a66d3 100644
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -9,13 +9,18 @@
+ #include "qemu/timer.h"
+ #include "qemu/coroutine.h"
+ #include "qemu/thread.h"
++#include "qemu/seqlock.h"
+ #include "hw/pci/pci_device.h"
+ #include "hw/pci/msi.h"
+ #include "../i386/e820_memory_layout.h"
+ #include "system/address-spaces.h"
++#include "system/runstate.h"
++#include "qemu/main-loop.h"
++#include "qemu/rcu.h"
+ #include "hw/core/irq.h"
+ #include "hw/core/qdev-properties.h"
+ #include "hw/intc/ioapic.h"
++#include "mmi_lab_bus.h"
+ #include <math.h>
+ #include <zlib.h>
+ 
+@@ -45,6 +50,7 @@ typedef struct {
+ } AplTarget;
+ 
+ typedef struct BxtPool BxtPool;
++typedef struct LabCuda LabCuda;
+ 
+ typedef struct {
+     PCIDevice pci;
+@@ -52,8 +58,11 @@ typedef struct {
+     uint32_t *regs;
+     uint32_t *primary, last_scan;
+     bool captured, scanned[2], unmapped, live;
+-    char *frame_dir;
++    char *frame_dir, *bus_path;
+     int frame_dfd;
++    LabBusHeader *bus;
++    uint64_t latch_us;
++    uint32_t proof_scan, proof_target, proof_pages;
+     bool gt_port, pipeline_trace, gen9_rect, gen9_eu, inspect_batch;
+     unsigned rect_copies, rect_fills, traced_triangles;
+     uint64_t raster_draws, raster_fragments, raster_writes;
+@@ -62,6 +71,10 @@ typedef struct {
+     uint64_t pixel8_draws, pixel8_blocks;
+     uint64_t serial8_draws, serial8_blocks;
+     BxtPool *raster_pool;
++    char *raster_name, *raster_image;
++    uint32_t raster_check;
++    bool raster_tried;
++    LabCuda *cuda;
+     uint64_t parallel_draws, parallel_pixels;
+     unsigned recorded_changes, ccs_ops, observed_latches;
+     bool verify_plane;
+@@ -82,15 +95,24 @@ typedef struct {
+     unsigned elsp_index[4];
+     uint32_t elsp[4][4];
+     bool blocked[4];
+-    /* One active render submission and the next ELSP pair. Timers, DMA and
+-     * the command processor all run under the device's normal BQL context. */
++    /* One active render submission and the next ELSP pair, owned by the BQL.
++     * The command processor runs either as a coroutine under the BQL or, with
++     * x-rcs-thread, on its own thread. See render_main for the rules. */
+     uint32_t slice_us, resume_us, active_port[4], waiting_port[4];
+     QEMUTimer *rcs_timer;
+     Coroutine *rcs_work;
+     bool rcs_active, rcs_waiting, rcs_cancel;
+     int64_t slice_start;
+     unsigned slices, queued_ports;
+-    GHashTable *state;
++    bool rcs_threaded, rcs_busy, rcs_paused, rcs_exit;
++    QemuThread rcs_thread;
++    QemuSemaphore rcs_start;
++    QemuEvent rcs_quiet;
++    QemuCond rcs_wake;
++    QemuSeqLock raster_seq;
++    int64_t rcs_queued_us;
++    VMChangeStateEntry *rcs_vmstate;
++    GHashTable *state[4];
+ } AplGfx;
+ 
+ #define REG(a) s->regs[(a) / 4]
+@@ -289,9 +311,9 @@ static void probe_checkpoint(AplGfx *s)
+             "vmerged=%u fmerged=%u iir=%u\n",
+             p->ticks, p->missed, p->reads, p->lit, p->nonuniform, p->changes,
+             p->arms, p->latches, p->switches, p->aperture_writes, p->aperture_errors,
+-            p->null_draws, p->contexts[0], p->contexts[1], p->contexts[2], p->contexts[3],
++            qatomic_read(&p->null_draws), p->contexts[0], p->contexts[1], p->contexts[2], p->contexts[3],
+             p->port_words, p->invalid, p->ignored, s->unsupported, p->resets, p->recovered,
+-            p->empty_rings, p->blits, p->stores,
++            qatomic_read(&p->empty_rings), qatomic_read(&p->blits), qatomic_read(&p->stores),
+             p->vblank, p->vblank_ack, p->flip_irq, p->flip_ack,
+             p->vblank_merged, p->flip_merged, REG(0x44408) & 9);
+ }
+@@ -300,9 +322,6 @@ static void probe_checkpoint(AplGfx *s)
+  * The repeated frame number lets the reader reject a partial update. */
+ static void display_state(AplGfx *s, enum Scanout state, uint32_t rgb, uint32_t different)
+ {
+-    if (s->status_fd < 0) {
+-        return;
+-    }
+     unsigned blocked = 0;
+     for (unsigned i = 0; i < G_N_ELEMENTS(s->blocked); i++) {
+         blocked |= (unsigned)s->blocked[i] << i;
+@@ -315,7 +334,11 @@ static void display_state(AplGfx *s, enum Scanout state, uint32_t rgb, uint32_t
+         cpu_to_le32(s->indirect_draws), cpu_to_le32(s->plane_enables),
+         cpu_to_le32(s->frame[0]),
+     };
+-    if (pwrite(s->status_fd, sample, sizeof(sample), 0) != sizeof(sample)) {
++    if (s->bus) {
++        lab_bus_status(s->bus, sample, s->probe.changes);
++    }
++    if (s->status_fd >= 0 &&
++        pwrite(s->status_fd, sample, sizeof(sample), 0) != sizeof(sample)) {
+         close(s->status_fd);
+         s->status_fd = -1;
+     }
+@@ -366,11 +389,48 @@ static void verify_primary(AplGfx *s, uint32_t addr)
+                 " pending=%x resets=%u\n", s->probe.ticks, s->frame[0], t->context,
+                 t->draws, t->address, addr, matches, APL_A1_PAGES, t->crc, crc,
+                 s->unsupported, s->probe.resets);
++        s->proof_scan = crc;
++        s->proof_target = t->crc;
++        s->proof_pages = matches;
+         t->valid = false;
+         break;
+     }
+ }
+ 
++/* The render thread may finish a draw during a scan. Read a matching pair. */
++static void raster_totals(AplGfx *s, uint64_t *draws, uint64_t *fragments)
++{
++    unsigned start;
++    do {
++        start = seqlock_read_begin(&s->raster_seq);
++        *draws = qatomic_read(&s->raster_draws);
++        *fragments = qatomic_read(&s->raster_fragments);
++    } while (seqlock_read_retry(&s->raster_seq, start));
++}
++
++/* Hand each new latch, or a change without a latch, to the live readers. */
++static void bus_publish(AplGfx *s, uint64_t us, uint64_t draws, uint64_t fragments)
++{
++    LabBusFrame *f = lab_bus_begin(s->bus);
++    f->latch_us = s->latch_us;
++    f->scanned_us = us;
++    f->draws = draws;
++    f->fragments = fragments;
++    f->tick = s->probe.ticks;
++    f->latch = s->probe.latches;
++    f->live = REG(0x701ac) & ~4095u;
++    f->changes = s->probe.changes;
++    f->scan_crc = s->proof_scan;
++    f->target_crc = s->proof_target;
++    f->dma_pages = s->proof_pages;
++    f->proven = s->proof_pages == APL_A1_PAGES && s->proof_scan == s->proof_target;
++    f->pending = s->unsupported;
++    f->resets = s->probe.resets;
++    memcpy(f->state, s->bus->state, sizeof(f->state));
++    memcpy(lab_bus_pixels(f), s->primary, LAB_BUS_PIXELS);
++    lab_bus_commit(s->bus, f);
++}
++
+ /* Measured 1920x720 XRGB8888 modes only, with no offset or rotation. */
+ static void read_primary(AplGfx *s)
+ {
+@@ -412,6 +472,7 @@ static void read_primary(AplGfx *s)
+         }
+         return;
+     }
++    s->proof_pages = s->proof_scan = s->proof_target = 0;
+     if (s->verify_plane && x_tiled && s->target_count &&
+         s->observed_latches != s->probe.latches) {
+         verify_primary(s, addr);
+@@ -421,7 +482,7 @@ static void read_primary(AplGfx *s)
+     for (unsigned i = 1; i < pixels; i++) {
+         different += ((le32_to_cpu(s->primary[i]) ^ initial) & 0xffffff) != 0;
+     }
+-    display_state(s, different ? APL_PIXELS : APL_UNIFORM, initial, different);
++    uint32_t changes = s->probe.changes;
+     if (s->probe.enabled) {
+         ScanProbe *p = &s->probe;
+         p->reads++;
+@@ -436,6 +497,7 @@ static void read_primary(AplGfx *s)
+             }
+         }
+     }
++    display_state(s, different ? APL_PIXELS : APL_UNIFORM, initial, different);
+     if (!s->scanned[x_tiled]) {
+         fprintf(stderr, "APL display 1920x720 %s XRGB8888\n",
+                 x_tiled ? "X-tiled" : "linear");
+@@ -444,14 +506,18 @@ static void read_primary(AplGfx *s)
+     if (s->live) {
+         snapshot(s, pixels, different);
+     }
+-    if (s->gen9_eu && s->probe.enabled && s->observed_latches != s->probe.latches) {
+-        struct timespec now;
+-        clock_gettime(CLOCK_MONOTONIC, &now);
++    bool latched = s->gen9_eu && s->probe.enabled && s->observed_latches != s->probe.latches;
++    uint64_t us = lab_bus_us(), draws, fragments;
++    raster_totals(s, &draws, &fragments);
++    if (s->bus && (latched || s->probe.changes != changes)) {
++        bus_publish(s, us, draws, fragments);
++    }
++    if (latched) {
+         fprintf(stderr, "APL present us=%" PRIu64 " tick=%u frame=%u latch=%u live=%08x"
+                 " draws=%" PRIu64 " fragments=%" PRIu64 " changes=%u different=%u"
+                 " pending=%u resets=%u\n",
+-                (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000, s->probe.ticks,
+-                s->frame[0], s->probe.latches, addr, s->raster_draws, s->raster_fragments,
++                us, s->probe.ticks,
++                s->frame[0], s->probe.latches, addr, draws, fragments,
+                 s->probe.changes, different, s->unsupported, s->probe.resets);
+         s->observed_latches = s->probe.latches;
+     }
+@@ -471,7 +537,7 @@ static void read_primary(AplGfx *s)
+                         " live=%08x draws=%" PRIu64 " different=%u\n",
+                         path, s->probe.ticks, s->frame[0],
+                         (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000,
+-                        addr, s->raster_draws, different);
++                        addr, qatomic_read(&s->raster_draws), different);
+             }
+         }
+         s->recorded_changes = s->probe.changes;
+@@ -523,6 +589,9 @@ static void scan_at(AplGfx *s, int64_t now)
+                 }
+                 REG(0x701ac + crtc) = REG(0x7019c + crtc);
+                 bits |= 1u << 3;
++                if (!p) {
++                    s->latch_us = lab_bus_us();
++                }
+                 s->flip[p] = false;
+                 s->last_scan = 0;
+             }
+@@ -557,8 +626,22 @@ typedef struct {
+     uint32_t base, desc;
+     unsigned engine, budget, topology;
+     bool user_irq;
++    AplTarget *proof;
++    /* CUDA raster only: fast translations, decode without drawing, repeat on the CPU. */
++    struct LabView *view;
++    bool defer, redo;
++    GHashTable *check_pages;
++    GPtrArray *geometry;
++    unsigned next_input;
+ } GpuJob;
+ 
++static bool lab_rw(GpuJob *job, uint64_t addr, void *data, size_t n, bool write);
++static bool lab_flush(GpuJob *job, LabCuda *c);
++static bool lab_barrier(GpuJob *job);
++static bool lab_proof(GpuJob *job, AplTarget *proof);
++static int lab_cuda_draw(GpuJob *job, const uint32_t *draw);
++static void lab_cuda_close(AplGfx *s);
++
+ static bool ppgtt_page(GpuJob *job, uint64_t addr, bool write, uint64_t *page)
+ {
+     uint64_t table;
+@@ -590,22 +673,20 @@ static bool ppgtt_page(GpuJob *job, uint64_t addr, bool write, uint64_t *page)
+     return true;
+ }
+ 
++/* Checksum the finished target before anything announces its completion. */
+ static void record_target(GpuJob *job)
+ {
+     AplGfx *s = job->s;
+     if (!s->verify_plane || !job->render_target) {
+         return;
+     }
+-    if (!s->targets) {
+-        s->targets = g_new0(AplTarget, APL_PROOF_LIMIT);
+-    }
+-    AplTarget *t = &s->targets[s->target_next];
+-    t->valid = false;
+-    s->target_next = (s->target_next + 1) % APL_PROOF_LIMIT;
+-    s->target_count = MIN(s->target_count + 1, APL_PROOF_LIMIT);
++    AplTarget *t = job->proof = g_new0(AplTarget, 1);
+     t->draws = s->raster_draws;
+     t->context = job->desc;
+     t->address = job->render_target;
++    if (job->view && lab_proof(job, t)) {
++        return;
++    }
+     g_autofree uint8_t *linear = g_malloc(APL_A1_PAGES * 4096);
+     for (unsigned i = 0; i < APL_A1_PAGES; ++i) {
+         uint8_t tile[4096];
+@@ -618,18 +699,32 @@ static void record_target(GpuJob *job)
+             memcpy(linear + off, tile + row*512, 512);
+         }
+     }
+-    for (unsigned k = 0; k < s->target_count; ++k) {
++    t->crc = crc32(0, linear, APL_A1_PAGES * 4096);
++    t->valid = true;
++}
++
++/* BQL. The scan reads this table while the next context is drawn. */
++static void publish_target(AplGfx *s, const AplTarget *t)
++{
++    if (!s->targets) {
++        s->targets = g_new0(AplTarget, APL_PROOF_LIMIT);
++    }
++    for (unsigned k = 0; t->valid && k < s->target_count; ++k) {
+         if (s->targets[k].pages[0] == t->pages[0]) {
+             s->targets[k].valid = false;
+         }
+     }
+-    t->crc = crc32(0, linear, APL_A1_PAGES * 4096);
+-    t->valid = true;
++    s->targets[s->target_next] = *t;
++    s->target_next = (s->target_next + 1) % APL_PROOF_LIMIT;
++    s->target_count = MIN(s->target_count + 1, APL_PROOF_LIMIT);
+ }
+ 
+ static bool ppgtt_rw(GpuJob *job, uint64_t addr, void *data, size_t n,
+                      bool write)
+ {
++    if (job->view) {
++        return lab_rw(job, addr, data, n, write);
++    }
+     while (n) {
+         uint64_t table;
+         if (!ppgtt_page(job, addr, write, &table)) {
+@@ -650,11 +745,14 @@ static bool ppgtt_rw(GpuJob *job, uint64_t addr, void *data, size_t n,
+ static bool job_rw(GpuJob *job, bool global, uint64_t addr, void *data, size_t n,
+                    bool write)
+ {
++    if (global && write && job->view && !lab_barrier(job)) {
++        return false;
++    }
+     bool ok = global ? gtt_rw(job->s, addr, data, n, write) :
+                        ppgtt_rw(job, addr, data, n, write);
+     /* A fence write is not evidence that the rendering surface changed. */
+-    if (write && ok && job->s->probe.enabled) {
+-        job->s->probe.stores++;
++    if (write && ok && job->s->probe.enabled && !job->check_pages) {
++        qatomic_inc(&job->s->probe.stores);
+     }
+     return ok;
+ }
+@@ -676,7 +774,7 @@ static uint32_t gt_read(AplGfx *s, uint32_t offset)
+     if (offset == 0x2358 || offset == 0x235c) {
+         return gt_timestamp() >> (offset == 0x2358 ? 0 : 32);
+     }
+-    return REG(offset);
++    return qatomic_read(&REG(offset));
+ }
+ 
+ static bool post_sync(GpuJob *job, uint32_t flags, bool global,
+@@ -712,13 +810,13 @@ static bool register_list(AplGfx *s, uint32_t *words, unsigned length)
+             (offset >= 0x24d0 && offset <= 0x24d8) ||
+             offset == 0x4ab0 || offset == 0x2360 || offset == 0x2364 ||
+             offset == 0x9840 || offset == 0x9888) {
+-            REG(offset) = value;
++            qatomic_set(&REG(offset), value);
+         } else if ((offset >= 0xe180 && offset < 0xe500) ||
+                    (offset >= 0x7000 && offset < 0x7400) ||
+                    offset == 0x2088 || offset == 0x2090 || offset == 0x2b04 ||
+                    offset == 0x20c0 || offset == 0x2580 || (offset >= 0x20e0 && offset <= 0x20ec)) {
+             uint32_t mask = value >> 16;
+-            REG(offset) = (REG(offset) & ~mask) | (value & mask);
++            qatomic_set(&REG(offset), (qatomic_read(&REG(offset)) & ~mask) | (value & mask));
+         } else {
+             if (s->probe.enabled && s->unsupported < 8) {
+                 fprintf(stderr, "APL LRI pending reg=%08x value=%08x\n", words[j], value);
+@@ -883,11 +981,52 @@ static void trace_pipeline(GpuJob *job, uint32_t *w, bool speculative)
+ #pragma GCC target("avx2,f16c,fma")
+ #pragma GCC optimize("fp-contract=off")
+ #include "mmi_gen9_raster.inc"
++#include "mmi_cuda.inc"
+ #pragma GCC pop_options
+ 
++/* The render thread holds the BQL everywhere except between render_release
++ * and render_acquire. rcs_quiet tells a BQL holder that no DMA is in flight. */
++static void render_release(AplGfx *s)
++{
++    qemu_event_reset(&s->rcs_quiet);
++    bql_unlock();
++}
++
++/* BQL. Wait while the machine is stopped. False if the job was cancelled. */
++static bool render_running(AplGfx *s)
++{
++    while (s->rcs_paused && !s->rcs_cancel) {
++        qemu_cond_wait_bql(&s->rcs_wake);
++    }
++    return !s->rcs_cancel;
++}
++
++static bool render_acquire(AplGfx *s)
++{
++    qemu_event_set(&s->rcs_quiet);
++    bql_lock();
++    return render_running(s);
++}
++
++static bool render_cancelled(GpuJob *job)
++{
++    return !job->engine && qatomic_read(&job->s->rcs_cancel);
++}
++
+ static bool render_checkpoint(GpuJob *job)
+ {
+     AplGfx *s = job->s;
++    if (s->rcs_threaded && !job->engine) {
++        if (likely(!qatomic_read(&s->rcs_cancel) && !qatomic_read(&s->rcs_paused))) {
++            return true;
++        }
++        if (job->view) {
++            lab_drain(s->cuda);
++        }
++        bool resumed = render_acquire(s);
++        render_release(s);
++        return resumed;
++    }
+     if (job->engine || !s->rcs_work ||
+         qemu_clock_get_us(QEMU_CLOCK_VIRTUAL) - s->slice_start < s->slice_us) {
+         return true;
+@@ -907,12 +1046,12 @@ static bool primitive(GpuJob *job, uint32_t *w, unsigned count)
+         return false;
+     }
+     if (w[0] & (1u << 10)) {
+-        s->indirect_draws++;
++        qatomic_inc(&s->indirect_draws);
+         return false;
+     }
+     /* A stream-output end offset is not a literal vertex count. */
+     if (w[1] & (1u << 9)) {
+-        s->direct_draws++;
++        qatomic_inc(&s->direct_draws);
+         return false;
+     }
+     unsigned topo = job->topology;
+@@ -921,13 +1060,13 @@ static bool primitive(GpuJob *job, uint32_t *w, unsigned count)
+      * the same submission. This cannot identify the submitting process. */
+     if (s->probe.enabled && topo == 4 && count == 7 && w[0] == 0x7b000005 &&
+         w[1] == 4 && vertices == 1 && !w[3] && w[4] == 1 && !w[5] && !w[6]) {
+-        s->probe.null_draws++;
++        qatomic_inc(&s->probe.null_draws);
+     }
+     if (!vertices || !w[4] || ((topo == 4 || topo == 5 || topo == 6) && vertices < 3)) {
+-        s->empty_draws++;
++        qatomic_inc(&s->empty_draws);
+         return true;
+     }
+-    s->direct_draws++;
++    qatomic_inc(&s->direct_draws);
+     if (s->pipeline_trace && (topo == 15 ? s->direct_draws <= 2 :
+                               s->traced_triangles++ < 10)) {
+         trace_pipeline(job, w, false);
+@@ -954,7 +1093,7 @@ static bool command(GpuJob *job, uint32_t *w, unsigned n, unsigned depth)
+     AplGfx *s = job->s;
+     unsigned type = w[0] >> 29;
+     if (type == 2 && s->probe.enabled) {
+-        s->probe.blits++;
++        qatomic_inc(&s->probe.blits);
+     }
+     if (type == 3) {
+         unsigned op = w[0] >> 16;
+@@ -1041,6 +1180,9 @@ static bool command(GpuJob *job, uint32_t *w, unsigned n, unsigned depth)
+         return w[0] == 0x06800000;
+     case 0x07: { /* MI_REPORT_HEAD, HWSP DWORD 4 */
+         uint32_t head = cpu_to_le32(REG(job->base + 0x34) + 4);
++        if (job->view && !lab_flush(job, s->cuda)) {
++            return false;
++        }
+         return gtt_rw(s, (REG(job->base + 0x80) & ~4095u) + 16,
+                       &head, 4, true);
+     }
+@@ -1155,7 +1297,7 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+     if (depth > 2) {
+         return false;
+     }
+-    while (job->budget) {
++    while (job->budget && !render_cancelled(job)) {
+         uint32_t w[513];
+         if (!job_rw(job, global, addr, w, 4, false)) {
+             return false;
+@@ -1175,7 +1317,7 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+             w[i] = le32_to_cpu(w[i]);
+         }
+         if (!command(job, w, n, depth)) {
+-            if (!job->s->rcs_cancel && job->s->probe.enabled && job->s->unsupported < 8) {
++            if (!render_cancelled(job) && job->s->probe.enabled && job->s->unsupported < 8) {
+                 fprintf(stderr, "APL batch pending base=%x depth=%u addr=%" PRIx64
+                         " op=%08x words=%u\n", job->base, depth, addr, w[0], n);
+                 report_pending(job, addr, global);
+@@ -1193,29 +1335,31 @@ static bool batch(GpuJob *job, uint64_t addr, bool global, int depth)
+     return false;
+ }
+ 
+-static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
++/* Execute one ring up to its tail, including the fence stores in it and the
++ * head in the context image. The render thread does this without the BQL. */
++static bool run_ring(GpuJob *job)
+ {
+-    uint32_t base = engines[index].base;
++    AplGfx *s = job->s;
++    uint32_t base = job->base, desc = job->desc;
++    GHashTable *contexts = s->state[job->engine];
+     uint64_t page = (desc & ~4095u) + 4096ULL;
+     uint8_t info[256];
+-    GpuJob job = { .s = s, .base = base, .engine = index, .desc = desc,
+-                   .budget = 1u << 18 };
+     if (!(desc & 1) || !gtt_rw(s, page, info, sizeof(info), false)) {
+         return false;
+     }
+     gpointer context = GUINT_TO_POINTER(desc & ~4095u);
+-    job.state = g_hash_table_lookup(s->state, context);
+-    if (!job.state) {
+-        if (g_hash_table_size(s->state) >= 128) {
++    job->state = g_hash_table_lookup(contexts, context);
++    if (!job->state) {
++        if (g_hash_table_size(contexts) >= 128) {
+             return false;
+         }
+-        job.state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
+-                                          (GDestroyNotify)g_bytes_unref);
+-        g_hash_table_insert(s->state, context, job.state);
++        job->state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
++                                           (GDestroyNotify)g_bytes_unref);
++        g_hash_table_insert(contexts, context, job->state);
+     }
+-    const uint32_t *topology = pipeline_state(&job, 0x784b, 2);
++    const uint32_t *topology = pipeline_state(job, 0x784b, 2);
+     if (topology) {
+-        job.topology = topology[1] & 63;
++        job->topology = topology[1] & 63;
+     }
+     uint32_t h = ldl_le_p(info + 0x14) & 0x1ffffc;
+     uint32_t t = ldl_le_p(info + 0x1c) & 0x1ffff8;
+@@ -1226,17 +1370,20 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         return false;
+     }
+     for (unsigned i = 0; i < 4; i++) {
+-        job.pdp[i] = ((uint64_t)ldl_le_p(info + 0xc4 - i * 16) << 32) |
++        job->pdp[i] = ((uint64_t)ldl_le_p(info + 0xc4 - i * 16) << 32) |
+                      ldl_le_p(info + 0xcc - i * 16);
+     }
+-    REG(base + 0x30) = t;
+-    REG(base + 0x34) = h;
+-    REG(base + 0x38) = addr;
+-    REG(base + 0x3c) = ldl_le_p(info + 0x2c);
++    if (s->cuda) {
++        lab_cuda_begin(job);
++    }
++    qatomic_set(&REG(base + 0x30), t);
++    qatomic_set(&REG(base + 0x34), h);
++    qatomic_set(&REG(base + 0x38), addr);
++    qatomic_set(&REG(base + 0x3c), ldl_le_p(info + 0x2c));
+     if (s->probe.enabled && h == t) {
+-        s->probe.empty_rings++;
++        qatomic_inc(&s->probe.empty_rings);
+     }
+-    while (h != t && job.budget) {
++    while (h != t && job->budget && !render_cancelled(job)) {
+         uint32_t w[513];
+         unsigned space = h < t ? t - h : len - h;
+         if (!gtt_rw(s, (uint64_t)addr + h, w, 4, false)) {
+@@ -1244,7 +1391,7 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         }
+         w[0] = le32_to_cpu(w[0]);
+         unsigned n = get_length(w[0]);
+-        if (n > job.budget || n * 4 > space ||
++        if (n > job->budget || n * 4 > space ||
+             (n > 1 && !gtt_rw(s, (uint64_t)addr + h + 4, w + 1,
+                               (n - 1) * 4, false))) {
+             return false;
+@@ -1252,27 +1399,57 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+         for (unsigned i = 1; i < n; i++) {
+             w[i] = le32_to_cpu(w[i]);
+         }
+-        job.budget -= n;
+-        if (!command(&job, w, n, 0)) {
+-            if (!s->rcs_cancel && s->probe.enabled && s->unsupported < 8) {
++        job->budget -= n;
++        if (!command(job, w, n, 0)) {
++            if (!render_cancelled(job) && s->probe.enabled && s->unsupported < 8) {
+                 fprintf(stderr, "APL ring pending base=%x head=%x op=%08x words=%u\n",
+                         base, h, w[0], n);
+-                report_pending(&job, (uint64_t)addr + h, true);
++                report_pending(job, (uint64_t)addr + h, true);
+             }
+             return false;
+         }
+         h = (h + 4 * n) % len;
+-        REG(base + 0x34) = h;
++        qatomic_set(&REG(base + 0x34), h);
+     }
+     if (h != t) {
+         return false;
+     }
++    if (job->view && !lab_flush(job, s->cuda)) {
++        return false;
++    }
+     uint32_t end = cpu_to_le32(h);
+     if (!gtt_rw(s, page + 0x14, &end, 4, true)) {
+         return false;
+     }
+-    record_target(&job);
+-    if (job.user_irq) {
++    record_target(job);
++    return true;
++}
++
++static bool run_context(GpuJob *job)
++{
++    if (unlikely(job->s->raster_name && !job->s->raster_tried)) {
++        lab_cuda_open(job->s);
++    }
++    bool ok = run_ring(job);
++    if (job->view) {
++        /* Commands before an unsupported one have their effect, as on the CPU. */
++        if (!ok && !qatomic_read(&job->s->rcs_cancel)) {
++            lab_flush(job, job->s->cuda);
++        }
++        lab_cuda_end(job);
++    }
++    return ok;
++}
++
++/* BQL. Every store of the context precedes these guest-visible steps. */
++static void finish_context(GpuJob *job)
++{
++    AplGfx *s = job->s;
++    unsigned index = job->engine;
++    if (job->proof) {
++        publish_target(s, job->proof);
++    }
++    if (job->user_irq) {
+         irq_raise(s, engines[index].irq, 1u << engines[index].shift);
+     }
+     if (s->probe.enabled) {
+@@ -1281,7 +1458,6 @@ static bool run_context(AplGfx *s, unsigned index, uint32_t desc)
+     if (++s->completed <= 12) {
+         fprintf(stderr, "APL context complete %u\n", s->completed);
+     }
+-    return true;
+ }
+ 
+ static void record_status(AplGfx *s, unsigned index, uint32_t code, uint32_t id)
+@@ -1295,39 +1471,171 @@ static void record_status(AplGfx *s, unsigned index, uint32_t code, uint32_t id)
+     irq_raise(s, engines[index].irq, 256u << engines[index].shift);
+ }
+ 
+-static void execute_port(AplGfx *s, unsigned i, const uint32_t *port)
++/* Host time of one context. Queued counts from the ELSP write or from the end
++ * of the context ahead of it, wait covers the lock before the completion. */
++static void render_time(AplGfx *s, int64_t start_us, int64_t drawn_us)
++{
++    int64_t now = g_get_monotonic_time();
++    if (s->probe.enabled) {
++        fprintf(stderr, "APL RCS context=%u end_us=%" PRId64 " queued_us=%" PRId64
++                " draw_us=%" PRId64 " wait_us=%" PRId64 " threaded=%u draws=%" PRIu64 "\n",
++                s->probe.contexts[0], now, start_us - s->rcs_queued_us,
++                drawn_us - start_us, now - drawn_us, s->rcs_threaded,
++                s->raster_draws);
++    }
++    s->rcs_queued_us = now;
++}
++
++static void start_port(AplGfx *s, unsigned i, const uint32_t *port)
+ {
+     uint32_t base = engines[i].base;
+-    unsigned count = (port[1] & 1) ? 2 : 1;
+     REG(base + 0x234) = 0x20008;
+     REG(base + 0x238) = port[2];
+     record_status(s, i, 1, 0);
++}
++
++/* Entered under the BQL. The render thread enters after render_release and
++ * holds the BQL again on return. */
++static void execute_port(AplGfx *s, unsigned i, const uint32_t *port)
++{
++    uint32_t base = engines[i].base;
++    unsigned count = (port[1] & 1) ? 2 : 1;
++    bool threaded = !i && s->rcs_threaded;
+     for (unsigned j = 0; j < count; j++) {
+         uint32_t id = port[2 - 2 * j];
+-        if (!run_context(s, i, port[3 - 2 * j])) {
+-            if (s->rcs_cancel) {
+-                return;
+-            }
++        GpuJob job = { .s = s, .base = base, .engine = i, .desc = port[3 - 2 * j],
++                       .budget = 1u << 18 };
++        g_autofree AplTarget *proof = NULL;
++        int64_t start_us = g_get_monotonic_time();
++        bool ok = run_context(&job);
++        int64_t drawn_us = g_get_monotonic_time();
++        proof = job.proof;
++        if (threaded) {
++            render_acquire(s);
++        }
++        if (!i && s->rcs_cancel) {
++            return;
++        }
++        if (!ok) {
+             if (s->unsupported++ < 8) {
+                 fprintf(stderr, "APL context pending on engine %u\n", i);
+             }
+             s->blocked[i] = true;
+             return;
+         }
++        finish_context(&job);
+         bool more = j + 1 < count;
+         REG(base + 0x234) = more ? 0x40010 : 0;
+         REG(base + 0x238) = more ? port[0] : 0;
+         record_status(s, i, more ? 0x14 : 0x18, id);
++        if (!i) {
++            render_time(s, start_us, drawn_us);
++        }
++        if (more && threaded) {
++            render_release(s);
++        }
+     }
+ }
+ 
+ static void coroutine_fn rcs_execute(void *opaque)
+ {
+     AplGfx *s = opaque;
++    start_port(s, 0, s->active_port);
+     execute_port(s, 0, s->active_port);
+     s->rcs_work = NULL;
+ }
+ 
++/* BQL. Take the pair queued behind the finished one, if there is any. */
++static bool next_port(AplGfx *s)
++{
++    if (!s->rcs_waiting || s->blocked[0]) {
++        s->rcs_active = false;
++        return false;
++    }
++    memcpy(s->active_port, s->waiting_port, sizeof(s->active_port));
++    s->rcs_waiting = false;
++    REG(0x2234) = 0x20008;
++    REG(0x2238) = s->active_port[2];
++    return true;
++}
++
++/* Render thread, x-rcs-thread=on.
++ *
++ * The BQL owns the registers that raise interrupts, the ELSP pairs, the
++ * context status buffer, blocked[], targets[] and the flags below. Between
++ * render_release and render_acquire the thread owns the running GpuJob, the
++ * render context states, the raster pool and its counters. In that window it
++ * touches guest memory by DMA, the ring and LRI registers by single atomic
++ * accesses, and nothing that can raise an interrupt.
++ *
++ * Completion order: pixels, fence stores and context head are plain DMA in
++ * program order. Taking the BQL orders them before the status entry, and the
++ * status entry precedes the interrupt. A guest CPU reads the status buffer
++ * under the BQL, so it also sees the stores.
++ *
++ * rcs_busy is set while the thread is not idle. A reset sets rcs_cancel and
++ * waits on rcs_quiet with the BQL held. The thread announces rcs_quiet before
++ * it asks for the BQL, so the wait ends within one draw and cannot deadlock.
++ * The cancelled job then unwinds without another guest-visible effect. */
++static void *render_main(void *opaque)
++{
++    AplGfx *s = opaque;
++
++    rcu_register_thread();
++    for (;;) {
++        qemu_sem_wait(&s->rcs_start);
++        if (qatomic_read(&s->rcs_exit)) {
++            break;
++        }
++        for (;;) {
++            execute_port(s, 0, s->active_port);
++            if (!s->rcs_cancel) {
++                next_port(s);
++            }
++            /* A submission after the reset can already be active. It must not
++             * start while the machine is stopped. */
++            do {
++                s->rcs_cancel = false;
++            } while (s->rcs_active && !render_running(s));
++            if (!s->rcs_active) {
++                break;
++            }
++            start_port(s, 0, s->active_port);
++            render_release(s);
++        }
++        s->rcs_busy = false;
++        bql_unlock();
++    }
++    rcu_unregister_thread();
++    return NULL;
++}
++
++/* BQL. The vCPU that writes ELSP hands the new pair over. After a reset the
++ * thread can still unwind the cancelled job, it then takes the pair itself. */
++static void render_kick(AplGfx *s)
++{
++    if (s->rcs_busy) {
++        return;
++    }
++    s->rcs_busy = true;
++    start_port(s, 0, s->active_port);
++    qemu_event_reset(&s->rcs_quiet);
++    qemu_sem_post(&s->rcs_start);
++}
++
++/* No DMA and no interrupt while the machine is stopped, for example during
++ * the shutdown of the process. */
++static void render_vmstate(void *opaque, bool running, RunState state)
++{
++    AplGfx *s = opaque;
++    qatomic_set(&s->rcs_paused, !running);
++    if (!running) {
++        qemu_event_wait(&s->rcs_quiet);
++    } else {
++        qemu_cond_broadcast(&s->rcs_wake);
++    }
++}
++
+ static void rcs_resume(void *opaque)
+ {
+     AplGfx *s = opaque;
+@@ -1344,14 +1652,9 @@ static void rcs_resume(void *opaque)
+                 !!s->rcs_work, s->queued_ports);
+     }
+     if (!s->rcs_work) {
+-        if (!s->rcs_waiting || s->blocked[0]) {
+-            s->rcs_active = false;
++        if (!next_port(s)) {
+             return;
+         }
+-        memcpy(s->active_port, s->waiting_port, sizeof(s->active_port));
+-        s->rcs_waiting = false;
+-        REG(0x2234) = 0x20008;
+-        REG(0x2238) = s->active_port[2];
+     }
+     timer_mod(s->rcs_timer, (now + s->resume_us) * 1000);
+ }
+@@ -1367,6 +1670,11 @@ static void rcs_stop(AplGfx *s)
+         assert(!s->rcs_work);
+         s->rcs_cancel = false;
+     }
++    if (s->rcs_busy) {
++        qatomic_set(&s->rcs_cancel, true);
++        qemu_cond_broadcast(&s->rcs_wake);
++        qemu_event_wait(&s->rcs_quiet);
++    }
+     s->rcs_active = s->rcs_waiting = false;
+ }
+ 
+@@ -1392,14 +1700,20 @@ static void submission(AplGfx *s, uint32_t base, uint32_t val)
+         REG(base + 0x234) |= 4;
+         return;
+     }
+-    if (i || !s->slice_us) {
++    if (i || !(s->slice_us || s->rcs_threaded)) {
++        start_port(s, i, port);
+         execute_port(s, i, port);
+     } else if (!s->rcs_active) {
+         memcpy(s->active_port, port, sizeof(s->active_port));
+         s->rcs_active = true;
++        s->rcs_queued_us = g_get_monotonic_time();
+         REG(base + 0x234) = 0x20008;
+         REG(base + 0x238) = port[2];
+-        timer_mod(s->rcs_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1);
++        if (s->rcs_threaded) {
++            render_kick(s);
++        } else {
++            timer_mod(s->rcs_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1);
++        }
+     } else if (!s->rcs_waiting) {
+         memcpy(s->waiting_port, port, sizeof(s->waiting_port));
+         s->queued_ports++;
+@@ -1715,6 +2029,21 @@ static void gfx_realize(PCIDevice *pci, Error **errp)
+         error_setg(errp, "Parallel rasterization needs Gen9 EU and 2..8 workers");
+         return;
+     }
++    if (s->raster_name && strcmp(s->raster_name, "cpu") &&
++        (!s->raster_workers || !s->rcs_threaded || !s->gen9_rect)) {
++        error_setg(errp, "x-raster=cuda requires x-raster-workers, x-gen9-rect and x-rcs-thread");
++        return;
++    }
++    if (s->bus_path) {
++        if (!s->probe.enabled || !s->gen9_eu) {
++            error_setg(errp, "x-lab-bus requires x-scan-each and x-gen9-eu");
++            return;
++        }
++        s->bus = lab_bus_open(s->bus_path, errp);
++        if (!s->bus) {
++            return;
++        }
++    }
+     s->frame_dfd = AT_FDCWD;
+     if (s->frame_dir) {
+         struct stat st;
+@@ -1737,10 +2066,14 @@ static void gfx_realize(PCIDevice *pci, Error **errp)
+                   0xffc0c0c0 : 0xffffc0c0;
+     REG(0x45400) = 1u << 29;
+     update_wells(s);
+-    s->state = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
+-                                     (GDestroyNotify)g_hash_table_unref);
++    for (unsigned i = 0; i < G_N_ELEMENTS(s->state); i++) {
++        s->state[i] = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
++                                            (GDestroyNotify)g_hash_table_unref);
++    }
+     s->vblank = timer_new_ns(QEMU_CLOCK_VIRTUAL, scan_tick, s);
+-    if (s->slice_us) {
++    lab_cuda_open(s);
++    seqlock_init(&s->raster_seq);
++    if (s->slice_us && !s->rcs_threaded) {
+         s->rcs_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, rcs_resume, s);
+     }
+     for (unsigned r = 0x44304; r < 0x44500; r += 16) {
+@@ -1767,12 +2100,30 @@ static void gfx_realize(PCIDevice *pci, Error **errp)
+     pci_register_bar(pci, 2, PCI_BASE_ADDRESS_MEM_TYPE_64 | PCI_BASE_ADDRESS_MEM_PREFETCH,
+                      &s->aperture);
+     s->status_fd = open("scan.state", O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0600);
++    if (s->rcs_threaded) {
++        qemu_sem_init(&s->rcs_start, 0);
++        qemu_event_init(&s->rcs_quiet, true);
++        qemu_cond_init(&s->rcs_wake);
++        s->rcs_vmstate = qemu_add_vm_change_state_handler(render_vmstate, s);
++        qemu_thread_create(&s->rcs_thread, "j285-rcs", render_main, s, QEMU_THREAD_JOINABLE);
++    }
+ }
+ 
+ static void gfx_exit(PCIDevice *pci)
+ {
+     AplGfx *s = (AplGfx *)pci;
+     rcs_stop(s);
++    if (s->rcs_threaded) {
++        qatomic_set(&s->rcs_exit, true);
++        qemu_sem_post(&s->rcs_start);
++        bql_unlock();
++        qemu_thread_join(&s->rcs_thread);
++        bql_lock();
++        qemu_del_vm_change_state_handler(s->rcs_vmstate);
++        qemu_cond_destroy(&s->rcs_wake);
++        qemu_event_destroy(&s->rcs_quiet);
++        qemu_sem_destroy(&s->rcs_start);
++    }
+     gen9_pool_close(s);
+     if (s->rcs_timer) {
+         timer_free(s->rcs_timer);
+@@ -1784,7 +2135,10 @@ static void gfx_exit(PCIDevice *pci)
+     if (s->status_fd >= 0) {
+         close(s->status_fd);
+     }
+-    g_hash_table_unref(s->state);
++    lab_bus_close(s->bus);
++    for (unsigned i = 0; i < G_N_ELEMENTS(s->state); i++) {
++        g_hash_table_unref(s->state[i]);
++    }
+     memory_region_del_subregion(get_system_memory(), &s->stolen);
+     g_free(s->primary);
+     g_free(s->probe.previous);
+@@ -1796,6 +2150,7 @@ static void gfx_exit(PCIDevice *pci)
+ static const Property gfx_props[] = {
+     DEFINE_PROP_BOOL("x-live-frame", AplGfx, live, false),
+     DEFINE_PROP_STRING("x-frame-dir", AplGfx, frame_dir),
++    DEFINE_PROP_STRING("x-lab-bus", AplGfx, bus_path),
+     DEFINE_PROP_BOOL("x-scan-each", AplGfx, probe.enabled, false),
+     DEFINE_PROP_BOOL("x-gt-port", AplGfx, gt_port, false),
+     DEFINE_PROP_BOOL("x-pipeline-trace", AplGfx, pipeline_trace, false),
+@@ -1808,6 +2163,10 @@ static const Property gfx_props[] = {
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+     DEFINE_PROP_UINT32("x-rcs-resume-us", AplGfx, resume_us, 100),
++    DEFINE_PROP_BOOL("x-rcs-thread", AplGfx, rcs_threaded, false),
++    DEFINE_PROP_STRING("x-raster", AplGfx, raster_name),
++    DEFINE_PROP_UINT32("x-raster-check", AplGfx, raster_check, 0),
++    DEFINE_PROP_STRING("x-raster-image", AplGfx, raster_image),
+     DEFINE_PROP_BOOL("x-inspect-batch", AplGfx, inspect_batch, false),
+ };
+ 
+diff --git a/hw/display/mmi_ipu.c b/hw/display/mmi_ipu.c
+index 310f0b1..c66d298 100644
+--- a/hw/display/mmi_ipu.c
++++ b/hw/display/mmi_ipu.c
+@@ -6,11 +6,15 @@
+ #include "qemu/module.h"
+ #include "qemu/units.h"
+ #include "qemu/timer.h"
++#include "qemu/main-loop.h"
++#include "qemu/thread.h"
+ #include "qapi/error.h"
+ #include "hw/core/irq.h"
+ #include "hw/core/qdev-properties.h"
+ #include "hw/intc/ioapic.h"
+ #include "hw/pci/pci_device.h"
++#include "system/runstate.h"
++#include <sys/mman.h>
+ #include <zlib.h>
+ 
+ enum {
+@@ -29,9 +33,37 @@ enum {
+     IS_EDGE = 0x17c000, IS_MASK = 0x17c004, IS_STATUS = 0x17c008, IS_CLEAR = 0x17c00c,
+     IS_ENABLE = 0x17c010, IS_LEVEL = 0x17c014, IS_SW = 0x17c414, IS_MUX = 0x17c418,
+     IS_MMU = 0x1e0000, IS_MMU_AT = IS_MMU + 0x100, ZLW_SID = IS_MMU_AT + 0x100,
+-    ZLW_PRIO = IS_MMU_AT + 0x300, ZLW_FREE = ZLW_PRIO + 0x3c
++    ZLW_PRIO = IS_MMU_AT + 0x300, ZLW_FREE = ZLW_PRIO + 0x3c,
++    /* Shared memory of x-csi-ring, one page for the header. Little-endian. */
++    RING_FRAMES = 8, RING_FRAME = 16384, RING_RASTERS = 4, RING_RASTER = 4096 + CSI_RASTER,
++    RING_BYTES = 4096 + RING_FRAMES * RING_FRAME + RING_RASTERS * RING_RASTER,
++    CSI_PAGES = (CSI_BYTES + 4095) / 4096
+ };
+ 
++/* The source side of the link, written by lab/phone/ring.py. A guard is odd while its
++ * record changes. Number n lives in record n % RING_FRAMES or n % RING_RASTERS. */
++typedef struct {
++    char magic[8];
++    uint32_t frames, rasters;
++    uint64_t head;                  /* Number of the newest complete frame, 0 for none */
++} IpuRing;
++
++typedef struct {
++    uint32_t guard, seq;
++    uint64_t issued_us;
++    uint32_t band_crc, raster_id, raster_crc, reserved;
++    uint8_t band[CSI_BAND];
++} IpuRingFrame;
++
++typedef struct {
++    uint32_t guard, id;
++} IpuRingRaster;
++
++typedef struct {
++    int64_t v1, v2;
++    uint64_t tsc, host_us;
++} IpuStamp;
++
+ typedef struct {
+     uint32_t iova, slots, bytes, wr, rd;
+ } IpuQueue;
+@@ -63,6 +95,15 @@ typedef struct {
+     int64_t capture_due_ms;
+     unsigned missed_deadlines;
+     unsigned frames, serviced, invalid;
++    /* x-csi-ring: a DMA thread checks and copies the picture without the BQL. */
++    char *ring_path;
++    uint8_t *ring;
++    QemuThread receiver;
++    QemuEvent copied;
++    bool stopping, copying;
++    unsigned epoch;                 /* Advances when the guest takes its buffers back */
++    uint32_t checked_id, checked_crc;
++    uint64_t lock_us, check_us, copy_us, pages_written;
+     unsigned walks, faults, commands;
+     unsigned accesses, unknown, repeats;
+     uint32_t previous, last;
+@@ -113,6 +154,37 @@ static bool ipu_dma(AplIpu *s, bool stream, uint32_t iova, void *data, size_t le
+     return true;
+ }
+ 
++/* All pages of one stream buffer. Each second level table is read once. */
++static bool ipu_translate_pages(AplIpu *s, uint32_t iova, dma_addr_t *pages, unsigned count)
++{
++    uint32_t table[1024], root = s->mmu[0x104 / 4], loaded = UINT32_MAX;
++    if (!root || root >> 27) {
++        return false;
++    }
++    for (unsigned i = 0; i < count; ++i, iova += 4096) {
++        if (iova >> 22 != loaded) {
++            uint32_t entry;
++            loaded = iova >> 22;
++            if (pci_dma_rw(&s->pci, ((uint64_t)root << 12) + 4 * loaded, &entry, sizeof(entry),
++                           DMA_DIRECTION_TO_DEVICE, (MemTxAttrs){ .memory = 1 }) != MEMTX_OK) {
++                return false;
++            }
++            entry = le32_to_cpu(entry);
++            if (!entry || entry >> 27 ||
++                pci_dma_rw(&s->pci, (uint64_t)entry << 12, table, sizeof(table),
++                           DMA_DIRECTION_TO_DEVICE, (MemTxAttrs){ .memory = 1 }) != MEMTX_OK) {
++                return false;
++            }
++        }
++        uint32_t pfn = le32_to_cpu(table[(iova >> 12) & 1023]);
++        if (!pfn || pfn >> 27) {
++            return false;
++        }
++        pages[i] = (uint64_t)pfn << 12;
++    }
++    return true;
++}
++
+ /* Intel IPU4 host/SP queue ABI. Only VIED addresses are device-visible.
+  * The first eight bytes of each descriptor are opaque to the device. */
+ static bool ipu_queues(AplIpu *s, uint32_t ptr, unsigned count, IpuQueue *q,
+@@ -183,8 +255,19 @@ static void ipu_update_irq(AplIpu *s)
+     }
+ }
+ 
++/* The guest takes its buffers back. A copy in progress ends first, as on the real link,
++ * and its buffer is not reported as filled. The copy itself never needs the BQL. */
++static void ipu_quiesce(AplIpu *s)
++{
++    ++s->epoch;
++    if (s->copying) {
++        qemu_event_wait(&s->copied);
++    }
++}
++
+ static void ipu_stop(AplIpu *s)
+ {
++    ipu_quiesce(s);
+     s->running = false;
+     s->opened = s->streaming = false;
+     s->queued = 0;
+@@ -353,6 +436,7 @@ static void ipu_doorbell(AplIpu *s, unsigned index)
+             }
+             s->streaming = true;
+         } else {
++            ipu_quiesce(s);
+             s->opened = kind != 6;
+             s->streaming = false;
+             s->queued = 0;
+@@ -452,6 +536,83 @@ static bool ipu_copy_frame(AplIpu *s, uint32_t iova, const uint8_t *band, bool p
+            !memcmp(check, band, CSI_BAND);
+ }
+ 
++static bool ipu_ready(AplIpu *s)
++{
++    return s->carrier && s->running && s->streaming && s->queued &&
++           (s->csi[0] & 1) && s->csi[1] == 4 && !(s->status & 1) && !s->irq &&
++           ipu_space(s) >= 2;
++}
++
++static IpuStamp ipu_stamp(void)
++{
++    IpuStamp t = { .v1 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) };
++    t.tsc = ipu_tsc();
++    t.v2 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    t.host_us = ipu_host_us();
++    return t;
++}
++
++/* The receiver's packed RGB888 stream is written as little-endian
++ * 0x00RRGGBB on the observed path. SW0088 normalizes R and B in the
++ * two trailing rows before looking up the application identifiers. */
++static void ipu_swap_band(uint8_t *band)
++{
++    for (unsigned i = 0; i < CSI_BAND; i += 4) {
++        uint8_t red = band[i];
++        band[i] = band[i + 2];
++        band[i + 2] = red;
++    }
++}
++
++/* Host time per frame under the BQL, and with x-csi-ring the work outside it. */
++static void ipu_cost(AplIpu *s)
++{
++    if (s->frames % 64 == 0) {
++        fprintf(stderr, "APL CSI cost frames=%u ring=%u lock_us=%" PRIu64 " check_us=%" PRIu64
++                " copy_us=%" PRIu64 " pages=%" PRIu64 "\n", s->frames, s->ring != NULL,
++                s->lock_us, s->check_us, s->copy_us, s->pages_written);
++    }
++}
++
++/* Hand one filled buffer to the guest. Called with the BQL. */
++static bool ipu_complete(AplIpu *s, uint32_t seq, uint64_t host, IpuStamp t, uint32_t crc,
++                         const uint8_t *band, uint32_t raster_id, uint32_t raster_crc,
++                         int64_t now, int64_t late)
++{
++    IpuBuffer pin = s->buffers[0];
++    if (!ipu_response(s, 7, pin.handle, &pin, t.tsc)) {
++        return false;
++    }
++    s->last_seq = seq;
++    ++s->frames;
++    --s->queued;
++    memmove(s->buffers, s->buffers + 1, s->queued * sizeof(*s->buffers));
++    /* One frame, VC0 start/end plus ISYS queue notification. */
++    uint32_t events = 3 & s->csi[0x404 / 4] & s->csi[0x410 / 4];
++    s->csi[CSI_STATUS / 4] |= events;
++    s->irq |= ((events ? IS_PORT4 : 0) | IS_SW_IRQ) & s->mask & s->irqs;
++    if (s->irq) {
++        s->status |= 1;
++    }
++    fprintf(stderr, "LAB_IPU frame=%u seq=%u stamp=%" PRIu64 " host_us=%" PRIu64
++            " v1_ns=%" PRId64 " v2_ns=%" PRId64 "\n",
++            s->frames, seq, t.tsc, t.host_us, t.v1, t.v2);
++    fprintf(stderr, "APL CSI frame=%u seq=%u host_us=%" PRIu64 " tsc=%" PRIu64
++            " cookie=%" PRIx64 " iova=%08x bytes=%u band=%08x queued=%u irq=%08x"
++            " line=%u serviced=%u faults=%u invalid=%u bgrx=%u dma_crc=%08x"
++            " virtual_ms=%" PRId64 " late_ms=%" PRId64
++            " video_id=%u video_crc=%08x video_bytes=%u\n",
++            s->frames, seq, host, t.tsc,
++            pin.cookie, pin.iova, CSI_BYTES, crc, s->queued, s->irq,
++            s->pci.config[PCI_INTERRUPT_LINE], s->serviced, s->faults, s->invalid,
++            s->bgrx, (unsigned)crc32(0, band, CSI_BAND), now, late,
++            raster_id, raster_crc, raster_id ? CSI_RASTER : 0);
++    ipu_update_irq(s);
++    fprintf(stderr, "APL CSI asserted host_us=%" PRIu64 " seq=%u high=%u\n",
++            ipu_host_us(), s->last_seq, !!(s->status & s->enabled));
++    return true;
++}
++
+ static void ipu_capture(void *opaque)
+ {
+     AplIpu *s = opaque;
+@@ -467,11 +628,10 @@ static void ipu_capture(void *opaque)
+                 ipu_host_us(), now, late, s->frames, s->queued, s->irq, s->status,
+                 s->carrier, s->running, !!(s->csi[0] & 1), ipu_space(s), ++s->missed_deadlines);
+     }
+-    if (!s->carrier || !s->running || !s->streaming || !s->queued ||
+-        !(s->csi[0] & 1) || s->csi[1] != 4 || (s->status & 1) || s->irq ||
+-        ipu_space(s) < 2) {
++    if (!ipu_ready(s)) {
+         return;
+     }
++    uint64_t begin = ipu_host_us();
+     int fd = open("csi.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
+     if (fd < 0) {
+         return;
+@@ -498,19 +658,9 @@ static void ipu_capture(void *opaque)
+         return;
+     }
+     IpuBuffer pin = s->buffers[0];
+-    int64_t sample_v1 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    uint64_t stamp = ipu_tsc();
+-    int64_t sample_v2 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    uint64_t stamp_host_us = ipu_host_us();
+-    /* The receiver's packed RGB888 stream is written as little-endian
+-     * 0x00RRGGBB on the observed path. SW0088 normalizes R and B in the
+-     * two trailing rows before looking up the application identifiers. */
++    IpuStamp t = ipu_stamp();
+     if (s->bgrx) {
+-        for (unsigned i = CSI_HEADER; i < CSI_HEADER + CSI_BAND; i += 4) {
+-            uint8_t red = packet[i];
+-            packet[i] = packet[i + 2];
+-            packet[i + 2] = red;
+-        }
++        ipu_swap_band(packet + CSI_HEADER);
+     }
+     if (!ipu_copy_frame(s, pin.iova, packet + CSI_HEADER, present)) {
+         if (++s->faults <= 4) {
+@@ -518,36 +668,189 @@ static void ipu_capture(void *opaque)
+         }
+         return;
+     }
+-    if (!ipu_response(s, 7, pin.handle, &pin, stamp)) {
+-        return;
++    if (ipu_complete(s, seq, host, t, crc, packet + CSI_HEADER, present ? s->raster_id : 0,
++                     present ? s->raster_crc : 0, now, late)) {
++        s->lock_us += ipu_host_us() - begin;
++        ipu_cost(s);
+     }
+-    s->last_seq = seq;
+-    ++s->frames;
+-    --s->queued;
+-    memmove(s->buffers, s->buffers + 1, s->queued * sizeof(*s->buffers));
+-    /* One frame, VC0 start/end plus ISYS queue notification. */
+-    uint32_t events = 3 & s->csi[0x404 / 4] & s->csi[0x410 / 4];
+-    s->csi[CSI_STATUS / 4] |= events;
+-    s->irq |= ((events ? IS_PORT4 : 0) | IS_SW_IRQ) & s->mask & s->irqs;
+-    if (s->irq) {
+-        s->status |= 1;
++}
++
++/* Copy one page and leave an identical page untouched. No BQL, guest RAM only. */
++static bool ipu_fill(AplIpu *s, dma_addr_t page, const uint8_t *src, unsigned size)
++{
++    const MemTxAttrs attrs = { .memory = 1 };
++    AddressSpace *as = pci_get_address_space(&s->pci);
++    dma_addr_t length = size;
++    uint8_t *dst = dma_memory_map(as, page, &length, DMA_DIRECTION_FROM_DEVICE, attrs);
++    if (!dst) {
++        return false;
+     }
+-    fprintf(stderr, "LAB_IPU frame=%u seq=%u stamp=%" PRIu64 " host_us=%" PRIu64
+-            " v1_ns=%" PRId64 " v2_ns=%" PRId64 "\n",
+-            s->frames, seq, stamp, stamp_host_us, sample_v1, sample_v2);
+-    fprintf(stderr, "APL CSI frame=%u seq=%u host_us=%" PRIu64 " tsc=%" PRIu64
+-            " cookie=%" PRIx64 " iova=%08x bytes=%u band=%08x queued=%u irq=%08x"
+-            " line=%u serviced=%u faults=%u invalid=%u bgrx=%u dma_crc=%08x"
+-            " virtual_ms=%" PRId64 " late_ms=%" PRId64
+-            " video_id=%u video_crc=%08x video_bytes=%u\n",
+-            s->frames, seq, host, stamp,
+-            pin.cookie, pin.iova, CSI_BYTES, crc, s->queued, s->irq,
+-            s->pci.config[PCI_INTERRUPT_LINE], s->serviced, s->faults, s->invalid,
+-            s->bgrx, (unsigned)crc32(0, packet + CSI_HEADER, CSI_BAND), now, late,
+-            present ? s->raster_id : 0, present ? s->raster_crc : 0, present ? CSI_RASTER : 0);
+-    ipu_update_irq(s);
+-    fprintf(stderr, "APL CSI asserted host_us=%" PRIu64 " seq=%u high=%u\n",
+-            ipu_host_us(), s->last_seq, !!(s->status & s->enabled));
++    bool whole = length == size, changed = whole && memcmp(dst, src, size);
++    if (changed) {
++        memcpy(dst, src, size);
++        whole = !s->full_video || !memcmp(dst, src, size);
++        ++s->pages_written;
++    }
++    dma_memory_unmap(as, dst, length, DMA_DIRECTION_FROM_DEVICE, changed ? size : 0);
++    return whole;
++}
++
++static uint32_t ipu_guard(const uint32_t *guard)
++{
++    return qatomic_load_acquire(guard);
++}
++
++/* Read the newest frame record. A record that changes meanwhile is not returned. */
++static bool ipu_ring_frame(AplIpu *s, uint64_t head, IpuRingFrame *out)
++{
++    const IpuRingFrame *r = (void *)(s->ring + 4096 + (head % RING_FRAMES) * RING_FRAME);
++    uint32_t guard = ipu_guard(&r->guard);
++    if (guard & 1) {
++        return false;
++    }
++    memcpy(out, r, sizeof(*out));
++    smp_rmb();
++    return qatomic_read(&r->guard) == guard && out->seq == (uint32_t)head;
++}
++
++/* Fill the first guest buffer. The BQL is released for the check and the copy. */
++static bool ipu_receive(AplIpu *s, IpuRingFrame *f)
++{
++    static const uint8_t blank[4096];
++    dma_addr_t pages[CSI_PAGES];
++    const uint8_t *pixels = NULL;
++    const IpuRingRaster *raster = NULL;
++    uint32_t guard = 0;
++    bool ok = true;
++
++    if (f->raster_id) {
++        raster = (void *)(s->ring + 4096 + RING_FRAMES * RING_FRAME +
++                          (size_t)(f->raster_id % RING_RASTERS) * RING_RASTER);
++        pixels = (const uint8_t *)raster + 4096;
++        guard = ipu_guard(&raster->guard);
++        if ((guard & 1) || raster->id != f->raster_id) {
++            return true;            /* The source is two pictures ahead, take its next frame */
++        }
++    }
++    uint64_t begin = ipu_host_us();
++    if (crc32(0, f->band, CSI_BAND) != f->band_crc ||
++        (pixels && (s->checked_id != f->raster_id || s->checked_crc != f->raster_crc) &&
++         crc32(0, pixels, CSI_RASTER) != f->raster_crc)) {
++        ++s->invalid;
++        return true;
++    }
++    if (pixels) {
++        s->checked_id = f->raster_id;
++        s->checked_crc = f->raster_crc;
++    }
++    uint64_t checked = ipu_host_us();
++    s->check_us += checked - begin;
++
++    bql_lock();
++    uint64_t locked = ipu_host_us(), host = locked;
++    if (!ipu_ready(s) || !runstate_is_running()) {
++        bql_unlock();
++        return false;
++    }
++    if (f->seq <= s->last_seq || f->issued_us < s->start_us ||
++        host < f->issued_us || host - f->issued_us > 2500000) {
++        bql_unlock();
++        return true;
++    }
++    uint32_t iova = s->buffers[0].iova;
++    IpuStamp t = ipu_stamp();
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
++    if ((iova & 4095) || !ipu_translate_pages(s, iova, pages, CSI_PAGES)) {
++        if (++s->faults <= 4) {
++            fprintf(stderr, "APL CSI fault seq=%u iova=%08x\n", f->seq, iova);
++        }
++        bql_unlock();
++        return true;
++    }
++    unsigned epoch = s->epoch;
++    qemu_event_reset(&s->copied);
++    s->copying = true;
++    uint64_t held = ipu_host_us() - locked;
++    bql_unlock();
++
++    begin = ipu_host_us();
++    uint32_t crc = f->band_crc;
++    if (s->bgrx) {
++        ipu_swap_band(f->band);
++    }
++    for (unsigned i = 0; i < CSI_PAGES && ok; ++i) {
++        unsigned offset = i * 4096;
++        const uint8_t *src = offset >= CSI_RASTER ? f->band + (offset - CSI_RASTER) :
++                             pixels ? pixels + offset : blank;
++        ok = ipu_fill(s, pages[i], src, MIN(4096, CSI_BYTES - offset));
++    }
++    smp_mb();
++    bool torn = raster && qatomic_read(&raster->guard) != guard;
++    s->copy_us += ipu_host_us() - begin;
++    qemu_event_set(&s->copied);
++
++    bql_lock();
++    locked = ipu_host_us();
++    s->copying = false;
++    if (epoch == s->epoch) {
++        if (!ok) {
++            ++s->faults;
++        } else if (!torn && ipu_complete(s, f->seq, host, t, crc, f->band, f->raster_id,
++                                         f->raster_id ? f->raster_crc : 0, now, 0)) {
++            s->lock_us += held + ipu_host_us() - locked;
++            ipu_cost(s);
++        }
++    }
++    bql_unlock();
++    return true;
++}
++
++static void *ipu_receiver(void *opaque)
++{
++    AplIpu *s = opaque;
++    const IpuRing *ring = (void *)s->ring;
++    g_autofree IpuRingFrame *frame = g_new(IpuRingFrame, 1);
++    uint64_t done = 0;
++
++    rcu_register_thread();
++    while (!qatomic_read(&s->stopping)) {
++        uint64_t head = qatomic_load_acquire(&ring->head);
++        /* A hint without the BQL, ipu_receive repeats the test with it. */
++        if (head != done && ipu_ready(s) && ipu_ring_frame(s, head, frame) && ipu_receive(s, frame)) {
++            done = head;
++        } else {
++            g_usleep(500);
++        }
++    }
++    rcu_unregister_thread();
++    return NULL;
++}
++
++static bool ipu_open_ring(AplIpu *s, Error **errp)
++{
++    struct stat st;
++    int fd = open(s->ring_path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
++    if (fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_uid != geteuid() ||
++        st.st_size != RING_BYTES) {
++        error_setg(errp, "x-csi-ring needs a private file of %u bytes", RING_BYTES);
++        if (fd >= 0) {
++            close(fd);
++        }
++        return false;
++    }
++    void *map = mmap(NULL, RING_BYTES, PROT_READ, MAP_SHARED, fd, 0);
++    close(fd);
++    const IpuRing *ring = map;
++    if (map == MAP_FAILED || memcmp(ring->magic, "J285RNG1", 8) ||
++        ring->frames != RING_FRAMES || ring->rasters != RING_RASTERS) {
++        error_setg(errp, "x-csi-ring has an unknown layout");
++        if (map != MAP_FAILED) {
++            munmap(map, RING_BYTES);
++        }
++        return false;
++    }
++    s->ring = map;
++    return true;
+ }
+ 
+ static bool ipu_mmu_reg(hwaddr reg)
+@@ -757,6 +1060,15 @@ static void ipu_realize(PCIDevice *pci, Error **errp)
+         error_setg(errp, "Full CSI video requires BGRX input");
+         return;
+     }
++    if (s->ring_path) {
++        if (!s->full_video) {
++            error_setg(errp, "x-csi-ring requires full CSI video");
++            return;
++        }
++        if (!ipu_open_ring(s, errp)) {
++            return;
++        }
++    }
+     if (s->direct) {
+         /* Dedicated test line. Avoid both the shared firmware IRQ 11
+          * and the LPSS receiver already attached to GSI 23. */
+@@ -778,9 +1090,14 @@ static void ipu_realize(PCIDevice *pci, Error **errp)
+         qdev_init_gpio_in_named(DEVICE(pci), ipu_carrier, "csi-enable", 1);
+         qdev_connect_gpio_out_named(DEVICE(receiver), "csi-enable", 0,
+                                     qdev_get_gpio_in_named(DEVICE(pci), "csi-enable", 0));
+-        s->capture = timer_new_ms(QEMU_CLOCK_VIRTUAL, ipu_capture, s);
+-        s->capture_due_ms = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 10;
+-        timer_mod(s->capture, s->capture_due_ms);
++        if (s->ring) {
++            qemu_event_init(&s->copied, true);
++            qemu_thread_create(&s->receiver, "csi-dma", ipu_receiver, s, QEMU_THREAD_JOINABLE);
++        } else {
++            s->capture = timer_new_ms(QEMU_CLOCK_VIRTUAL, ipu_capture, s);
++            s->capture_due_ms = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 10;
++            timer_mod(s->capture, s->capture_due_ms);
++        }
+     }
+     pci->config[PCI_INTERRUPT_PIN] = 1;
+     memory_region_init_io(&s->mmio, OBJECT(pci), &ipu_ops, s, "apollo-ipu4", 16 * MiB);
+@@ -797,6 +1114,14 @@ static void ipu_exit(PCIDevice *pci)
+     if (s->capture) {
+         timer_free(s->capture);
+     }
++    if (s->ring) {
++        qatomic_set(&s->stopping, true);
++        bql_unlock();
++        qemu_thread_join(&s->receiver);
++        bql_lock();
++        qemu_event_destroy(&s->copied);
++        munmap(s->ring, RING_BYTES);
++    }
+     g_free(s->raster);
+ }
+ 
+@@ -805,6 +1130,7 @@ static const Property ipu_props[] = {
+     DEFINE_PROP_BOOL("x-ipu-gsi21", AplIpu, direct, false),
+     DEFINE_PROP_BOOL("x-csi-bgrx", AplIpu, bgrx, false),
+     DEFINE_PROP_BOOL("x-csi-video", AplIpu, full_video, false),
++    DEFINE_PROP_STRING("x-csi-ring", AplIpu, ring_path),
+ };
+ 
+ static void ipu_init(ObjectClass *oc, const void *variant)
+diff --git a/hw/i2c/mmi_lpss.c b/hw/i2c/mmi_lpss.c
+index 2aaa3f8..107cca2 100644
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -4,6 +4,7 @@
+ #include "qemu/module.h"
+ #include "qemu/timer.h"
+ #include "system/cpu-timers.h"
++#include "mmi_lab_bus.h"
+ #include "qemu/crc-ccitt.h"
+ #include "hw/pci/pci_device.h"
+ #include "hw/i2c/i2c.h"
+@@ -528,6 +529,8 @@ typedef struct {
+     uint32_t command, confirmed;
+     uint32_t instrument_period_ms, settings_period_ms;
+     int64_t instrument_due_ms;
++    char *bus_path;
++    LabBusHeader *bus;
+     bool send_instruments;
+     int64_t run_ms, sample_ms, due_ms;
+     bool running, retry, high, vehicle_input;
+@@ -609,23 +612,44 @@ static unsigned display_settings(KssPeer *p, uint8_t *b)
+ 
+ static void kss_vehicle_input(KssPeer *p)
+ {
+-    uint8_t bytes[10];
+-    int fd = open("vehicle.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
+-    if (fd < 0) {
+-        return;
+-    }
+-    ssize_t size = read(fd, bytes, sizeof(bytes));
+-    close(fd);
+-    if (size != 8 && !(size == 9 && p->mfl && display_key(bytes[8]))) {
+-        return;
++    uint32_t command, key = 0;
++    uint16_t speed, rpm;
++    if (p->bus) {
++        if (!lab_bus_input(p->bus, &command, &speed, &rpm, &key)) {
++            return;
++        }
++    } else {
++        uint8_t bytes[10];
++        int fd = open("vehicle.bin", O_RDONLY | O_NONBLOCK | O_NOFOLLOW);
++        if (fd < 0) {
++            return;
++        }
++        ssize_t size = read(fd, bytes, sizeof(bytes));
++        close(fd);
++        if (size != 8 && size != 9) {
++            return;
++        }
++        command = ldl_le_p(bytes);
++        speed = lduw_le_p(bytes + 4);
++        rpm = lduw_le_p(bytes + 6);
++        key = size == 9 ? bytes[8] : 0;
++        if (size == 9 && !key) {
++            return;
++        }
+     }
+-    uint32_t command = ldl_le_p(bytes);
+-    uint16_t speed = lduw_le_p(bytes + 4), rpm = lduw_le_p(bytes + 6);
+-    if (command > p->command && speed <= 300 && rpm <= 8000) {
++    if (command > p->command && speed <= 300 && rpm <= 8000 &&
++        (!key || (p->mfl && display_key(key)))) {
++        uint64_t us = lab_bus_us();
+         p->speed_kmh = speed;
+         p->tach_rpm = rpm;
+         p->command = command;
+-        p->key = size == 9 ? bytes[8] : 0;
++        p->key = key;
++        fprintf(stderr, "KSS input us=%" PRIu64 " virtual_ms=%" PRId64 " command=%u\n",
++                us, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL), command);
++        if (p->bus) {
++            qatomic_set(&p->bus->picked_us, us);
++            qatomic_store_release(&p->bus->picked, command);
++        }
+     }
+ }
+ 
+@@ -836,7 +860,9 @@ static void kss_begin(KssPeer *p)
+         int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+         kss_instruments(p, now);
+         if (p->instrument_period_ms && !lduw_be_p(b)) {
+-            p->due_ms = now + 100;
++            /* A page read is cheap enough for every guest request. The 100 ms
++             * spacing between two transmitted samples stays the same. */
++            p->due_ms = p->bus ? now : now + 100;
+         } else {
+             p->sending = KSS_INSTRUMENTS;
+             p->retry = true;
+@@ -1003,7 +1029,12 @@ static uint8_t kss_shift(KssPeer *p, uint8_t tx)
+             p->key_down = p->key != 0;
+             if (!p->key_down && p->command > p->confirmed) {
+                 uint32_t ack = cpu_to_le32(p->command);
+-                if (g_file_set_contents("vehicle.ack", (const char *)&ack, sizeof(ack), NULL)) {
++                if (p->bus) {
++                    qatomic_set(&p->bus->confirmed_us, lab_bus_us());
++                    qatomic_store_release(&p->bus->confirmed, p->command);
++                    lab_bus_ring(p->bus);
++                    p->confirmed = p->command;
++                } else if (g_file_set_contents("vehicle.ack", (const char *)&ack, sizeof(ack), NULL)) {
+                     p->confirmed = p->command;
+                 }
+             }
+@@ -1059,7 +1090,8 @@ typedef struct {
+     qemu_irq irq, ready;
+     QEMUTimer *edge;
+     bool requested, level, asserted;
+-    unsigned pending, burst, blocks, requests, sequences, bytes, overruns;
++    unsigned pending, burst, blocks, requests, sequences, bytes, overruns, partial;
++    int64_t first;
+     KssPeer peer;
+     uint8_t fifo[64];
+     unsigned head;
+@@ -1087,10 +1119,12 @@ static void spi_edge(void *opaque)
+     qemu_set_irq(s->ready, s->level);
+ }
+ 
+-static void spi_schedule(AplSpi *s)
++static void spi_schedule(AplSpi *s, int64_t start)
+ {
+-    /* One test interval is the wire time of 32 bytes at 1 MHz. */
+-    timer_mod(s->edge, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 256000);
++    /* 32 bytes take 256 us at 1 MHz. The wire works while the driver fills and
++     * empties the FIFOs, so count from the first byte and leave the slave 20 us. */
++    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    timer_mod(s->edge, MAX(start + 256000, now + 20000));
+ }
+ 
+ static void spi_request(void *opaque, int pin, int level)
+@@ -1103,16 +1137,18 @@ static void spi_request(void *opaque, int pin, int level)
+     timer_del(s->edge);
+     if (level) {
+         s->requests++;
+-        s->blocks = 0;
++        s->blocks = s->burst = 0;
+         if (s->peer.limit) {
+             kss_begin(&s->peer);
+         }
+-        spi_schedule(s);
++        spi_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     } else {
+         spi_edge(s);
+         if (s->requests <= 2 || !(s->requests % 32)) {
+             fprintf(stderr, "APL SPI1 requests %u sequences %u bytes %u overruns %u\n",
+                     s->requests, s->sequences, s->bytes, s->overruns);
++            fprintf(stderr, "APL SPI1 partial=%u blocks=%u burst=%u\n",
++                    s->partial, s->blocks, s->burst);
+         }
+     }
+ }
+@@ -1124,9 +1160,13 @@ static void spi_drain(AplSpi *s)
+         if (++s->blocks == 5) {
+             s->sequences++;
+         }
+-        spi_schedule(s);
++        s->burst = 0;
++        spi_schedule(s, s->first);
++    } else if (s->burst) {
++        /* The interrupt handler may read while the driver still writes the
++         * same block. The slave counts clocked bytes, not FIFO levels. */
++        s->partial++;
+     }
+-    s->burst = 0;
+ }
+ 
+ static uint64_t spi_read(void *opaque, hwaddr off, unsigned size)
+@@ -1178,7 +1218,9 @@ static void spi_write(void *opaque, hwaddr off, uint64_t value, unsigned size)
+                 s->fifo[(s->head + s->pending) % 64] =
+                     s->peer.limit && s->requested ? kss_shift(&s->peer, value) : 0xff;
+                 s->pending++;
+-                s->burst++;
++                if (!s->burst++) {
++                    s->first = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++                }
+                 s->bytes++;
+             }
+         }
+@@ -1232,6 +1274,16 @@ static void spi_realize(PCIDevice *pci, Error **errp)
+         }
+         s->peer.speed_kmh = s->peer.tach_rpm = 0;
+     }
++    if (s->peer.bus_path) {
++        if (!s->peer.vehicle_input || !s->peer.instrument_period_ms) {
++            error_setg(errp, "x-lab-bus requires live vehicle input and a refresh period");
++            return;
++        }
++        s->peer.bus = lab_bus_open(s->peer.bus_path, errp);
++        if (!s->peer.bus) {
++            return;
++        }
++    }
+     if (s->peer.equipment != UINT8_MAX && s->peer.equipment > 7) {
+         error_setg(errp, "Unsupported MMI equipment mask");
+         return;
+@@ -1296,6 +1348,7 @@ static void spi_exit(PCIDevice *pci)
+ {
+     AplSpi *s = (AplSpi *)pci;
+     g_clear_pointer(&s->peer.zone, g_time_zone_unref);
++    lab_bus_close(s->peer.bus);
+     if (s->edge) {
+         timer_free(s->edge);
+         qemu_set_irq(s->irq, 0);
+@@ -1306,6 +1359,7 @@ static const Property spi_props[] = {
+     DEFINE_PROP_STRING("x-kss-bench", AplSpi, peer.profile),
+     DEFINE_PROP_UINT8("x-kl15", AplSpi, peer.ignition, 0xff),
+     DEFINE_PROP_BOOL("x-vehicle-input", AplSpi, peer.vehicle_input, false),
++    DEFINE_PROP_STRING("x-lab-bus", AplSpi, peer.bus_path),
+     DEFINE_PROP_UINT32("x-instrument-period-ms", AplSpi, peer.instrument_period_ms, 0),
+     DEFINE_PROP_UINT32("x-settings-period-ms", AplSpi, peer.settings_period_ms, 1000),
+     DEFINE_PROP_BOOL("x-clock-rome", AplSpi, peer.clock_rome, false),
+diff --git a/include/mmi_lab_bus.h b/include/mmi_lab_bus.h
+new file mode 100644
+index 0000000..4266134
+--- /dev/null
++++ b/include/mmi_lab_bus.h
+@@ -0,0 +1,143 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Private shared file between the SW0088 bench devices and local readers.
++ *
++ * The runner creates it on tmpfs before QEMU starts. The display is the only
++ * writer of frames and status, the runner of commands, the KSS peer of
++ * receipts. Readers never block a writer. A slot is valid only while its
++ * sequence is unchanged across the copy. Same layout in lab/bus.py. */
++#ifndef MMI_LAB_BUS_H
++#define MMI_LAB_BUS_H
++
++#include "qemu/atomic.h"
++#include "qemu/futex.h"
++
++#define LAB_BUS_MAGIC 0x5355423544414c33ULL /* "3LAD5BUS" */
++enum { LAB_BUS_VERSION = 1, LAB_BUS_PAGE = 4096, LAB_BUS_MAX_SLOTS = 64,
++       LAB_BUS_WIDTH = 1920, LAB_BUS_HEIGHT = 720, LAB_BUS_STATE = 12 };
++#define LAB_BUS_PIXELS (LAB_BUS_WIDTH * LAB_BUS_HEIGHT * 4)
++#define LAB_BUS_SLOT ((size_t)LAB_BUS_PAGE + LAB_BUS_PIXELS)
++
++typedef struct {
++    uint64_t magic;
++    uint32_t version, slots, width, height;
++    uint32_t doorbell, reserved;    /* Futex word, bumped after each event. */
++    uint64_t head;                  /* Last committed frame, starting from 1. */
++    /* Last scan of the plane, with the fields of scan.state version 2. */
++    uint32_t status_lock, state[LAB_BUS_STATE], changes;
++    uint64_t status_us;
++    /* Last command of the runner. */
++    uint32_t input_lock, command;
++    uint16_t speed_kmh, tach_rpm;
++    uint32_t key;
++    uint64_t posted_us;
++    /* Receipts of the KSS peer. */
++    uint32_t picked, confirmed;
++    uint64_t picked_us, confirmed_us;
++} LabBusHeader;
++
++typedef struct {
++    uint64_t sequence;              /* Zero while the slot is being written. */
++    uint64_t latch_us, scanned_us, committed_us;
++    uint64_t draws, fragments;
++    uint32_t tick, latch, live, changes;
++    uint32_t scan_crc, target_crc, dma_pages, proven;
++    uint32_t pending, resets, state[LAB_BUS_STATE];
++} LabBusFrame;
++
++QEMU_BUILD_BUG_ON(sizeof(LabBusHeader) != 152 || sizeof(LabBusFrame) != 136);
++QEMU_BUILD_BUG_ON(HOST_BIG_ENDIAN);
++
++static inline uint64_t lab_bus_us(void)
++{
++    struct timespec now;
++    clock_gettime(CLOCK_MONOTONIC, &now);
++    return (uint64_t)now.tv_sec * 1000000 + now.tv_nsec / 1000;
++}
++
++static inline LabBusHeader *lab_bus_open(const char *path, Error **errp)
++{
++    struct stat st;
++    LabBusHeader *bus = MAP_FAILED;
++    int fd = open(path, O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
++    if (fd >= 0 && fstat(fd, &st) == 0 && S_ISREG(st.st_mode) &&
++        st.st_uid == geteuid() && !(st.st_mode & 077) && st.st_size > LAB_BUS_PAGE) {
++        bus = mmap(NULL, st.st_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++    }
++    if (fd >= 0) {
++        close(fd);
++    }
++    if (bus != MAP_FAILED && bus->magic == LAB_BUS_MAGIC && bus->version == LAB_BUS_VERSION &&
++        bus->width == LAB_BUS_WIDTH && bus->height == LAB_BUS_HEIGHT &&
++        bus->slots >= 2 && bus->slots <= LAB_BUS_MAX_SLOTS &&
++        st.st_size == LAB_BUS_PAGE + (off_t)(bus->slots * LAB_BUS_SLOT)) {
++        return bus;
++    }
++    if (bus != MAP_FAILED) {
++        munmap(bus, st.st_size);
++    }
++    error_setg(errp, "Expected a private live bus file");
++    return NULL;
++}
++
++static inline void lab_bus_close(LabBusHeader *bus)
++{
++    if (bus) {
++        munmap(bus, LAB_BUS_PAGE + bus->slots * LAB_BUS_SLOT);
++    }
++}
++
++static inline void lab_bus_ring(LabBusHeader *bus)
++{
++    qatomic_inc(&bus->doorbell);
++    qemu_futex_wake_all(&bus->doorbell);
++}
++
++static inline void lab_bus_status(LabBusHeader *bus, const uint32_t *state, uint32_t changes)
++{
++    uint32_t lock = bus->status_lock;
++    qatomic_set(&bus->status_lock, lock + 1);
++    smp_wmb();
++    memcpy(bus->state, state, sizeof(bus->state));
++    bus->changes = changes;
++    bus->status_us = lab_bus_us();
++    qatomic_store_release(&bus->status_lock, lock + 2);
++}
++
++/* Slot of the next frame. A writer that already owns the pixels elsewhere
++ * copies them, one that scans straight into the slot saves the copy. */
++static inline LabBusFrame *lab_bus_begin(LabBusHeader *bus)
++{
++    LabBusFrame *f = (void *)((uint8_t *)bus + LAB_BUS_PAGE +
++                              bus->head % bus->slots * LAB_BUS_SLOT);
++    qatomic_set(&f->sequence, 0);
++    smp_wmb();
++    return f;
++}
++
++static inline void *lab_bus_pixels(LabBusFrame *f)
++{
++    return (uint8_t *)f + LAB_BUS_PAGE;
++}
++
++/* The caller has filled every other field and all pixels. */
++static inline void lab_bus_commit(LabBusHeader *bus, LabBusFrame *f)
++{
++    f->committed_us = lab_bus_us();
++    qatomic_store_release(&f->sequence, bus->head + 1);
++    qatomic_store_release(&bus->head, bus->head + 1);
++    lab_bus_ring(bus);
++}
++
++static inline bool lab_bus_input(LabBusHeader *bus, uint32_t *command, uint16_t *speed_kmh,
++                                 uint16_t *tach_rpm, uint32_t *key)
++{
++    uint32_t lock = qatomic_load_acquire(&bus->input_lock);
++    *command = bus->command;
++    *speed_kmh = bus->speed_kmh;
++    *tach_rpm = bus->tach_rpm;
++    *key = bus->key;
++    smp_rmb();
++    return !(lock & 1) && qatomic_read(&bus->input_lock) == lock;
++}
++
++#endif

@@ -1,0 +1,35 @@
+--- a/lab/run.py
++++ b/lab/run.py
+@@ -472 +471,0 @@
+-    parser.add_argument("--nav-bench-film", type=Path, help="Local stationary simulator fixture, no audio")
+@@ -536,3 +534,0 @@
+-    if args.nav_bench_film and (not os.environ.get("A3_CELL") or args.accel != "tcg" or
+-                               args.nav_fsg != 0 or args.nav_drive or args.attach or args.lab_signal):
+-        parser.error("--nav-bench-film requires a TCG cell, --no-nav-drive and --nav-fsg 0")
+--- a/lab/navigation_session.py
++++ b/lab/navigation_session.py
+@@ -21 +20,0 @@
+-import bench_movie
+@@ -68 +66,0 @@
+-        self.movie = bench_movie.Movie(options.nav_bench_film, output) if options.nav_bench_film else None
+@@ -185,2 +182,0 @@
+-        if self.movie:
+-            self.movie.report()
+@@ -201,2 +197 @@
+-                origin=dict(gauges="NATIVE", map="HYBRID" if not navigation.movie else "SIMULATED-FILM",
+-                            route="SIMULATED", mmi="SIMULATED"),
++                origin=dict(gauges="NATIVE", map="HYBRID", route="SIMULATED", mmi="SIMULATED"),
+@@ -211,3 +205,0 @@
+-            movie = navigation.movie
+-            picture = movie.sample(bool(peer.first_navi and time.monotonic() - peer.first_navi >= 6
+-                                        and navigation.shown())) if movie else None
+@@ -231,6 +222,0 @@
+-                source = "OPEN-MAP"
+-                if picture:
+-                    source = "SIMULATED-FILM"
+-                    movie_info, raster = picture
+-                    info = {**info, **movie_info, "video_style": "simulated-film"}
+-                    data["host_us"] = movie_info["video_host_us"]
+@@ -238 +224 @@
+-                data.update(info, video_source=source, video_frame=frame, video_format="BGRX",
++                data.update(info, video_source="OPEN-MAP", video_frame=frame, video_format="BGRX",

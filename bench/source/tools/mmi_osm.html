@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenStreetMap · MMI</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/osm/leaflet.css">
+<style>
+@font-face { font-family: Audi; src: url(/fonts/AudiTypeDisplayHigh-Normal_13_ohne_Hints.ttf); font-display: swap }
+* { box-sizing: border-box }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; font: 17px Audi, sans-serif; background: #000; color: white }
+header, nav, header a, button, .picker { display: flex; align-items: center }
+header { gap: 20px; padding: 10px 20px; color-scheme: dark }
+h1 { margin: 0; padding-left: 20px; border-left: 1px solid #505458; font-size: 23px; font-weight: normal }
+header a, button { gap: 10px; color: inherit; text-decoration: none; min-height: 44px }
+nav { margin-left: auto; gap: 8px }
+button, select { font: inherit; cursor: pointer; color: white; border: 1px solid #505458; background: #131517; padding: 0 16px; height: 44px; border-radius: 0 }
+.picker { position: relative }
+select { appearance: none; width: 100%; padding-right: 46px }
+header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7 }
+.picker svg { position: absolute; right: 14px; pointer-events: none }
+header a:hover { color: #9acadc }
+button:hover, select:hover { background: #243039; border-color: #9acadc }
+:focus-visible { outline: 2px solid #9acadc; outline-offset: -3px }
+main { flex: 1; position: relative }
+#map { position: absolute; inset: 0; background: #e9e6de }
+#map .leaflet-control-zoom { border: 1px solid #505458; border-radius: 0; margin: 16px }
+#map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; background: #131517; border-radius: 0; color: white; border-color: #505458 }
+#map .leaflet-control-zoom a:hover { background: #243039 }
+#map .leaflet-control-zoom a.leaflet-disabled { color: #92999d }
+#map .leaflet-control-attribution { background: #fffffff2; font-size: 12px; padding: 3px 7px }
+#map .leaflet-control-attribution a { color: #16526b }
+#map .leaflet-control-scale-line { background: #ffffffe6; color: #222; border-color: #444 }
+#notice { position: absolute; z-index: 1001; bottom: 42px; left: 50%; transform: translateX(-50%); background: #131517; padding: 12px 16px; width: max-content; max-width: calc(100% - 24px) }
+#notice:not([hidden]) { display: flex; gap: 16px; align-items: center }
+button[hidden] { display: none }
+.cockpit header, .central header a, .central #italy { display: none }
+.central #map, .cockpit #map { background: #19242d }
+.central .leaflet-tile-pane, .cockpit .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.72) brightness(1.35) }
+.central header { padding: 5px 8px; border-bottom: 1px solid #285063; gap: 8px }
+.central h1 { font-size: 19px; color: #43d5f1; padding-left: 4px; border: 0 }
+.central button, .central select { padding: 0 10px; height: 40px; min-height: 40px }
+.central select { padding-right: 36px }
+.central .picker { max-width: 178px }
+#planner, #guidance { position: absolute; z-index: 999; top: 12px; left: 12px; background: #06090cee; padding: 12px; border: solid 1px #505458 }
+#planner { width: min(358px, calc(100% - 88px)); max-height: calc(100% - 24px); overflow: auto; overscroll-behavior: contain }
+#planner input { font: inherit; outline-offset: -2px; min-width: 0; width: 100%; background: #15191b; border: 0; border-bottom: 1px solid #64747a; color: white; padding: 9px }
+#planner input::placeholder { color: #c0c6c8 }
+#planner input + input { margin-top: 6px }
+#planner [role=status] { font-size: 14px; color: #b7c8ce; margin-top: 7px }
+#planner button { flex: 1; padding: 0 12px; justify-content: center }
+#matches button { display: block; width: 100%; border-width: 0 0 1px; color: white; text-align: left; height: auto; padding: 9px }
+#matches small { display: block; color: #a3bcc9 }
+.actions { display: flex; gap: 6px; margin-top: 8px }
+#route-start, #plan[aria-pressed=true] { border-color: #51cee8; color: #82eaff }
+#guidance { width: min(310px, calc(100% - 88px)); max-height: calc(100% - 24px); overflow: auto }
+.movement { display: flex; align-items: flex-start; gap: 8px; min-width: 0 }
+.movement > div { min-width: 0 }
+#turn { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0 }
+#distance { font-size: 23px; color: #75def9 }
+#step { margin: 7px 0; line-height: 1.22 }
+#step::first-letter { text-transform: uppercase }
+#guidance button { flex: 1; justify-content: center; padding: 0 6px }
+#clock { font-size: 15px; color: #adbfc4 }
+.cockpit #guidance {
+  top: auto; bottom: 21%; left: 50%; transform: translateX(-50%);
+  width: 29%; padding: 0.4vw 0.75vw; border: 0; border-top: 1px solid #5ab2c6;
+  overflow: hidden; pointer-events: none;
+}
+.cockpit .movement { gap: .55vw; align-items: center }
+.cockpit #distance { font-size: 2.25vw; line-height: 1.15; white-space: nowrap }
+.cockpit #step {
+  font-size: 1.82vw; line-height: 1.12; margin: 0; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.cockpit #turn { width: 4.9vw; height: 4.9vw }
+.cockpit #clock, .cockpit .actions { display: none }
+button:disabled { opacity: .6; cursor: default }
+[hidden] { display: none !important }
+.cockpit #notice { bottom: 50%; transform: translate(-50%,50%); max-width: 27%; text-align: center; padding: 6px; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: clamp(13px, 2vw, 18px) }
+@media (max-width: 620px) {
+  header { flex-wrap: wrap; padding: 4px 12px 10px; gap: 4px 16px }
+  h1 { font-size: 20px; padding-left: 16px }
+  nav { width: 100% }
+  .picker { flex: 1; min-width: 0 }
+  #map .leaflet-control-zoom { margin: 10px }
+  #map .leaflet-control-attribution { font-size: 11px }
+  #map .leaflet-control-scale { margin-bottom: 30px }
+}
+@media (max-width: 650px) {
+  .central header { flex-wrap: nowrap }
+  .central nav { width: auto; min-width: 0; gap: 4px }
+  .central h1 { font-size: 15px; white-space: nowrap }
+  .central button, .central select { font-size: 15px; padding: 0 6px; min-height: 34px; height: 34px }
+  .central .picker { max-width: 94px }
+  .central .picker svg { display: none }
+  .central #planner, .central #guidance { left: 6px; top: 6px; padding: 7px; max-height: calc(100% - 12px); font-size: 15px }
+  .central #guidance { width: min(230px, 51%) }
+  .central #turn { width: 32px; height: 32px }
+  .central #distance { font-size: 17px }
+  #map .leaflet-control-attribution { font-size: 10px; padding: 1px 5px }
+  .central #map .leaflet-control-attribution { font-size: 11px }
+  .central #map .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 36px }
+}
+</style>
+</head>
+<body>
+<script>
+const cockpit = window.parent !== window && location.search === '?cockpit';
+const central = window.parent !== window && location.search === '?central';
+document.body.classList.toggle('cockpit', cockpit);
+document.body.classList.toggle('central', central);
+</script>
+<header>
+  <a href="/?display=both" aria-label="Torna al display MMI e al quadro"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>MMI</a>
+  <h1>OpenStreetMap</h1>
+  <nav aria-label="Sposta la cartina">
+    <label class="picker">
+      <select aria-label="Vai a una città"><option value="" disabled>Vai a una città</option></select>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg>
+    </label>
+    <button id="italy" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Italia</button>
+    <button id="plan" type="button" aria-pressed="false" hidden>Itinerario</button>
+    <button id="here" hidden title="Mostra di nuovo il navigatore originale">HERE</button>
+  </nav>
+</header>
+<main>
+  <div id="map" role="region" aria-label="Mappa interattiva"></div>
+  <div id="planner" hidden>
+    <input id="from" aria-label="Partenza" autocomplete="off" placeholder="Partenza">
+    <input id="to" aria-label="Destinazione" autocomplete="off" placeholder="Destinazione">
+    <div id="matches"></div>
+    <div role="status">Cerca una località o scegli due punti sulla mappa.</div>
+    <div class="actions">
+      <button id="clear" type="button">Azzera</button>
+      <button id="calculate" type="button">Calcola</button>
+    </div>
+  </div>
+  <div id="guidance" hidden>
+    <div class="movement">
+      <img id="turn" hidden alt="">
+      <div>
+        <div id="distance"></div>
+        <div id="step"></div>
+      </div>
+    </div>
+    <div id="clock"></div>
+    <div class="actions">
+      <button id="edit" type="button">Modifica</button>
+      <button id="tracking" type="button" hidden>Panoramica</button>
+      <button id="route-start" type="button">Simula</button>
+    </div>
+  </div>
+  <div id="notice" role="status"><span>Caricamento della mappa…</span><button hidden id="retry" type="button">Riprova</button></div>
+</main>
+<script src="/osm/leaflet.js"></script>
+<script>
+const cities = {
+  Ancona: [43.619, 13.513], Aosta: [45.737, 7.32], Bari: [41.126, 16.87],
+  Bologna: [44.494, 11.343], Bolzano: [46.499, 11.354], Cagliari: [39.217, 9.115],
+  Campobasso: [41.56, 14.66], Catania: [37.504, 15.087], Catanzaro: [38.908, 16.59],
+  Firenze: [43.771, 11.254], Genova: [44.408, 8.932], "L’Aquila": [42.35, 13.399],
+  Milano: [45.465, 9.19], Napoli: [40.844, 14.251], Palermo: [38.116, 13.36],
+  Perugia: [43.112, 12.389], Potenza: [40.64, 15.806], Roma: [41.896, 12.482],
+  Torino: [45.069, 7.686], Trento: [46.068, 11.121], Trieste: [45.65, 13.77],
+  Venezia: [45.437, 12.334], Verona: [45.439, 10.994]
+};
+const picker = document.querySelector('select');
+if (central) picker.options[0].textContent = 'Città';
+for (const name of Object.keys(cities)) picker.add(new Option(name, name));
+picker.value = 'Roma';
+// The cluster uses the viewer's always-visible attribution below the instruments.
+const map = L.map('map', {zoomControl: false, attributionControl: !cockpit, minZoom: 2}).setView(cities.Roma, 14);
+if (!cockpit) {
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
+  L.control.zoom({position: 'topright', zoomInTitle: 'Ingrandisci', zoomOutTitle: 'Riduci'}).addTo(map);
+  if (!central) L.control.scale({imperial: false}).addTo(map);
+}
+map.on('moveend', () => {
+  if (picker.value && map.getCenter().distanceTo(cities[picker.value]) > 50) picker.value = '';
+});
+picker.onchange = () => map.setView(cities[picker.value], 14, {animate: false});
+document.querySelector('#italy').onclick = () => {
+  picker.value = '';
+  map.fitBounds([[36.55, 6.6], [47.1, 18.55]], {padding: [16, 16], animate: false});
+};
+if (cockpit) {
+  window.clusterMap = {
+    cities: Object.keys(cities),
+    get city() { return picker.value; },
+    select(name) {
+      if (Object.hasOwn(cities, name)) {
+        picker.value = name;
+        picker.onchange();
+      }
+    },
+    zoom(delta) { map.setZoom(map.getZoom() + delta, {animate: false}); }
+  };
+  map.on('moveend', () => window.dispatchEvent(new Event('mapmove')));
+}
+const notice = document.querySelector('#notice');
+const retry = document.querySelector('#retry');
+const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, updateWhenIdle: true, keepBuffer: 1,
+  attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'
+});
+function showError() {
+  notice.querySelector('span').textContent = 'Mappa non disponibile. Controlla la connessione.';
+  notice.hidden = retry.hidden = false;
+}
+tiles.on('tileerror', showError);
+tiles.on('load', () => {
+  const bounds = map.getContainer().getBoundingClientRect();
+  const missing = [...tiles.getContainer().querySelectorAll('img')].some(img => {
+    const r = img.getBoundingClientRect();
+    return img.complete && !img.naturalWidth && r.right > bounds.left && r.left < bounds.right &&
+      r.top < bounds.bottom && r.bottom > bounds.top;
+  });
+  if (missing) showError();
+  else notice.hidden = true;
+});
+retry.onclick = () => {
+  retry.hidden = true;
+  notice.querySelector('span').textContent = 'Caricamento della mappa…';
+  tiles.redraw();
+};
+window.addEventListener('online', () => { if (!notice.hidden) retry.click(); });
+tiles.addTo(map);
+</script>
+<script src="/osm/route.js"></script>
+</body>
+</html>

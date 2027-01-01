@@ -1,0 +1,97 @@
+#!/bin/bash
+# P1620 Europe. Only publish the archive after a complete decompression test.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+maps=$PWD/.local-mmi/maps
+url='https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P1620_MIB3_EU.7z'
+target="$HOME/Downloads/P1620_MIB3_EU.7z"
+expected=29079117294
+mkdir -p "$maps"
+case "${1:-}" in
+  audit) exec python3 tools/mmi_map_audit.py ;;
+  regional)
+    work=$(mktemp -d "$maps/regional.XXXXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    python3 tools/mmi_map_audit.py --regional "$work/initrd.img" | tee "$maps/regional-build.log"
+    test -s .local-mmi/backend/service.cpio || { echo 'Prepare the base backend first' >&2; exit 1; }
+    tools/mmi_backend_build.sh
+    "${MMI_PYTHON:-python3}" tools/mmi_native.py "$work/initrd"
+    ./tools/mmi-backend --vm regional "$work/initrd" | tee "$maps/regional.log"
+    count=$(awk '/^NavDB regional copy:/ {print $4}' "$maps/regional-build.log")
+    [[ "$count" =~ ^[1-9][0-9]*$ ]]
+    grep -q "^NavDB regional files in RAM: ${count}[[:space:]]*$" "$maps/regional.log"
+    grep -q '^Process navStartup ' "$maps/regional.log"
+    exit 0 ;;
+  status)
+    if [[ -s "$target" && -s "$maps/SHA256.txt" ]]; then
+      cat "$maps/SHA256.txt"
+    elif [[ -s "$maps/download.log" ]]; then
+      tail -6 "$maps/download.log"
+      if ! tmux has-session -t '=p3853-eu-maps' 2>/dev/null && [[ -f "$target.part.aria2" ]]; then
+        echo 'Transfer incomplete. Check the downloader before resuming.'
+      fi
+    else
+      echo 'No local download log'
+    fi
+    if [[ -s "$maps/audit.log" ]]; then head -12 "$maps/audit.log"; fi
+    if [[ -s "$maps/regional.log" ]]; then
+      echo 'Regional probe:'
+      awk '/^NavDB |^Process navStartup |^HERE /' "$maps/regional.log"
+    fi
+    if [[ -s "$maps/native.log" ]]; then
+      echo 'ROOT-only probe:'
+      awk '/^NavDB |^Process navStartup |^HERE |^DSI DSI(Startup|Nav|Map)/' "$maps/native.log"
+    else
+      if [[ -s "$maps/catalog-probe.log" ]]; then
+        echo 'Preliminary catalog-only probe:'
+        cat "$maps/catalog-probe.log"
+      fi
+      if [[ -s "$maps/prepare.log" ]]; then tail -1 "$maps/prepare.log"; fi
+    fi
+    exit 0 ;;
+  prepare)
+    if [[ ! -s "$target" || ! -s "$maps/SHA256.txt" ]]; then
+      echo 'Verified archive missing. Run ./tools/mmi-maps download first.' >&2
+      exit 1
+    fi
+    digest=$(awk 'NR == 1 {print $1}' "$maps/SHA256.txt")
+    printf '%s  %s\n' "$digest" "$target" | shasum -a 256 -c - ;;
+  ''|download)
+    if [[ ! -f "$target" ]]; then
+      if tmux has-session -t '=p3853-eu-maps' 2>/dev/null; then
+        echo 'Map download already running'
+        exit 1
+      fi
+      aria2c --no-conf --file-allocation=none --auto-file-renaming=false --continue=true \
+        --allow-overwrite=false --max-tries=12 --retry-wait=5 --max-connection-per-server=6 \
+        --split=6 --min-split-size=32M --summary-interval=20 --show-console-readout=false \
+        --dir="$HOME/Downloads" --out="${target##*/}.part" "$url" 2>&1 | tee -a "$maps/download.log"
+      test "$(stat -f %z "$target.part")" = "$expected"
+      7zz t -t7z -mmt=3 -bsp0 "$target.part" | tee -a "$maps/download.log"
+      test ! -e "$target"
+      mv -n "$target.part" "$target"
+    else
+      test "$(stat -f %z "$target")" = "$expected"
+      7zz t -t7z -mmt=3 -bsp0 "$target"
+    fi
+    shasum -a 256 "$target" > "$maps/SHA256.txt" ;;
+  *) echo 'Usage: mmi-maps [download|status|prepare|audit|regional]' >&2; exit 2 ;;
+esac
+test "$(stat -f %z "$target")" = "$expected"
+if ! python3 tools/mmi_map_audit.py > "$maps/audit.log"; then
+  work=$(mktemp -d "$maps/unpack.XXXXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  python3 tools/mmi_map_audit.py --selection > "$work/selection.txt"
+  7zz x -t7z -mmt=3 -bsp0 "-o$work" "$target" "@$work/selection.txt"
+  for folder in Data Meta; do
+    destination="$maps/$folder"
+    [[ ! -L "$destination" ]] || exit 1
+    mkdir -p "$destination"
+    rsync -r --ignore-existing "$work/$folder/" "$destination/"
+  done
+  python3 tools/mmi_map_audit.py > "$maps/audit.log" || { cat "$maps/audit.log"; exit 2; }
+fi
+cat "$maps/audit.log"
+./tools/mmi-backend native 2>&1 | tee "$maps/native.log"
+grep -q '^NavDB ROOT present' "$maps/native.log" || { echo 'Missing guest catalog' >&2; exit 1; }

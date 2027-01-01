@@ -1,0 +1,19 @@
+--- a/hw/display/mmi_ipu.c
++++ b/hw/display/mmi_ipu.c
+@@ -499,5 +499,8 @@
+     }
+     IpuBuffer pin = s->buffers[0];
++    int64_t sample_v1 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+     uint64_t stamp = ipu_tsc();
++    int64_t sample_v2 = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    uint64_t stamp_host_us = ipu_host_us();
+     /* The receiver's packed RGB888 stream is written as little-endian
+      * 0x00RRGGBB on the observed path. SW0088 normalizes R and B in the
+@@ -530,4 +533,7 @@
+         s->status |= 1;
+     }
++    fprintf(stderr, "LAB_IPU frame=%u seq=%u stamp=%" PRIu64 " host_us=%" PRIu64
++            " v1_ns=%" PRId64 " v2_ns=%" PRId64 "\n",
++            s->frames, seq, stamp, stamp_host_us, sample_v1, sample_v2);
+     fprintf(stderr, "APL CSI frame=%u seq=%u host_us=%" PRIu64 " tsc=%" PRIu64
+             " cookie=%" PRIx64 " iova=%08x bytes=%u band=%08x queued=%u irq=%08x"

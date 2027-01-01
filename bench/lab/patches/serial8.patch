@@ -1,0 +1,146 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -58,7 +58,9 @@
+     unsigned rect_copies, rect_fills, traced_triangles;
+     uint64_t raster_draws, raster_fragments, raster_writes;
+     uint32_t raster_workers, memo_mode, pixel8_mode;
++    bool serial8;
+     uint64_t pixel8_draws, pixel8_blocks;
++    uint64_t serial8_draws, serial8_blocks;
+     BxtPool *raster_pool;
+     uint64_t parallel_draws, parallel_pixels;
+     unsigned recorded_changes, ccs_ops, observed_latches;
+@@ -1697,6 +1699,10 @@
+         error_setg(errp, "x-pixel8 requires staged workers, 0=off, 1=verify, 2=use");
+         return;
+     }
++    if (s->serial8 && !s->pixel8_mode) {
++        error_setg(errp, "x-serial8 requires x-pixel8=1 (verify) or 2 (use)");
++        return;
++    }
+     if (s->memo_mode > 2 || (s->memo_mode && !s->raster_workers)) {
+         error_setg(errp, "x-memo-mode requires raster workers, 0=off, 1=verify, 2=use");
+         return;
+@@ -1793,6 +1799,7 @@
+     DEFINE_PROP_BOOL("x-gen9-rect", AplGfx, gen9_rect, false),
+     DEFINE_PROP_BOOL("x-gen9-eu", AplGfx, gen9_eu, false),
+     DEFINE_PROP_UINT32("x-pixel8", AplGfx, pixel8_mode, 0),
++    DEFINE_PROP_BOOL("x-serial8", AplGfx, serial8, false),
+     DEFINE_PROP_UINT32("x-memo-mode", AplGfx, memo_mode, 0),
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -167,8 +167,8 @@
+     bool normal_clip, parallel;
+     GArray *batch;
+     int x0, y0, x1, y1;
+-    unsigned row, step, pixel8_mode;
+-    uint64_t pixel8_blocks;
++    unsigned row, step, pixel8_mode, serial8_mode;
++    uint64_t pixel8_blocks, serial8_blocks;
+ } BxtRaster;
+
+ static bool gen9_constants(GpuJob *job, bool pixel, uint64_t dynamic,
+@@ -258,6 +258,7 @@
+ #include "pixel8.inc"
+ #include "output8.inc"
+ #include "raster8.inc"
++#include "serial8.inc"
+
+ static inline int64_t gen9_edge(const BxtScreen *a, const BxtScreen *b, int x, int y)
+ {
+@@ -332,9 +333,15 @@
+     const int64_t db = (int64_t)(c->y - a->y)*256;
+     const int64_t dc = (int64_t)(a->y - b->y)*256;
+     /* gen9_kernel returns a catalog entry only after a full code match. */
+-    LabPixel8 span = step > 1 && r->pixel8_mode && !r->dst.job &&
+-                     r->dst.surf.cpp == 4 && r->dst.dirty && lab_fp8() ?
++    bool staged = step > 1 && r->pixel8_mode && !r->dst.job &&
++                  r->dst.surf.cpp == 4 && r->dst.dirty;
++    bool serial = step == 1 && r->serial8_mode && x1 - x0 >= 7;
++    LabPixel8 span = (staged || serial) && lab_fp8() ?
+                      lab_pixel8[r->ps - gen9_catalog] : NULL;
++    LabSerial8 probe;
++    if (span && serial && !lab_serial8_init(&probe, r)) {
++        span = NULL;
++    }
+     if (step > 1) {
+         y0 += (r->row + step - y0 % step) % step;
+     }
+@@ -359,18 +366,33 @@
+                         __m256 wc = lab_weight8(ec, dc, c->inv_w);
+                         __m256 norm = _mm256_div_ps(_mm256_set1_ps(1.0f),
+                             _mm256_add_ps(_mm256_add_ps(wa, wb), wc));
+-                        __m256 out[4];
+-                        span(r->pixel, wb * norm, wc * norm, r->textures, out);
+-                        if (unlikely(r->pixel8_mode == 1)) {
+-                            if (!lab_verify8(r, x, y, ea, eb, ec, a, b, c, out)) {
+-                                fprintf(stderr, "APL pixel8 mismatch ps=%08x x=%d y=%d\n",
++                        if (serial) {
++                            LabSerial8Result result = lab_serial8_try(
++                                &probe, r, span, x, y, wb * norm, wc * norm,
++                                ea, eb, ec, a, b, c);
++                            if (result == LAB_SERIAL8_MISS) {
++                                goto scalar;
++                            }
++                            if (result == LAB_SERIAL8_MISMATCH) {
++                                fprintf(stderr, "APL serial8 mismatch ps=%08x x=%d y=%d\n",
+                                         r->ps->crc, x, y);
+                                 return false;
+                             }
++                            ++r->serial8_blocks;
+                         } else {
+-                            lab_output8(r, x, y, out);
++                            __m256 out[4];
++                            span(r->pixel, wb * norm, wc * norm, r->textures, out);
++                            if (unlikely(r->pixel8_mode == 1)) {
++                                if (!lab_verify8(r, x, y, ea, eb, ec, a, b, c, out)) {
++                                    fprintf(stderr, "APL pixel8 mismatch ps=%08x x=%d y=%d\n",
++                                            r->ps->crc, x, y);
++                                    return false;
++                                }
++                            } else {
++                                lab_output8(r, x, y, out);
++                            }
++                            ++r->pixel8_blocks;
+                         }
+-                        ++r->pixel8_blocks;
+                         r->fragments += 8;
+                     }
+                     x += 7;
+@@ -380,6 +402,7 @@
+                     continue;
+                 }
+             }
++scalar:
+             if (ea >= ia && eb >= ib && ec >= ic) {
+                 float wa = ea * a->inv_w, wb = eb * b->inv_w, wc = ec * c->inv_w;
+                 float norm = 1.0f / (wa + wb + wc);
+@@ -653,6 +676,10 @@
+
+ static bool gen9_shade(BxtRaster *r, const GArray *list)
+ {
++    /* Only the serial batch fallback still owns the DMA handles here. */
++    if (r->dst.job && r->dst.job->s->serial8) {
++        r->serial8_mode = r->dst.job->s->pixel8_mode;
++    }
+     for (unsigned i = 0; i < list->len; ++i) {
+         const BxtTriangle *t = &g_array_index(list, BxtTriangle, i);
+         if (!gen9_raster(r, &t->a, &t->b, &t->c)) {
+@@ -985,6 +1012,15 @@
+                     s->pixel8_draws, s->pixel8_blocks, s->raster_draws + 1, r.ps->crc);
+         }
+     }
++    if (!reason && r.serial8_blocks) {
++        s->serial8_blocks += r.serial8_blocks;
++        ++s->serial8_draws;
++        if (s->serial8_draws <= 8 || !(s->serial8_draws % 128)) {
++            fprintf(stderr, "APL serial8 mode=%u draws=%" PRIu64 " blocks=%" PRIu64
++                    " draw=%" PRIu64 " ps=%08x\n", s->pixel8_mode,
++                    s->serial8_draws, s->serial8_blocks, s->raster_draws + 1, r.ps->crc);
++        }
++    }
+     if (profile) {
+         fprintf(stderr, "APL cost draw=%" PRIu64 " ps=%08x tris=%u work=%" PRIu64
+                 " pixels=%" PRIu64 " changed=%" PRIu64 " tex_bytes=%u,%u"

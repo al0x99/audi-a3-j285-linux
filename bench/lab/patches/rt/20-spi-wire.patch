@@ -1,0 +1,78 @@
+diff --git a/hw/i2c/mmi_lpss.c b/hw/i2c/mmi_lpss.c
+index 2aaa3f8..fb37b0d 100644
+--- a/hw/i2c/mmi_lpss.c
++++ b/hw/i2c/mmi_lpss.c
+@@ -1059,7 +1059,8 @@ typedef struct {
+     qemu_irq irq, ready;
+     QEMUTimer *edge;
+     bool requested, level, asserted;
+-    unsigned pending, burst, blocks, requests, sequences, bytes, overruns;
++    unsigned pending, burst, blocks, requests, sequences, bytes, overruns, partial;
++    int64_t first;
+     KssPeer peer;
+     uint8_t fifo[64];
+     unsigned head;
+@@ -1087,10 +1088,12 @@ static void spi_edge(void *opaque)
+     qemu_set_irq(s->ready, s->level);
+ }
+ 
+-static void spi_schedule(AplSpi *s)
++static void spi_schedule(AplSpi *s, int64_t start)
+ {
+-    /* One test interval is the wire time of 32 bytes at 1 MHz. */
+-    timer_mod(s->edge, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 256000);
++    /* 32 bytes take 256 us at 1 MHz. The wire works while the driver fills and
++     * empties the FIFOs, so count from the first byte and leave the slave 20 us. */
++    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    timer_mod(s->edge, MAX(start + 256000, now + 20000));
+ }
+ 
+ static void spi_request(void *opaque, int pin, int level)
+@@ -1103,16 +1106,18 @@ static void spi_request(void *opaque, int pin, int level)
+     timer_del(s->edge);
+     if (level) {
+         s->requests++;
+-        s->blocks = 0;
++        s->blocks = s->burst = 0;
+         if (s->peer.limit) {
+             kss_begin(&s->peer);
+         }
+-        spi_schedule(s);
++        spi_schedule(s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     } else {
+         spi_edge(s);
+         if (s->requests <= 2 || !(s->requests % 32)) {
+             fprintf(stderr, "APL SPI1 requests %u sequences %u bytes %u overruns %u\n",
+                     s->requests, s->sequences, s->bytes, s->overruns);
++            fprintf(stderr, "APL SPI1 partial=%u blocks=%u burst=%u\n",
++                    s->partial, s->blocks, s->burst);
+         }
+     }
+ }
+@@ -1124,9 +1129,13 @@ static void spi_drain(AplSpi *s)
+         if (++s->blocks == 5) {
+             s->sequences++;
+         }
+-        spi_schedule(s);
++        s->burst = 0;
++        spi_schedule(s, s->first);
++    } else if (s->burst) {
++        /* The interrupt handler may read while the driver still writes the
++         * same block. The slave counts clocked bytes, not FIFO levels. */
++        s->partial++;
+     }
+-    s->burst = 0;
+ }
+ 
+ static uint64_t spi_read(void *opaque, hwaddr off, unsigned size)
+@@ -1178,7 +1187,9 @@ static void spi_write(void *opaque, hwaddr off, uint64_t value, unsigned size)
+                 s->fifo[(s->head + s->pending) % 64] =
+                     s->peer.limit && s->requested ? kss_shift(&s->peer, value) : 0xff;
+                 s->pending++;
+-                s->burst++;
++                if (!s->burst++) {
++                    s->first = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++                }
+                 s->bytes++;
+             }
+         }

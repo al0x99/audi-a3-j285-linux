@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Build the paired QEMU separately from the original ARM64 runtime and J285 trees.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+base=$PWD/.local-mmi/linux
+out=$base/bin/arm-9.2.4-r2
+archive=qemu-9.2.4.tar.xz
+headers=libslirp-dev_4.7.0-1ubuntu3.1_amd64.deb
+jobs=${JOBS:-6}
+[[ $(uname -m) == x86_64 && $jobs =~ ^([1-9]|1[0-9]|2[0-4])$ ]]
+mkdir -p "$base/bin"
+exec 9>"$base/build-arm.lock"
+flock -n 9 || exit 73
+case ${1:-} in
+    ""|--reproduce) ;;
+    *) echo "Usage: lab/build-arm [--reproduce]" >&2; exit 2 ;;
+esac
+obtain() {
+    local file=$base/$1 uri=$2 hash=$3 part
+    if [[ ! -e $file ]]; then
+        part=$(mktemp "$base/arm-download.XXXXXXXX")
+        if ! curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 300 \
+                --max-filesize 150000000 "$uri" -o "$part" ||
+            ! printf '%s  %s\n' "$hash" "$part" | sha256sum -c -; then
+            rm -f -- "$part"
+            exit 1
+        fi
+        mv -n "$part" "$file"
+    fi
+    printf '%s  %s\n' "$hash" "$file" | sha256sum -c -
+}
+obtain "$archive" "https://download.qemu.org/$archive" \
+    f3cc1c4eabfdb288218ac3e33763dbe9e276d8bc890b867a2335d58de2ddd39a
+obtain "$headers" "https://archive.ubuntu.com/ubuntu/pool/main/libs/libslirp/$headers" \
+    5e499e161e6785abc35d03d8c70cdd6fb99581b81508c3e81a2fa33f36ca052a
+if [[ -d $out ]]; then
+    (cd "$out" && sha256sum -c MANIFEST)
+    if [[ ${1:-} != --reproduce ]]; then exit 0; fi
+elif [[ ${1:-} == --reproduce ]]; then
+    echo "Missing initial build" >&2
+    exit 1
+fi
+[[ $(df -B1 --output=avail /dev/shm | tail -1) -gt 4294967296 ]]
+work=$(mktemp -d /dev/shm/a3-qemu.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1748390400 PYTHONNOUSERSITE=1
+# decodetree.py emits assignments in set iteration order.
+export PYTHONHASHSEED=1
+export PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+tar -xJf "$base/$archive" -C "$work"
+dpkg-deb -x "$base/$headers" "$work/sysroot"
+lib=$work/sysroot/usr/lib/x86_64-linux-gnu
+# Keep the private headers but link the host SONAME directly. An -L into
+# the random staging area would leave a different RUNPATH in every build.
+test -r /usr/lib/x86_64-linux-gnu/libslirp.so.0
+sed -i -e "s|^prefix=/usr$|prefix=$work/sysroot/usr|" \
+    -e 's|^Libs: .*|Libs: -l:libslirp.so.0|' "$lib/pkgconfig/slirp.pc"
+export PKG_CONFIG_PATH=$lib/pkgconfig
+pkg-config --exact-version=4.7.0 slirp
+mkdir "$work/obj" "$work/bin"
+cd "$work/obj"
+src=$work/qemu-9.2.4
+"$src/configure" --prefix=/usr --target-list=aarch64-softmmu \
+    --without-default-features --enable-tcg --enable-fdt=system --enable-slirp \
+    --disable-download --disable-docs --disable-tools --disable-guest-agent \
+    --audio-drv-list= --disable-debug-info --extra-cflags="-ffile-prefix-map=$work=/build/a3"
+nice -n 15 ninja -j "$jobs" qemu-system-aarch64
+sha256sum libqemu-aarch64-softmmu.a.p/decode-t32.c.inc
+install -m 700 -s qemu-system-aarch64 "$work/bin"
+install -m 600 "$src/pc-bios/efi-virtio.rom" "$work/bin"
+cd "$work/bin"
+readelf -d qemu-system-aarch64 > "$work/dynamic"
+if grep -E '\((RUNPATH|RPATH)\)' "$work/dynamic"; then exit 1; fi
+grep -Fq 'Shared library: [libslirp.so.0]' "$work/dynamic"
+./qemu-system-aarch64 --version
+./qemu-system-aarch64 -device help > "$work/devices"
+for model in virtio-net-device pci-serial virtio-gpu-pci qemu-xhci usb-storage; do
+    grep -Fq "name \"$model\"" "$work/devices"
+done
+./qemu-system-aarch64 -machine virt -netdev help | grep -Fx 'user'
+sha256sum qemu-system-aarch64 efi-virtio.rom > MANIFEST
+cat MANIFEST
+if [[ -d $out ]]; then
+    if ! cmp MANIFEST "$out/MANIFEST"; then
+        mkdir -p "$base/qa"
+        mismatch=$(mktemp -d "$base/qa/arm-difference.XXXXXXXX")
+        cp -p MANIFEST qemu-system-aarch64 efi-virtio.rom "$mismatch/"
+        echo "Retained the differing artifacts in $mismatch" >&2
+        exit 1
+    fi
+    echo "Clean build matches the initial ARM64 binaries"
+else
+    stage=$(mktemp -d "$base/bin/.arm-stage.XXXXXXXX")
+    cp -p MANIFEST qemu-system-aarch64 efi-virtio.rom "$stage/"
+    (cd "$stage" && sha256sum -c MANIFEST)
+    mv -Tn "$stage" "$out"
+fi

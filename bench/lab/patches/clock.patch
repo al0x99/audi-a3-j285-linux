@@ -1,0 +1,139 @@
+--- a/include/qemu/timer.h
++++ b/include/qemu/timer.h
+@@ -7,6 +7,9 @@
+
+ #define NANOSECONDS_PER_SECOND 1000000000LL
+ #define MICROSECONDS_PER_SECOND 1000000LL
++
++/* Diagnostic x86 MTTCG scale, fixed before the VM starts. */
++extern unsigned int lab_clock_shift;
+
+ /* timers */
+
+--- a/accel/tcg/tcg-all.c
++++ b/accel/tcg/tcg-all.c
+@@ -40,6 +40,7 @@
+ #include "hw/core/boards.h"
+ #include "exec/tb-flush.h"
+ #include "system/runstate.h"
++#include "qemu/timer.h"
+ #endif
+ #include "accel/accel-ops.h"
+ #include "accel/accel-cpu-ops.h"
+@@ -54,6 +55,7 @@
+     bool one_insn_per_tb;
+     int splitwx_enabled;
+     unsigned long tb_size;
++    unsigned int lab_shift;
+ };
+ typedef struct TCGState TCGState;
+
+@@ -144,6 +146,15 @@
+         g_assert_not_reached();
+     }
+
++    if (s->lab_shift) {
++        if (strcmp(target_name(), "x86_64") ||
++            s->mttcg_enabled != ON_OFF_AUTO_ON || icount_enabled() ||
++            replay_mode != REPLAY_MODE_NONE) {
++            error_report("x-lab-divisor requires normal x86_64 MTTCG execution");
++            return -EINVAL;
++        }
++        lab_clock_shift = s->lab_shift;
++    }
+     qemu_add_vm_change_state_handler(tcg_vm_change_state, NULL);
+ #endif
+
+@@ -256,6 +267,23 @@
+     qatomic_set(&one_insn_per_tb, value);
+ }
+
++#ifndef CONFIG_USER_ONLY
++static char *tcg_get_lab_divisor(Object *obj, Error **errp)
++{
++    return g_strdup_printf("%u", 1u << TCG_STATE(obj)->lab_shift);
++}
++
++static void tcg_set_lab_divisor(Object *obj, const char *value, Error **errp)
++{
++    if (tcg_allowed || (strcmp(value, "1") && strcmp(value, "2") &&
++                        strcmp(value, "4"))) {
++        error_setg(errp, "Use x-lab-divisor=1, 2 or 4 only at startup");
++        return;
++    }
++    TCG_STATE(obj)->lab_shift = *value == '4' ? 2 : *value == '2';
++}
++#endif
++
+ static void tcg_accel_class_init(ObjectClass *oc, const void *data)
+ {
+     AccelClass *ac = ACCEL_CLASS(oc);
+@@ -266,6 +294,11 @@
+     ac->get_stats = tcg_get_stats;
+     ac->allowed = &tcg_allowed;
+
++#ifndef CONFIG_USER_ONLY
++    object_class_property_add_str(oc, "x-lab-divisor",
++                                  tcg_get_lab_divisor,
++                                  tcg_set_lab_divisor);
++#endif
+     object_class_property_add_str(oc, "thread",
+                                   tcg_get_thread,
+                                   tcg_set_thread);
+--- a/system/cpu-timers.c
++++ b/system/cpu-timers.c
+@@ -24,6 +24,7 @@
+
+ #include "qemu/osdep.h"
+ #include "qemu/cutils.h"
++#include "qemu/timer.h"
+ #include "migration/vmstate.h"
+ #include "qapi/error.h"
+ #include "qemu/error-report.h"
+@@ -68,7 +69,8 @@
+     qemu_spin_lock(&timers_state.vm_clock_lock);
+     ticks = cpu_get_ticks_locked();
+     qemu_spin_unlock(&timers_state.vm_clock_lock);
+-    return ticks;
++    /* Keep pause/resume offsets in the original host units. */
++    return ticks >> lab_clock_shift;
+ }
+
+ int64_t cpu_get_clock_locked(void)
+@@ -97,7 +99,7 @@
+         ti = cpu_get_clock_locked();
+     } while (seqlock_read_retry(&timers_state.vm_clock_seqlock, start));
+
+-    return ti;
++    return ti >> lab_clock_shift;
+ }
+
+ /*
+--- a/util/qemu-timer.c
++++ b/util/qemu-timer.c
+@@ -45,6 +45,8 @@
+ #endif
+
+ /***********************************************************/
++unsigned int lab_clock_shift;
++
+ /* timers */
+
+ typedef struct QEMUClock {
+@@ -640,8 +642,14 @@
+     QEMUClockType type;
+     for (type = 0; type < QEMU_CLOCK_MAX; type++) {
+         if (qemu_clock_use_for_deadline(type)) {
+-            deadline = qemu_soonest_timeout(deadline,
+-                                            timerlist_deadline_ns(tlg->tl[type]));
++            int64_t delta = timerlist_deadline_ns(tlg->tl[type]);
++            /* Only convert timeouts that the host poller will actually wait. */
++            if (lab_clock_shift && delta > 0 &&
++                (type == QEMU_CLOCK_VIRTUAL || type == QEMU_CLOCK_VIRTUAL_RT)) {
++                delta = delta > (INT64_MAX >> lab_clock_shift) ?
++                    INT64_MAX : delta << lab_clock_shift;
++            }
++            deadline = qemu_soonest_timeout(deadline, delta);
+         }
+     }
+     return deadline;

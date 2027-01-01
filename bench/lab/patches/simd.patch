@@ -1,0 +1,152 @@
+--- a/hw/display/mmi_gfx.c
++++ b/hw/display/mmi_gfx.c
+@@ -2,6 +2,7 @@
+ /* Apollo Lake display, GGTT, logical rings and primary scanout for J285.
+  * Only decoded operations retire. Unsupported jobs stay pending. */
+ #include "qemu/osdep.h"
++#include <immintrin.h>
+ #include "qapi/error.h"
+ #include "qemu/module.h"
+ #include "qemu/units.h"
+@@ -54,7 +55,8 @@
+     bool gt_port, pipeline_trace, gen9_rect, gen9_eu, inspect_batch;
+     unsigned rect_copies, rect_fills, traced_triangles;
+     uint64_t raster_draws, raster_fragments, raster_writes;
+-    uint32_t raster_workers, memo_mode;
++    uint32_t raster_workers, memo_mode, pixel8_mode;
++    uint64_t pixel8_draws, pixel8_blocks;
+     BxtPool *raster_pool;
+     uint64_t parallel_draws, parallel_pixels;
+     unsigned recorded_changes, ccs_ops, observed_latches;
+@@ -1681,6 +1683,10 @@
+ static void gfx_realize(PCIDevice *pci, Error **errp)
+ {
+     AplGfx *s = (AplGfx *)pci;
++    if (s->pixel8_mode > 2 || (s->pixel8_mode && !s->raster_workers)) {
++        error_setg(errp, "x-pixel8 requires staged workers, 0=off, 1=verify, 2=use");
++        return;
++    }
+     if (s->memo_mode > 2 || (s->memo_mode && !s->raster_workers)) {
+         error_setg(errp, "x-memo-mode requires raster workers, 0=off, 1=verify, 2=use");
+         return;
+@@ -1756,6 +1762,7 @@
+     DEFINE_PROP_BOOL("x-verify-plane", AplGfx, verify_plane, false),
+     DEFINE_PROP_BOOL("x-gen9-rect", AplGfx, gen9_rect, false),
+     DEFINE_PROP_BOOL("x-gen9-eu", AplGfx, gen9_eu, false),
++    DEFINE_PROP_UINT32("x-pixel8", AplGfx, pixel8_mode, 0),
+     DEFINE_PROP_UINT32("x-memo-mode", AplGfx, memo_mode, 0),
+     DEFINE_PROP_UINT32("x-raster-workers", AplGfx, raster_workers, 0),
+     DEFINE_PROP_UINT32("x-rcs-slice-us", AplGfx, slice_us, 0),
+--- a/hw/display/mmi_gen9_raster.inc
++++ b/hw/display/mmi_gen9_raster.inc
+@@ -167,7 +167,8 @@
+     bool normal_clip, parallel;
+     GArray *batch;
+     int x0, y0, x1, y1;
+-    unsigned row, step;
++    unsigned row, step, pixel8_mode;
++    uint64_t pixel8_blocks;
+ } BxtRaster;
+
+ static bool gen9_constants(GpuJob *job, bool pixel, uint64_t dynamic,
+@@ -253,6 +254,11 @@
+     const BxtVertex *vertex;
+ } BxtScreen;
+
++#include "sample8.inc"
++#include "pixel8.inc"
++#include "output8.inc"
++#include "raster8.inc"
++
+ static inline int64_t gen9_edge(const BxtScreen *a, const BxtScreen *b, int x, int y)
+ {
+     return (int64_t)(b->x - a->x)*(y - a->y) - (int64_t)(b->y - a->y)*(x - a->x);
+@@ -322,6 +328,13 @@
+     }
+     const int ia = gen9_inclusive(b, c), ib = gen9_inclusive(c, a), ic = gen9_inclusive(a, b);
+     unsigned step = r->step ? r->step : 1;
++    const int64_t da = (int64_t)(b->y - c->y)*256;
++    const int64_t db = (int64_t)(c->y - a->y)*256;
++    const int64_t dc = (int64_t)(a->y - b->y)*256;
++    /* gen9_kernel returns a catalog entry only after a full code match. */
++    LabPixel8 span = step > 1 && r->pixel8_mode && !r->dst.job &&
++                     r->dst.surf.cpp == 4 && r->dst.dirty && lab_fp8() ?
++                     lab_pixel8[r->ps - gen9_catalog] : NULL;
+     if (step > 1) {
+         y0 += (r->row + step - y0 % step) % step;
+     }
+@@ -331,6 +344,42 @@
+         int64_t eb = gen9_edge(c, a, x0*256+128, sub_y);
+         int64_t ec = gen9_edge(a, b, x0*256+128, sub_y);
+         for (int x = x0; x <= x1; ++x) {
++            if (span && x + 7 <= x1) {
++                /* Affine edges bound the entire span. Keep all crossings and
++                 * partial spans on the original scalar coverage path. */
++                int64_t la = ea + 7*da, lb = eb + 7*db, lc = ec + 7*dc;
++                bool full = ea >= ia && eb >= ib && ec >= ic &&
++                            la >= ia && lb >= ib && lc >= ic;
++                bool empty = (ea < ia && la < ia) || (eb < ib && lb < ib) ||
++                             (ec < ic && lc < ic);
++                if (full || empty) {
++                    if (full) {
++                        __m256 wa = lab_weight8(ea, da, a->inv_w);
++                        __m256 wb = lab_weight8(eb, db, b->inv_w);
++                        __m256 wc = lab_weight8(ec, dc, c->inv_w);
++                        __m256 norm = _mm256_div_ps(_mm256_set1_ps(1.0f),
++                            _mm256_add_ps(_mm256_add_ps(wa, wb), wc));
++                        __m256 out[4];
++                        span(r->pixel, wb * norm, wc * norm, r->textures, out);
++                        if (unlikely(r->pixel8_mode == 1)) {
++                            if (!lab_verify8(r, x, y, ea, eb, ec, a, b, c, out)) {
++                                fprintf(stderr, "APL pixel8 mismatch ps=%08x x=%d y=%d\n",
++                                        r->ps->crc, x, y);
++                                return false;
++                            }
++                        } else {
++                            lab_output8(r, x, y, out);
++                        }
++                        ++r->pixel8_blocks;
++                        r->fragments += 8;
++                    }
++                    x += 7;
++                    ea += 8*da;
++                    eb += 8*db;
++                    ec += 8*dc;
++                    continue;
++                }
++            }
+             if (ea >= ia && eb >= ib && ec >= ic) {
+                 float wa = ea * a->inv_w, wb = eb * b->inv_w, wc = ec * c->inv_w;
+                 float norm = 1.0f / (wa + wb + wc);
+@@ -757,6 +806,7 @@
+         }
+         part->row = i;
+         part->step = n;
++        part->pixel8_mode = s->pixel8_mode;
+         workers[i].list = list;
+         if (i) {
+             qemu_sem_post(&workers[i].start);
+@@ -775,6 +825,7 @@
+         }
+         r->fragments += part->fragments;
+         r->changed += part->changed;
++        r->pixel8_blocks += part->pixel8_blocks;
+     }
+     r->work = area;
+     r->triangles = list->len;
+@@ -925,6 +976,15 @@
+         s->parallel_draws++;
+         s->parallel_pixels += r.fragments;
+     }
++    if (!reason && r.pixel8_blocks) {
++        s->pixel8_blocks += r.pixel8_blocks;
++        ++s->pixel8_draws;
++        if (s->pixel8_draws <= 8 || !(s->pixel8_draws % 128)) {
++            fprintf(stderr, "APL pixel8 mode=%u draws=%" PRIu64 " blocks=%" PRIu64
++                    " draw=%" PRIu64 " ps=%08x\n", s->pixel8_mode,
++                    s->pixel8_draws, s->pixel8_blocks, s->raster_draws + 1, r.ps->crc);
++        }
++    }
+     if (profile) {
+         fprintf(stderr, "APL cost draw=%" PRIu64 " ps=%08x tris=%u work=%" PRIu64
+                 " pixels=%" PRIu64 " changed=%" PRIu64 " tex_bytes=%u,%u"
