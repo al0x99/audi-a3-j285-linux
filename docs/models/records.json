@@ -917,6 +917,30 @@
     "source": "https://static.nhtsa.gov/odi/tsbs/2024/MC-11002914-0001.pdf#page=1"
   },
   {
+    "id": "us-hud-conflicting-turn",
+    "kind": "bulletin",
+    "bulletin": "2061400/1",
+    "models": ["A4", "S4", "A5", "S5", "RS5"],
+    "years": [2020],
+    "region": "US",
+    "family": "Head-up display (HUD) · J898",
+    "version": null,
+    "summary": "The HUD could point right while the cluster and centre screen pointed left. The software numbers on page 2 belong to the HUD controller. The bulletin requires a fitted HUD.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10183460-0001.pdf#page=1"
+  },
+  {
+    "id": "us-hud-omitted-turn",
+    "kind": "bulletin",
+    "bulletin": "2071920/1",
+    "models": ["A4", "S4", "A5", "S5", "RS5", "Q5", "SQ5"],
+    "years": [2021, 2022, 2023, 2024],
+    "region": "US",
+    "family": "Head-up display (HUD)",
+    "version": null,
+    "summary": "On cars equipped with a HUD, some turn instructions from the infotainment unit fall outside what the HUD can display. Audi gives no list of affected manoeuvres or phone apps.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10244539-0001.pdf#page=1"
+  },
+  {
     "id": "us-tt-cluster-screen",
     "kind": "bulletin",
     "bulletin": "2060264/3",

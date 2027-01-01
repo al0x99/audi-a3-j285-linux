@@ -168,6 +168,21 @@ If the phone **only connects over USB**, two US bulletins help distinguish equip
 
 Neither bulletin gives an MMI version that would restore turn arrows. I keep the connection (`wired` or `wireless`) on the specific phone setup in the report. A search for `wireless 26.02` can find the Q7. Searching for `wireless 25.x` leaves it out because the owner did not say how the phone connected for that test.
 
+### Was the turn missing or pointing the wrong way?
+
+Compare the cluster and the head-up display (HUD) for **the same turn**. Note whether the windscreen showed an arrow, just a street name, or no navigation at all. If you saw two different arrows, record both directions.
+
+Two US Audi bulletins describe distinct cases on cars with a HUD. Neither identifies a phone app.
+
+| What the driver saw | Model years and families | What Audi documented |
+|---|---|---|
+| Opposite arrows | [2020 A4, S4, A5, S5 and RS5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2061400/1) | [2061400/1, page 1](https://static.nhtsa.gov/odi/tsbs/2020/MC-10183460-0001.pdf#page=1) gives a right turn on the HUD and a left turn on the other screens. The numbers 1912 and 1952 on [page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10183460-0001.pdf#page=2) refer to the J898 display controller. I keep them out of MMI version searches. |
+| Some instructions missing | [2021–2024 A4, S4, A5, S5, RS5, Q5 and SQ5](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2071920/1) | [2071920/1, page 1](https://static.nhtsa.gov/odi/tsbs/2023/MC-10244539-0001.pdf#page=1) explains that the HUD cannot show every instruction requested by the J794 infotainment unit. The bulletin leaves the individual manoeuvres unspecified. |
+
+The source of the route matters too. A [2022 Q5 e owner](https://www.reddit.com/r/AudiQ5/comments/1dhcixj/comment/l8xtx8r/) saw HUD directions with Audi navigation and reported no turns there with Android Auto. That report gives no MMI version or app name. I cannot tie it to the bulletin.
+
+A [2026 SQ5 driver](https://www.reddit.com/r/Audi/comments/1ypatgf/did_turn_by_turn_get_removed_from_hud_with_recent/) still saw CarPlay directions on the centre screen after a dealer update but missed the blue HUD arrow. The driver [found a navigation setting under the HUD controls](https://www.reddit.com/r/Audi/comments/1ypatgf/comment/19uesdqqmupes/). The follow-up leaves the next route unconfirmed. This model year falls outside both bulletins.
+
 ### Reading a phone report
 
 An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for an explicit report about arrows and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street` or `arrows`). An absent field leaves the result open.
