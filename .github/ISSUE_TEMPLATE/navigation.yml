@@ -60,8 +60,8 @@ body:
   - type: dropdown
     id: cluster
     attributes:
-      label: What appeared between the dials?
-      description: Choose all that applied. An arrow can appear alongside a map.
+      label: What appeared between the dials during guidance?
+      description: Choose everything you saw once guidance started. If a map appeared only in the preview, mention it below.
       multiple: true
       options:
         - Turn instructions or distance
@@ -92,8 +92,8 @@ body:
     id: observation
     attributes:
       label: What did each screen show at the same time?
-      description: If the cluster is the only display, say so. How did you recognise the map? If you have a centre screen, did the map change when you switched to music? If the arrows disagreed, give the direction on each screen.
-      placeholder: The centre screen showed music. The cluster kept the same Audi map as before I connected my phone, with a new turn arrow on the right.
+      description: Did the map change when guidance started, when you switched to music or when you cancelled the route? How did you recognise the map? If the arrows disagreed, give the direction on each screen. Mention if the cluster is the only display.
+      placeholder: I saw the Google Maps preview between the dials. A second after guidance started, the map disappeared there. The centre screen kept showing the route.
     validations:
       required: true
   - type: input
