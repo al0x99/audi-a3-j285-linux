@@ -235,6 +235,10 @@ Neither bulletin gives an MMI version that would restore turn arrows. I keep the
 
 Compare the cluster and the head-up display (HUD) for **the same turn**. Note whether the windscreen showed an arrow, just a street name, or no navigation at all. If you saw two different arrows, record both directions.
 
+**Did only the large arrow disappear?** A [US driver in a Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1hoy5di/comment/m4ifv0f/) still saw the next turn and distance in the HUD. The large augmented reality (AR) arrow seen with the built-in navigation was missing. [Another Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1k8iy6v/comment/mp85wod/) describes turn instructions without the animation in Waze. The writer saw the same with Apple Maps via CarPlay. Neither reply gives an MMI version.
+
+In the [report form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml), choose **Turn arrows or other route guidance** if a small turn instruction remained. Describe the missing animation separately. Choose **HUD fitted, no navigation guidance** only if the display showed no route information.
+
 Two US Audi bulletins describe distinct cases on cars with a HUD. Neither identifies a phone app.
 
 | What the driver saw | Model years and families | What Audi documented |
