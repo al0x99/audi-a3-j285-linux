@@ -10,7 +10,9 @@ The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) separates
 
 **Keep the prefix if you have it.** [P4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4398) finds the Q5 owner's full train, the A3 player test and the package I inspected. [4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4398) also finds a 2024 A3 whose owner supplied only the number. That owner saw turn arrows and distances in the cluster and head-up display. My [A3 bench test](#the-p4398-player-on-an-a3-cluster) used a virtual USB drive and measured the music player.
 
-[Searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package ending in BA. In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists BB for the MHI3 group and AT for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
+[Searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package [8W0 906 961 BA](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961BA). In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists [8W0 906 961 BB](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961BB) for the MHI3 group and [8W0 906 961 AT](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961AT) for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
+
+**Looking up update media?** Enter the full part number, including the final letters. `8W0906961BB`, `8W0 906 961 BB` and `8W0-906-961-BB` all give the same link. A single letter counts as a complete suffix. Leave off all the letters at the end to browse a family locally. Check the installed version on the MMI separately.
 
 | Evidence | What it establishes |
 |---|---|
@@ -186,7 +188,7 @@ Why can a TT show a phone app between the dials? Audi describes [sending phone c
 
 [Compare the three US records](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2060264/3). Audi's [bulletin 2060264/3, page 1](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=1) shows a blank phone view between two visible dials. Audi describes this intermittent issue on 2019 and 2020 cars with factory software and on 2018 cars after an MMI update.
 
-The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2) lists **4M0 906 961 EK** for the TT and **4M0 906 961 EL** for the R8. It gives no separate row for the TT RS. I left its part number open. All three records have `version: null` because the bulletin gives no installed or target MMI version. You can find them by model or bulletin number.
+The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2) lists [4M0 906 961 EK](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4M0906961EK) for the TT and [4M0 906 961 EL](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4M0906961EL) for the R8. It gives no separate row for the TT RS. I left its part number open. All three records have `version: null` because the bulletin gives no installed or target MMI version. You can find them by model or bulletin number.
 
 ### Which TT version goes with MU 1339?
 
@@ -203,7 +205,7 @@ One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tri
 
 [Search for 2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) and the only match is the Q3. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.
 
-[Search for 2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) and both groups appear. They share the target version. Even with the same I8T equipment code, the Q3 and Q7 have different media numbers on page 4. I used the [model names and years in revision 2](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232046-0001.pdf#page=1) to read the sales types in revision 5. The index covers the models named in the later media table.
+[Search for 2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) and both groups appear. They share the target version. For equipment code I8T, the [parts table on page 5](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=5) lists [4K0 906 961 Q](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4K0906961Q) for the Q3 and [4K0 906 961 AC](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4K0906961AC) for a group that includes the Q7. The Q7 with I8V appears under [4K0 906 961 T](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4K0906961T). I used the [model names and years in revision 2](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232046-0001.pdf#page=1) to read the sales types in revision 5. The index covers the models named in the later media table.
 
 [Audi lists missing cluster directions](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=3) among the symptoms. The bulletin does not identify a phone app. A [separate Audi reference for wireless CarPlay](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254054-0001.pdf#page=3) includes the US 2020 Q3 and Q7 with MIB2+ and ConBox Low. It describes the connection to the MMI. It leaves open what the driver saw between the dials.
 
@@ -336,8 +338,8 @@ I checked group `0` in `layerconfig.json` as well. On P4398, `Layer_Map_Route_Gu
 
 | Package | Media part number | Manifest version field (`PackageVersion`) | Application images checked |
 |---|---|---|---|
-| `MHI3_ER_AU_P3853` | 8W0 906 961 BA | [1.0.11920](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.11920) | C1 (5), C3 (9, 11, 12) |
-| `MHI3_ER_AU_P4398` | 8W0 906 961 DG | [1.0.17208](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.17208) | C3 (9, 11, 12), C6 (13), C7 (14) |
+| `MHI3_ER_AU_P3853` | [8W0 906 961 BA](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961BA) | [1.0.11920](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.11920) | C1 (5), C3 (9, 11, 12) |
+| `MHI3_ER_AU_P4398` | [8W0 906 961 DG](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961DG) | [1.0.17208](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-1.0.17208) | C3 (9, 11, 12), C6 (13), C7 (14) |
 
 The numbers in parentheses are package indexes. Several can contain identical data. Within each release, all copies of the two navigation configuration files had the same SHA-256 digests. Both files changed between releases.
 

@@ -7,6 +7,7 @@ const table = document.querySelector('table');
 const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
 const bulletinNumber = /^[0-9]{7}(?:\/[1-9][0-9]*)?$/;
+const mediaNumber = /^[A-Z0-9]{3}[0-9]{6}[A-Z]{1,2}$/i;
 const softwareNumber = /^(?:[0-9]{4}|[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:\/[A-Z])?)$/i;
 
 function normalise(text) {
@@ -29,6 +30,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   codes: [row.dataset.train?.slice(-5), ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
   pairs: trainPairs(row.dataset),
+  part: row.dataset.part,
   packageVersion: row.dataset.package,
   software: normalise(row.cells[1].textContent),
   bulletins: row.dataset.bulletin ? [row.dataset.bulletin, row.dataset.bulletin.split('/')[0]] : [],
@@ -38,7 +40,7 @@ const models = new Set(records.flatMap(record => record.models));
 const years = new Set(records.flatMap(record => record.years));
 const prefixes = new Set(records.map(record => record.prefix).filter(Boolean));
 const identifiers = new Set(records.flatMap(record => [
-  record.packageVersion, record.prefix, record.train?.toUpperCase(),
+  record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(),
   record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
@@ -55,6 +57,8 @@ function shareable(value) {
 
 function comparisonNumber() {
   const raw = version.value.trim();
+  const part = normalise(raw).toUpperCase();
+  if (mediaNumber.test(part)) return part;
   const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
     .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4})(?:\s*[/,_]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
   if (pair) return pair[1].toUpperCase() + '/MU' + pair[2];
@@ -69,6 +73,7 @@ function showRecords() {
   const number = comparisonNumber();
   const query = normalise(number);
   const isBulletin = bulletinNumber.test(number);
+  const isMedia = mediaNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
   const code = /^[PKS][0-9]{4}$/i.test(number);
   const prefix = prefixes.has(number.toUpperCase());
@@ -79,6 +84,7 @@ function showRecords() {
     const { row } = record;
     let found;
     if (exact) found = record.numbers.includes(query);
+    else if (isMedia) found = record.part === number;
     else if (code) found = record.codes.includes(number.toUpperCase());
     else if (prefix) found = record.prefix === number.toUpperCase();
     else if (mu) found = record.mu === mu[1];
@@ -166,6 +172,10 @@ document.querySelector('#clear').addEventListener('click', () => {
   model.focus();
 });
 window.addEventListener('hashchange', followLink);
+for (const link of document.querySelectorAll('.tree a')) {
+  const part = normalise(link.textContent).toUpperCase();
+  if (mediaNumber.test(part) && identifiers.has(part)) link.href = '#compare-' + part;
+}
 tools.hidden = false;
 document.querySelector('#example').hidden = false;
 showRecords();

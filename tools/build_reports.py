@@ -147,7 +147,8 @@ def validate(records):
                 raise ValueError(f"Expected a bulletin number and revision: {key}")
         elif "bulletin" in entry:
             raise ValueError(f"Only bulletin records have a document number: {key}")
-        if "part" in entry and (not isinstance(entry["part"], str) or not entry["part"].strip()):
+        if "part" in entry and (not isinstance(entry["part"], str)
+                                or not re.fullmatch(r"[A-Z0-9]{3} [0-9]{3} [0-9]{3} [A-Z]{1,2}", entry["part"])):
             raise ValueError(f"Invalid media part number: {key}")
         if "installed" in entry:
             versions = entry["installed"]
@@ -303,6 +304,8 @@ def row(entry, index):
             attrs += f' data-codes="{" ".join(codes)}"'
         if "muVersion" in entry:
             attrs += f' data-mu="{entry["muVersion"]}"'
+        if "part" in entry:
+            attrs += f' data-part="{entry["part"].replace(" ", "")}"'
         version = f'<a class="permalink" href="#{key}">{version}</a>'
         if "targetVersion" in entry:
             version += detail("Update target " + entry["targetVersion"])
