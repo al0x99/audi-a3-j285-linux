@@ -428,6 +428,25 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/"
   },
   {
+    "id": "etron-3695",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "Sportback",
+    "years": [2022],
+    "version": "3695",
+    "summary": "The owner confirmed model year 2022 for the car running 3695. The forum list places 3695 under 2023.",
+    "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550670"
+  },
+  {
+    "id": "etron-3801",
+    "kind": "version",
+    "models": ["e-tron"],
+    "years": [2023],
+    "version": "3801",
+    "summary": "A second driver explicitly paired model year 2023 with 3801 in a post from 2022.",
+    "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550911"
+  },
+  {
     "id": "sq7-4430",
     "kind": "version",
     "models": ["SQ7"],
@@ -936,6 +955,15 @@
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/3"
   },
   {
+    "id": "q8-mh2p-p2711",
+    "kind": "version",
+    "models": ["Q8"],
+    "years": [2020],
+    "train": "MH2p_ER_AUG35_P2711",
+    "summary": "The driver reported this full train on a 2020 Q8 with third-party display software.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/53"
+  },
+  {
     "id": "etron-mh2p-us-p2711",
     "kind": "version",
     "models": ["e-tron"],
@@ -986,6 +1014,15 @@
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/60"
   },
   {
+    "id": "q8-mh2p-p2873",
+    "kind": "version",
+    "models": ["Q8"],
+    "years": [2019],
+    "train": "MH2P_ER_AUG35_P2873",
+    "summary": "The driver listed this train on a 2019 Q8 with third-party display software. The report gives no separate MU number.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/68"
+  },
+  {
     "id": "a7-mh2p-p2873",
     "kind": "version",
     "models": ["A7"],
@@ -1013,6 +1050,17 @@
     "train": "MH2P_US_AUG35_P2873",
     "summary": "The driver reported a 2020 Q7 with a head-up display and the US train.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/46"
+  },
+  {
+    "id": "sq7-mh2p-k2716-1",
+    "kind": "version",
+    "models": ["SQ7"],
+    "variant": "4M TDI",
+    "years": [2020],
+    "region": "EU",
+    "train": "MH2p_ER_AUG35_K2716_1",
+    "summary": "This SQ7 owner reported the full train including _1. The setup includes a Virtual Cockpit and a head-up display.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/63"
   },
   {
     "id": "s3-4143",

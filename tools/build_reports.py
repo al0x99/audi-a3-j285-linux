@@ -12,6 +12,7 @@ CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map"}
 TRAIN = re.compile(
     r"(?:(?:MHI2_ER_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
     r"|MHI2_ER_AUG24_S)[0-9]{4}"
+    r"|MH2[pP]_ER_AUG35_K[0-9]{4}_[0-9]"
 )
 LABELS = {
     "owner": "Owner report",
@@ -270,6 +271,7 @@ def row(entry, index):
     if len(years) > 1 and years[-1] - years[0] == len(years) - 1:
         period = f"{years[0]}–{years[-1]}"
     context = detail(period, entry.get("region"), entry.get("cluster"))
+    train_number = None
     if "platform" in entry:
         version = entry["platform"] + " platform"
     elif "installed" in entry:
@@ -279,14 +281,16 @@ def row(entry, index):
     elif "release" in entry:
         version = escape(entry["release"])
     elif "train" in entry:
-        prefix, suffix = entry["train"].rsplit("_", 1)
+        # K2716_1 is one code. Keep the revision visible but index 2716 as the number.
+        prefix, suffix = re.split(r"_(?=[PKS][0-9]{4}(?:_[0-9])?$)", entry["train"])
+        train_number = suffix[1:5]
         version = f"{prefix}_<wbr>{suffix}"
     elif kind == "bulletin" and entry["version"] is None:
         version = "MMI version not listed"
     else:
         version = escape(entry["version"] or "MMI unknown")
     # A threshold, part number or build is not an exact software version.
-    software_ids = (entry.get("train"), entry.get("version"), entry.get("alsoAsked"),
+    software_ids = (train_number, entry.get("version"), entry.get("alsoAsked"),
                     entry.get("targetVersion"), entry.get("muVersion"), *entry.get("installed", []))
     numbers = list(dict.fromkeys(value[-4:] for value in software_ids if value and value[-4:].isdigit()))
     if not index:
