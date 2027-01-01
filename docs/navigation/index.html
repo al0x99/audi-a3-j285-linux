@@ -100,7 +100,7 @@
         <label id="filter">Model, MMI, app or connection
           <span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-            <input type="search" placeholder="Q5, Maps, wired, wireless…" maxlength="64" autocomplete="off" spellcheck="false">
+            <input type="search" placeholder="Q5, Maps, wired…" maxlength="64" autocomplete="off" spellcheck="false">
           </span>
         </label>
         <label>Cluster turns
@@ -122,6 +122,7 @@
           <select id="hud">
             <option value="">All reports</option>
             <option value="shown">Guidance shown</option>
+            <option value="symbol">Turn symbol shown</option>
             <option value="street">Street name only</option>
             <option value="no-arrow">No turn symbol</option>
             <option value="none">No guidance</option>
@@ -137,7 +138,7 @@
       <tr id="a3-4398" data-models="A3" data-numbers="4398 2024">
         <th scope="row">A3 8Y<small>2024</small></th>
         <td>4398</td>
-        <td>Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.<small class="phone-setup" data-cluster="shown" data-map="none" data-hud="shown">CarPlay · App unknown · Arrows shown in cluster · No map in cluster · HUD guidance</small></td>
+        <td>Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.<small class="phone-setup" data-cluster="shown" data-map="none" data-hud="shown" data-hud-symbol>CarPlay · App unknown · Arrows shown in cluster · No map in cluster · Arrows shown on HUD</small></td>
         <td><a href="https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/" aria-label="Owner report for A3 8Y, 4398">Owner report</a></td>
       </tr>
       <tr id="a3-4572" data-models="A3" data-numbers="4572">
@@ -191,7 +192,7 @@
       <tr id="q5-p4398" data-models="Q5" data-numbers="4398 2021">
         <th scope="row">Q5 FY<small>2021 · Europe</small></th>
         <td>MHI3_ER_AU_<wbr>P4398</td>
-        <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display.<small class="phone-setup" data-cluster="shown" data-hud="shown">CarPlay · App unknown · Arrows shown in cluster · HUD guidance</small></td>
+        <td>The driver saw turn arrows and distances in the virtual cockpit and head-up display.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>CarPlay · App unknown · Arrows shown in cluster · Arrows shown on HUD</small></td>
         <td><a href="https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/" aria-label="Owner report for Q5 FY, MHI3_ER_AU_P4398">Owner report</a></td>
       </tr>
       <tr id="a6-3617" data-models="A6" data-numbers="3617">
@@ -203,7 +204,7 @@
       <tr id="s6-c8-hud" data-models="S6" data-numbers="2025">
         <th scope="row">S6 C8<small>2025</small></th>
         <td>MMI unknown</td>
-        <td>At delivery the cluster showed an arrow and distance. The head-up display gave only the next street name. After a January 2026 update the driver also saw arrows on the windscreen.<small class="phone-setup" data-cluster="shown" data-hud="street">Apple Maps · Arrows shown in cluster · Street name only on HUD</small><small class="phone-setup" data-hud="shown">Apple Maps · Arrows shown on HUD</small></td>
+        <td>At delivery the cluster showed an arrow and distance. The head-up display gave only the next street name. After a January 2026 update the driver also saw arrows on the windscreen.<small class="phone-setup" data-cluster="shown" data-hud="street">Apple Maps · Arrows shown in cluster · Street name only on HUD</small><small class="phone-setup" data-hud="shown" data-hud-symbol>Apple Maps · Arrows shown on HUD</small></td>
         <td><a href="https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73588185" aria-label="Owner report for S6 C8, MMI unknown">Owner report</a></td>
       </tr>
       <tr id="rs6-c8-hud" data-models="RS6" data-numbers="2023">
@@ -281,7 +282,7 @@
       <tr id="rs3-4398" data-models="RS3" data-numbers="4398 2024">
         <th scope="row">RS3 8Y<small>2024</small></th>
         <td>4398</td>
-        <td>The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.<small class="phone-setup" data-cluster="shown" data-map="none" data-hud="shown"><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299">CarPlay · Apple Maps · Arrows shown in cluster · No map in cluster · HUD guidance</a></small></td>
+        <td>The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.<small class="phone-setup" data-cluster="shown" data-map="none" data-hud="shown" data-hud-symbol><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299">CarPlay · Apple Maps · Arrows shown in cluster · No map in cluster · Arrows shown on HUD</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857" aria-label="Owner report for RS3 8Y, 4398">Owner report</a></td>
       </tr>
       <tr id="rs3-4430" data-models="RS3" data-numbers="4430 2023">
@@ -293,13 +294,13 @@
       <tr id="rs3-4853" data-models="RS3" data-numbers="4853 2025">
         <th scope="row">RS3 8Y.5<small>2025 · Australia</small></th>
         <td>4853</td>
-        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup" data-cluster="shown" data-hud="shown">Android Auto 17.2.662634 · Google Maps · Arrows shown in cluster · HUD guidance</small><small class="phone-setup" data-cluster="shown" data-hud="shown">Android Auto 17.2.662634 · Waze · Arrows shown in cluster · HUD guidance</small><small class="phone-setup" data-cluster="shown" data-hud="shown">Android Auto 17.2.662634 · TomTom GO · Arrows shown in cluster · HUD guidance</small></td>
+        <td>All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Google Maps · Arrows shown in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · Waze · Arrows shown in cluster · Arrows shown on HUD</small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>Android Auto 17.2.662634 · TomTom GO · Arrows shown in cluster · Arrows shown on HUD</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252" aria-label="Owner report for RS3 8Y.5, 4853">Owner report</a></td>
       </tr>
       <tr id="rs3-4580-uk" data-models="RS3" data-numbers="4580">
         <th scope="row">RS3 8Y.5<small>UK</small></th>
         <td>4580</td>
-        <td>The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.<small class="phone-setup" data-cluster="shown" data-hud="shown">CarPlay · iOS 26.7.3 · Waze 5.29.0.0 · Arrows shown in cluster · HUD guidance</small></td>
+        <td>The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol>CarPlay · iOS 26.7.3 · Waze 5.29.0.0 · Arrows shown in cluster · Arrows shown on HUD</small></td>
         <td><a href="https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250141" aria-label="Owner report for RS3 8Y.5, 4580">Owner report</a></td>
       </tr>
       <tr id="rs3-4580-us" data-models="RS3" data-numbers="4580 2026">
@@ -317,13 +318,13 @@
       <tr id="a6-4397" data-models="A6" data-numbers="4397">
         <th scope="row">A6<small>Virtual Cockpit</small></th>
         <td>4397</td>
-        <td>The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.<small class="phone-setup" data-cluster="shown" data-hud="shown">CarPlay · Apple Maps · Arrows shown in cluster · HUD guidance</small><small class="phone-setup" data-cluster="shown" data-hud="shown">Android Auto · Google Maps · Arrows shown in cluster · HUD guidance</small></td>
-        <td><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14" aria-label="Owner report for A6, 4397">Owner report</a></td>
+        <td>The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809">CarPlay · Apple Maps · Arrows shown in cluster · Turn symbol on HUD</a></small><small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809">Android Auto · Google Maps · Arrows shown in cluster · Turn symbol on HUD</a></small></td>
+        <td><a href="https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727" aria-label="Owner report for A6, 4397">Owner report</a></td>
       </tr>
       <tr id="etron-4397-carplay" data-models="e-tron" data-numbers="4397">
         <th scope="row">e-tron GE<small>Virtual Cockpit</small></th>
         <td>4397</td>
-        <td>The driver saw CarPlay turn arrows in the cluster and on the windscreen. The next day the driver checked the version again and corrected it to 4397. The full train and app are unknown.<small class="phone-setup" data-cluster="shown" data-hud="shown"><a href="https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649">CarPlay · App unknown · Arrows shown in cluster · Arrows shown on HUD</a></small></td>
+        <td>The driver saw CarPlay turn arrows in the cluster and on the windscreen. The next day the driver checked the version again and corrected it to 4397. The full train and app are unknown.<small class="phone-setup" data-cluster="shown" data-hud="shown" data-hud-symbol><a href="https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649">CarPlay · App unknown · Arrows shown in cluster · Arrows shown on HUD</a></small></td>
         <td><a href="https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73246025" aria-label="Owner report for e-tron GE, 4397">Owner report</a></td>
       </tr>
       <tr id="etron-s-p4397" data-models="e-tron S" data-numbers="4397">

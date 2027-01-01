@@ -27,6 +27,11 @@ const notes = Array.from(document.querySelectorAll('[data-reports]'), note => ({
   rows: note.dataset.reports.split(' ').map(id => document.getElementById(id)),
 }));
 
+function matchesDisplay(line, select) {
+  if (select.id === 'hud' && select.value === 'symbol') return line.hasAttribute('data-hud-symbol');
+  return line.dataset[select.id] === select.value;
+}
+
 function search() {
   const tokens = input.value.trim().split(/\s+/).map(normalise);
   const numbers = tokens.filter(term => /^[0-9]{4}$/.test(term));
@@ -40,7 +45,7 @@ function search() {
     // The map, turns and HUD must refer to the same app and version.
     const needsSetup = remaining.length > 0 || selected.length > 0;
     const matching = needsSetup ? setups.filter(setup =>
-      selected.every(select => setup.line.dataset[select.id] === select.value) &&
+      selected.every(select => matchesDisplay(setup.line, select)) &&
       remaining.every(term => setup.text.includes(term))) : setups;
     row.hidden = !numbers.every(number => known.includes(number)) ||
       !codes.every(code => badges.includes(code)) ||

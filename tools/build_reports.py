@@ -55,8 +55,8 @@ def check_setup(setup, key):
         raise ValueError(f"Use one cluster observation per setup: {key}")
     if "clusterMap" in setup and setup["clusterMap"] not in CLUSTER_MAPS:
         raise ValueError(f"Unknown cluster map: {key}")
-    if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows", "no-arrow")):
-        raise ValueError(f"Expected a single HUD observation, with street, arrows or no-arrow for hudView: {key}")
+    if "hudView" in setup and ("hudGuidance" in setup or setup["hudView"] not in ("street", "arrows", "symbol", "no-arrow")):
+        raise ValueError(f"Expected one HUD view (street, arrows, symbol or no-arrow): {key}")
     for field in observations & setup.keys():
         if type(setup[field]) is not bool:
             raise ValueError(f"Invalid {field} observation: {key}")
@@ -102,7 +102,7 @@ def has_hud_comparison(setups):
             continue
         outcome = setup.get("hudGuidance", setup.get("hudView"))
         if outcome is not None:
-            observations.add((setup["app"].strip().casefold(), True if outcome == "arrows" else outcome))
+            observations.add((setup["app"].strip().casefold(), True if outcome in ("arrows", "symbol") else outcome))
     return len(observations) >= 2
 
 
@@ -259,9 +259,9 @@ def phone_detail(setup, hud_fitted=None):
     if setup.get("hudView") == "street":
         hud = ' data-hud="street"'
         text += " · Street name only on HUD"
-    elif setup.get("hudView") == "arrows":
-        hud = ' data-hud="shown"'
-        text += " · Arrows shown on HUD"
+    elif setup.get("hudView") in ("arrows", "symbol"):
+        hud = ' data-hud="shown" data-hud-symbol'
+        text += " · Arrows shown on HUD" if setup["hudView"] == "arrows" else " · Turn symbol on HUD"
     elif setup.get("hudView") == "no-arrow":
         hud = ' data-hud="no-arrow"'
         text += " · No turn symbol on HUD"

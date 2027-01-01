@@ -78,10 +78,11 @@ body:
     id: hud
     attributes:
       label: What appeared on the head-up display (HUD)?
-      description: Compare the same turn on the windscreen. A small turn instruction counts as guidance. If only the large augmented reality arrow was missing, describe that below.
+      description: Compare the same turn on the windscreen. A small arrow counts. If only the large augmented reality arrow was missing, describe that below.
       options:
         - Turn direction disagreed with the cluster or centre screen
-        - Turn arrows or other route guidance
+        - Turn arrow or symbol
+        - Guidance shown, unsure about a turn symbol
         - Street name only
         - Route text without a turn arrow
         - Turn arrow missing, other details unknown
