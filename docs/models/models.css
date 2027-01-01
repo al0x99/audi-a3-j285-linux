@@ -59,11 +59,13 @@ td .permalink { color: inherit; text-decoration-color: #9ca8b4; font-weight: 500
 td .permalink:hover { color: #204e9d; text-decoration-color: currentColor }
 td:last-child a { display: inline-block }
 .report-links { display: flex; flex-wrap: wrap; column-gap: 1.75rem }
-@media (max-width: 62rem) {
-  .overview { grid-template-columns: 1fr 1fr; gap: 4% }
+@media (max-width: 74rem) {
   .tools { gap: .8rem; grid-template-columns: 1fr .8fr 1.17fr auto }
   .tools label:nth-child(3) { grid-column: 3 / -1 }
   .tools label:nth-child(4) { grid-column: 1 / -2 }
+}
+@media (max-width: 62rem) {
+  .overview { grid-template-columns: 1fr 1fr; gap: 4% }
   td .permalink { padding-top: 0 }
 }
 @media (max-width: 52rem) {
@@ -88,6 +90,9 @@ td:last-child a { display: inline-block }
   .tree strong { font-size: 1.4rem }
   .tools select, .tools input { padding-inline: .5rem }
   .tools { gap: .7rem }
+  .tools label:nth-child(4) { grid-area: 3 / 1 / 4 / -1; padding-top: .55rem }
+  .tools input { margin-top: .85rem }
+  #clear { grid-area: 3 / -2 / 4 / -1; align-self: start; padding-block: 0; min-height: 2.5rem }
   .summary h2 { font-size: 1.35rem }
 }
 @container (max-width: 22rem) {

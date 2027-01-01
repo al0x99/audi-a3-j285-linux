@@ -631,6 +631,41 @@
     "source": "https://github.com/mib2h/mib2h-cluster-map/issues/329"
   },
   {
+    "id": "a4l-cn-p1002",
+    "kind": "version",
+    "models": ["A4L"],
+    "years": [2019],
+    "region": "China",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_CN_AUG22_P1002",
+    "muVersion": "1002",
+    "summary": "The owner read P1002 and MU 1002 on the same A4L. The other versions in the question were possible updates.",
+    "source": "https://github.com/yuedizhibo/mib2q-MMI-Cockpit-Mirror/issues/1"
+  },
+  {
+    "id": "s4-cn-k1004",
+    "kind": "version",
+    "models": ["S4"],
+    "region": "China",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_CN_AUG22_K1004",
+    "muVersion": "1003",
+    "summary": "The owner gave both numbers in one string. The train ends in K1004 and the separate MU number is 1003.",
+    "source": "https://github.com/Allemon/mib2-carplay-rgi-altscreen/issues/4"
+  },
+  {
+    "id": "s4-jp-p1017",
+    "kind": "version",
+    "models": ["S4"],
+    "variant": "B9",
+    "years": [2018],
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_JP_AUG22_P1017",
+    "muVersion": "1017",
+    "summary": "This S4 lists P1017 and MU 1017. The owner also mentioned an earlier P0832, without a full train for it.",
+    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/74"
+  },
+  {
     "id": "a4-p4212",
     "kind": "version",
     "models": ["A4"],
@@ -782,6 +817,16 @@
     "source": "https://github.com/luka-dev/mib2q-carplay-rgi/issues/320"
   },
   {
+    "id": "a4-2017-p5092",
+    "kind": "version",
+    "models": ["A4"],
+    "years": [2017],
+    "train": "MHI2Q_ER_AUG22_P5092",
+    "muVersion": "1329",
+    "summary": "The owner gave both numbers for a 2017 A4. I counted only that car because there was no separate reading for the S4 mentioned in the same post.",
+    "source": "https://github.com/luka-dev/mib2q-carplay-rgi/issues/54"
+  },
+  {
     "id": "a4-br-p5092",
     "kind": "version",
     "models": ["A4"],
@@ -919,6 +964,17 @@
     "train": "MH2p_AS_AUG35_P2873",
     "summary": "This A7 report lists AS and P2873. The UK Sportback report lists ER and P2711.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/40"
+  },
+  {
+    "id": "a8-d5-p2873",
+    "kind": "version",
+    "models": ["A8"],
+    "variant": "D5 (4N)",
+    "years": [2019],
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_AS_AUG35_P2873",
+    "summary": "The 2019 A8 and an A7 share the full AS train. The A8 report gives no separate MU number.",
+    "source": "https://github.com/fifthBro/mh2p-cluster/issues/70"
   },
   {
     "id": "q7-mh2p-p2873",

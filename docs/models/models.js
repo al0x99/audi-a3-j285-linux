@@ -56,7 +56,7 @@ function shareable(value) {
 function comparisonNumber() {
   const raw = version.value.trim();
   const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
-    .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4})(?:\s*[/,]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
+    .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4})(?:\s*[/,_]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
   if (pair) return pair[1].toUpperCase() + '/MU' + pair[2];
   return raw
     .replace(/^tsb\s*(?=[0-9]{7})/i, '')

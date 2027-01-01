@@ -39,12 +39,21 @@ In the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/), enter
 
 | Software train | MU number | Models in these reports |
 |---|---|---|
+| [MHI2Q_CN_AUG22_P1002](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_CN_AUG22_P1002/MU1002) | 1002 | A4L |
+| [MHI2Q_CN_AUG22_K1004](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_CN_AUG22_K1004/MU1003) | 1003 | S4 |
+| [MHI2Q_JP_AUG22_P1017](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_JP_AUG22_P1017/MU1017) | 1017 | S4 |
 | [MHI2Q_ER_AUG22_P4212](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4212/MU1177) | 1177 | A4, A5, Q5 |
 | [MHI2Q_US_AUG22_P4246](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4246/MU1320) | 1320 | A5, S5, Q5, SQ5 |
 | [MHI2Q_US_AUG22_P5087](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5087/MU1316) | 1316 | A5, S5, Q5, Q7 |
 | [MHI2Q_ER_AUG22_P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5092/MU1329) | 1329 | A4, A5 |
 
-The [two A4s on P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A4&version=P5092%2FMU1329) illustrate another difference. One has a virtual cockpit. The [other](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46) has analogue gauges with a colour screen. I use these reports for version identification only. They cannot establish which package fits a car or which maps its factory software can display.
+The [A4s on P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A4&version=P5092%2FMU1329) include a [2018 car with a virtual cockpit](https://github.com/luka-dev/mib2q-carplay-rgi/issues/118) and a [2019 car with analogue gauges](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46). A shared software pair cannot establish which hardware is fitted or which maps the factory software can display.
+
+### What if the train and MU appear on one line?
+
+The [owner of a Chinese-market S4](https://github.com/Allemon/mib2-carplay-rgi-altscreen/issues/4) wrote `MHI2Q_CN_AUG22_K1004_MU1003`. Paste that whole string into the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/). The search keeps the `K` and separates [K1004 from MU 1003](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_CN_AUG22_K1004/MU1003). Copy the address to share the pair.
+
+The [2019 A4L](https://al0x99.github.io/audi-a3-j285-linux/models/#a4l-cn-p1002) shares the `MHI2Q_CN_AUG22` prefix but reads P1002 and MU 1002. A [2018 S4](https://al0x99.github.io/audi-a3-j285-linux/models/#s4-jp-p1017) uses the JP prefix and reads P1017 and MU 1017. I counted that car once. The same driver gave the same pair in [issue 74](https://github.com/kamgurgul/mib2q-carplay/issues/74) and [issue 75](https://github.com/kamgurgul/mib2q-carplay/issues/75). These readings identify software only.
 
 ### Can two Q2s show MU 1325 with different software trains?
 
@@ -200,16 +209,16 @@ One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tri
 
 ### Which MH2p train ends in P2711 or P2873?
 
-I found four full trains for each suffix in owner reports. Compare the [P2711 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2711) or [P2873 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2873) separately from the US bulletin. The reports come from a third-party display project. I recorded the identifiers only. They cannot establish how the original display behaves.
+I found four full trains for each suffix in owner reports. Compare the [P2711 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2711) or [P2873 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#evidence=version&version=2873) separately from the US bulletin. The reports come from third-party display projects. I recorded the identifiers only. They cannot establish how the original display behaves.
 
 | Train prefix | P2711 | P2873 |
 |---|---|---|
 | `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AU_P2873) |
 | `MH2p_ER_AUG35` | [A7 and e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2711) | [A6 and RS6](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_ER_AUG35_P2873) |
-| `MH2p_AS_AUG35` | [A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
+| `MH2p_AS_AUG35` | [A6L](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_AS_AUG35_P2873) |
 | `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MH2P_US_AUG35_P2873) |
 
-For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open in all eleven reports.
+For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open in all twelve reports.
 
 ### Does it work over USB?
 

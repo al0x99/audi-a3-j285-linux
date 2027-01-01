@@ -26,7 +26,7 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 **Looking up an older MMI?**
 
 - Two Q2 owners reported [MU 1325 with different software trains](docs/firmware.md#can-two-q2s-show-mu-1325-with-different-software-trains). Check the full MMI train to tell P5088 from P5154.
-- On MHI2Q, [look up the train and MU number together](docs/firmware.md#can-the-train-number-rise-while-the-mu-number-falls). One A5 went from P4246 to P5087 while its MU number fell from 1320 to 1316.
+- On MHI2Q, [look up the train and MU number together](docs/firmware.md#can-the-train-number-rise-while-the-mu-number-falls). You can paste [both numbers on one line](docs/firmware.md#what-if-the-train-and-mu-appear-on-one-line), as in `MHI2Q_CN_AUG22_K1004_MU1003` from an S4.
 - On MH2p, [compare eight full trains](docs/firmware.md#which-mh2p-train-ends-in-p2711-or-p2873) ending in `P2711` or `P2873`.
 - On [MIB2+ in the Q3 and Q7](docs/firmware.md#mib2-on-the-q3-and-q7), Audi lists [2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) as a starting version only for the Q3. [2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) is the update target for both.
 - [TT, TT RS and R8](docs/firmware.md#tt-tt-rs-and-r8-phone-displays) owners can compare a blank phone view between the dials with Audi's example.
