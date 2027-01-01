@@ -8,6 +8,8 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 The [model index](https://al0x99.github.io/audi-a3-j285-linux/models/) separates observations from software references. Select a model to see records that name that car. Choose **All models** to include package inspections with no confirmed vehicle assignment.
 
+For A3, Q3, RS3 and S5, the model selector also lists the codes that drivers used. [A3 8Y](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A3+8Y) includes “8Y facelift”. [RS3 8Y](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3+8Y) and [RS3 8Y.5](https://al0x99.github.io/audi-a3-j285-linux/models/#model=RS3+8Y.5) stay separate. I use the label as reported and leave records without a code under the broader model.
+
 **Keep the prefix if you have it.** [P4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4398) finds the Q5 owner's full train, the A3 player test and the package I inspected. [4398](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4398) also finds a 2024 A3 whose owner supplied only the number. That owner saw turn arrows and distances in the cluster and head-up display. My [A3 bench test](#the-p4398-player-on-an-a3-cluster) used a virtual USB drive and measured the music player.
 
 [Searching for 3853](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package [8W0 906 961 BA](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961BA). In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists [8W0 906 961 BB](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961BB) for the MHI3 group and [8W0 906 961 AT](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-8W0906961AT) for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
@@ -257,6 +259,12 @@ The [2019 TT Coupé](https://github.com/wrngwrld/mmi-car-customizer/issues/8) sh
 One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1) and [again in another](https://github.com/mib2h/mib2h-cluster-map/issues/99). The dates disagree, so I counted the car once and left its year blank. All five records describe installed versions only. I have no factory navigation test for these cars.
 
 The [2019 TT owner’s emulator report](https://github.com/wrngwrld/mmi-car-customizer/issues/8#issuecomment-8275477152) separates startup from display behaviour. The latest run showed the car and passed 19 of 19 menu transitions in that session. Some earlier sessions ended in a QNX shutdown even with the original graphics. The setup changed between runs, so the cold-start success rate is unknown. I keep this separate from [my A3 cold starts](results.md#ten-cold-starts-with-the-centre-screen).
+
+### Does every Q3 F3 use the same MMI?
+
+No. In the [Q3 F3 reports](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q3+F3), a [2019 car](https://github.com/CrEaK/mh2p-cluster/issues/13) and a [2020 car](https://github.com/CrEaK/mh2p-cluster/issues/72) have MH2p trains. [Another Q3 F3 driver](https://forums.ross-tech.com/index.php?threads/38216/#post-343844) read `MHI3_ER_AU_P3454`. The post leaves the model year open.
+
+That [same train](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI3_ER_AU_P3454) appears in a [2021 A3 8Y question](https://github.com/aslaniar/mib3-carplay-cluster/issues/7). Neither driver confirmed a phone map between the dials. The [Q3 FJ readings](https://al0x99.github.io/audi-a3-j285-linux/models/#model=Q3+FJ) come from myAudi and use dotted numbers.
 
 ### MIB2+ on the Q3 and Q7
 
