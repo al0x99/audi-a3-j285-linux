@@ -18,13 +18,13 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 | Range | Partial | 257, 84 and 257 km shown. The values were imposed, not computed from fuel use |
 | Steering wheel buttons | Partial | VIEW resizes the dials. Up, down and OK reach the software without a visible effect on the tested page |
 | Oil temperature on the display | Fail | The value reaches the software, but the page that shows it was not found |
-| [Two hours without a stop](#did-the-cluster-run-for-two-hours) | Fail | Four attempts. In the longest, the last confirmed image arrived after about 90 minutes |
+| [Two hours without a stop](#did-the-cluster-run-for-two-hours) | Fail | Three of six recordings reached the end. In the last run the cluster kept drawing with a blank radio panel. |
 
 ### Did the cluster run for two hours?
 
-**No.** I tried four times. To pass, the cluster had to keep drawing for two hours while all seven supervision checks, two-way serial traffic and display status messages continued. The checks had to overlap in one run. I allowed five extra minutes for startup. Times below come from the host. The simulated clock ran at about half that rate.
+**None of six runs met every check.** I allowed no more than 2.5 seconds between display updates. All seven supervision checks, two-way serial traffic and display status messages had to continue for the same two hours. I allowed five extra minutes for startup. Times below come from the host. The simulated clock ran at about half that rate.
 
-The **interface** column identifies the centre screen software. All attempts used A3 cluster software SW0088 and P3853 services on the offline bench. The instrument tests sent two control rows. The video test also sent the whole 1920 × 720 image.
+The **interface** column identifies the centre screen software. All attempts used A3 cluster software SW0088 and P3853 services on the offline bench. The instrument tests sent two control rows. For the radio tests I also requested the whole 1920 × 720 image.
 
 | Interface | Input | Time observed, including startup | What happened |
 |---|---|---:|---|
@@ -32,12 +32,31 @@ The **interface** column identifies the centre screen software. All attempts use
 | P3853 | Instruments | 41 min 17 s | The first simulated command never reached the cluster. A screen read timed out. The recorder lost part of the evidence on exit. |
 | P4398 | Instruments | 76 min 27 s | I confirmed images for nine commands before the next screen read timed out. |
 | P3853 | Instruments | 125 min 4 s | All 14 commands reached the simulator. The last three had no new image from the cluster. |
+| P4398 | Radio with video | 125 min 4 s | A supervision reply missed its deadline by 79 ms. The cluster stopped drawing at 90 min 26 s. |
+| P3853 | Radio with video | 125 min 4 s | All 21,068 display updates passed the pixel integrity check. The longest gap was 2.602 s. The radio disappeared. |
 
 I fixed the command port and the recorder’s file size limit before the third attempt. That run kept all 34,273 display confirmations. The last request took 2.545 s to prepare and timed out before the sender could see it.
 
 On the fourth attempt, the last confirmed image arrived at **90 min 31 s**. About 11 seconds later the emulated GPU reset. The cluster then missed one of seven supervision checks and requested a restart. The GPU reset again. The cause of the stall remains open.
 
 I counted 15,353 copies of the same image after the last GPU update and a 2.5 s allowance. The frame number kept increasing. That’s why I [compare the pixels](#did-the-same-command-produce-the-same-image) as well as counting frames.
+
+### What kept running after the last radio frame?
+
+I tuned both interfaces to 88.3 MHz on the same simulated A3 cluster. After the last full video transfer in each run, I allowed 2.5 seconds for the cluster to finish displaying it. I then counted activity through the end of the recording. One scan can account for several saved copies. A scan can also show the same pixels as its predecessor.
+
+| Interface | Last full video from startup | Time counted | Cluster heartbeats acknowledged | Saved copies | New cluster scans |
+|---|---:|---:|---:|---:|---:|
+| P4398 | 90 min 26.019 s | 34 min 35.621 s | 259 of 259 | 15,563 | 0 |
+| P3853 | 90 min 47.503 s | 34 min 14.255 s | 254 of 254 | 15,844 | 5,736 |
+
+**P4398.** The recorder kept copying the last image. I also found an earlier gap between uploads and new content. The video receiver restarted at 12 min 19 s. All 37,329 successful image uploads after that restart used a picture captured at 1 min 28 s.
+
+**P3853.** The cluster continued drawing the dials. The first saved image with an empty radio panel arrived 5.551 seconds after the last full video transfer. The centre screen software reported the player again about 11 seconds later. All 15,734 screen copies I saved after that report still showed the empty panel.
+
+I compared two P3853 images saved at 2 min 28 s and 123 min 44 s. Both units reported Audio, and each image matched a fresh cluster scan. All 5,085 changed pixels turned black. Of those, 4,282 were inside the [player rectangle](#how-long-after-the-audio-reply-did-the-radio-appear) (`--box 691 206 1230 590`). The remaining 803 formed the FM heading. Neither needle changed.
+
+These are two failure patterns on the offline bench. One run per interface with these settings cannot establish which firmware is more reliable in a car.
 
 ## Cluster and centre screen together
 
@@ -199,7 +218,7 @@ The counter reports `Changed pairs: 0 of 5` for the visible area. The two extra 
 
 Names must match exactly, including case. One missing PNG stops the comparison. The counter prints pair numbers in filename order. It reads no timestamps in this mode. If the names are just frame numbers from separate clocks, [match a visible state instead](#how-can-i-compare-recordings-that-start-at-different-times).
 
-For the [two longer A3 runs](#did-the-cluster-run-for-two-hours), I kept one 1920 × 720 image per confirmed command in the compact view. I compared the rev counter on the left with its counterpart in the other run and did the same for the speedometer on the right.
+For the [two A3 instrument runs with recorded commands](#did-the-cluster-run-for-two-hours), I kept one 1920 × 720 image per confirmed command in the compact view. I compared the rev counter on the left with its counterpart in the other run and did the same for the speedometer on the right.
 
 ```sh
 uv run --with pillow tools/count_changes.py --pair-by-name \
