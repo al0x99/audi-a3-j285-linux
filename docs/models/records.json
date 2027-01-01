@@ -399,6 +399,27 @@
     "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14"
   },
   {
+    "id": "etron-4397-carplay",
+    "kind": "owner",
+    "models": ["e-tron"],
+    "variant": "GE",
+    "cluster": "Virtual Cockpit",
+    "version": "4397",
+    "navigation": [{"system":"CarPlay","clusterArrows":true,"hudView":"arrows","source":"https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649"}],
+    "summary": "The driver saw CarPlay turn arrows in the cluster and on the windscreen. The next day the driver checked the version again and corrected it to 4397. The full train and app are unknown.",
+    "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73246025"
+  },
+  {
+    "id": "etron-s-p4397",
+    "kind": "owner",
+    "models": ["e-tron S"],
+    "train": "MPR3_ER_AU_P4397",
+    "mmiBuild": "38.24-241618",
+    "navigation": [{"system":"Android Auto","clusterGuidance":true}],
+    "summary": "In an Android Auto discussion, the driver described turn instructions and distance in the cluster. The Google Maps view was missing. The owner dated the car to December 2022 and gave no HUD result.",
+    "source": "https://github.com/slzn/ScreenOnAuto-releases/issues/136#issuecomment-7998836895"
+  },
+  {
     "id": "a6-4014",
     "kind": "owner",
     "models": ["A6"],
@@ -1880,6 +1901,18 @@
     "installed": ["3604", "3608", "3610", "3616", "3623", "3667", "3669", "3812", "3842", "3847"],
     "summary": "These versions refer to the information electronics module (005F) on the Q4 and Q4 Sportback. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe phone maps in the cluster.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1"
+  },
+  {
+    "id": "etron-s-sportback-p4397",
+    "kind": "question",
+    "models": ["e-tron S"],
+    "variant": "Sportback",
+    "years": [2022],
+    "region": "Germany",
+    "cluster": "Virtual Cockpit",
+    "train": "MPR3_ER_AU_P4397",
+    "summary": "Can CarPlay show turn instructions on the head-up display? The owner listed cluster software 0115 and HUD software 6051. The question includes no navigation result.",
+    "source": "https://github.com/Squallman/mpr3-carplay-vc/issues/6"
   },
   {
     "id": "a3-p3454",
