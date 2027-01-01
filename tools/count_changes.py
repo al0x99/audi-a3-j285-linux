@@ -1,4 +1,4 @@
-"""Count pixel changes in local PNGs or compare two recordings by visible state."""
+"""Count pixel changes in local PNGs or compare two recordings by filename or visible state."""
 
 import argparse
 import csv
@@ -105,6 +105,34 @@ def compare_recordings(folders, keys, box):
     print(f"One distinct view per side: {same + different}. Identical: {same}. Different: {different}.")
     print(f"Multiple views: {equal_sets + overlap + disjoint}. "
           f"Identical sets: {equal_sets}. Partial overlap: {overlap}. Disjoint: {disjoint}.")
+
+
+def compare_by_name(folders, boxes, tolerance):
+    """Keep repeated states and reject missing frames before comparing two ordered captures."""
+    if len(folders) != 2 or not all(folder.is_dir() for folder in folders):
+        raise ValueError("--pair-by-name needs two directories of PNGs.")
+    if folders[0].samefile(folders[1]):
+        raise ValueError("Choose two different directories.")
+    a, b = ({path.name: path for path in png_files(folder)} for folder in folders)
+    if not a or not b:
+        raise ValueError("Both directories must contain PNGs.")
+    if a.keys() != b.keys():
+        raise ValueError(f"PNG filenames must match exactly. Only A: {len(a.keys() - b.keys())}. "
+                         f"Only B: {len(b.keys() - a.keys())}.")
+
+    size_a = size_b = None
+    results = []
+    for index, name in enumerate(sorted(a), start=1):
+        size_a, first = read_regions(a[name], f"A image {index}", boxes or [None], size_a)
+        size_b, second = read_regions(b[name], f"B image {index}", boxes or [None], size_b)
+        if not boxes and size_a != size_b:
+            raise ValueError("Different image dimensions. Use --box to compare a shared rectangle.")
+        results.append([changed_pixels(old, new, tolerance) for old, new in zip(first, second)])
+
+    for index, counts in enumerate(results, start=1):
+        values = str(counts[0]) if len(counts) == 1 else f"box A {counts[0]}, box B {counts[1]}"
+        print(f"Pair {index}: {values} pixels")
+    print(f"Changed pairs: {sum(any(row) for row in results)} of {len(results)}")
 
 
 def pairs(paths, boxes, size=None):
@@ -218,12 +246,14 @@ def compare(paths, box, tolerance=0, source_path=None, second_box=None, times=No
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", nargs="+", type=Path,
-                        help="PNG paths, one directory sorted by filename, or two directories with --match-box")
+                        help="PNG paths, one directory in filename order, or two directories to compare")
     parser.add_argument("--box", nargs=4, type=int, action="append", default=[],
                         metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="Exclude right and bottom edges. Repeat once to compare boxes A and B in order.")
     parser.add_argument("--frame-times", type=Path, metavar="CSV",
                         help="Measure changes using file,time_us rows in PNG order for one recording")
+    parser.add_argument("--pair-by-name", action="store_true",
+                        help="Compare PNGs with identical filenames in two directories, keeping repeated states")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--tolerance", type=int, metavar="N",
                       help="Count a pixel if any RGB channel changes by more than N (0–255, default 0)")
@@ -241,12 +271,16 @@ def main():
         parser.error("Use --box at most twice.")
     if len(args.match_box) > 2:
         parser.error("Use --match-box at most twice.")
+    if args.pair_by_name and (args.source or args.match_box or args.frame_times):
+        parser.error("--pair-by-name cannot be combined with --source, --match-box or --frame-times.")
     if args.match_box and len(args.box) > 1:
         parser.error("--match-box accepts at most one --box to compare.")
     if args.frame_times and (args.source or args.match_box):
         parser.error("--frame-times cannot be combined with --source or --match-box.")
     paths = args.inputs
     try:
+        if args.pair_by_name:
+            return compare_by_name(paths, args.box, tolerance)
         first = args.box[0] if args.box else None
         if args.match_box:
             return compare_recordings(paths, args.match_box, first)

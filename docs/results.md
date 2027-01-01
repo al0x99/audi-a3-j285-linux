@@ -1,6 +1,6 @@
 # Results
 
-As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 9 fail and 9 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
+As of 1 January 2027 (Europe/Rome), **10 of 60 goals pass, 32 are partial, 10 fail and 8 are untested**. A pass covers only what its row says. The paired A3 tests use a J285 running SW0088 with P3853 services.
 
 The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the navigation settings, ran selected services in both releases and tested the P4398 player with P3853 services. A full P4398 session with the cluster is still open.
 
@@ -18,7 +18,26 @@ The [P3853 and P4398 comparison](firmware.md) remains partial. I checked the nav
 | Range | Partial | 257, 84 and 257 km shown. The values were imposed, not computed from fuel use |
 | Steering wheel buttons | Partial | VIEW resizes the dials. Up, down and OK reach the software without a visible effect on the tested page |
 | Oil temperature on the display | Fail | The value reaches the software, but the page that shows it was not found |
-| Two hours without a stop | Untested | The longest verified cluster run is about 32 minutes |
+| [Two hours without a stop](#did-the-cluster-run-for-two-hours) | Fail | Four attempts. In the longest, the last confirmed image arrived after about 90 minutes |
+
+### Did the cluster run for two hours?
+
+**No.** I tried four times. To pass, the cluster had to keep drawing for two hours while all seven supervision checks, two-way serial traffic and display status messages continued. The checks had to overlap in one run. I allowed five extra minutes for startup. Times below come from the host. The simulated clock ran at about half that rate.
+
+The **interface** column identifies the centre screen software. All attempts used A3 cluster software SW0088 and P3853 services on the offline bench. The instrument tests sent two control rows. The video test also sent the whole 1920 × 720 image.
+
+| Interface | Input | Time observed, including startup | What happened |
+|---|---|---:|---|
+| P4398 | Radio with video | 22 min 18 s | A supervision reply arrived late. The guest requested a reset before a screen read timed out. |
+| P3853 | Instruments | 41 min 17 s | The first simulated command never reached the cluster. A screen read timed out. The recorder lost part of the evidence on exit. |
+| P4398 | Instruments | 76 min 27 s | I confirmed images for nine commands before the next screen read timed out. |
+| P3853 | Instruments | 125 min 4 s | All 14 commands reached the simulator. The last three had no new image from the cluster. |
+
+I fixed the command port and the recorder’s file size limit before the third attempt. That run kept all 34,273 display confirmations. The last request took 2.545 s to prepare and timed out before the sender could see it.
+
+On the fourth attempt, the last confirmed image arrived at **90 min 31 s**. About 11 seconds later the emulated GPU reset. The cluster then missed one of seven supervision checks and requested a restart. The GPU reset again. The cause of the stall remains open.
+
+I counted 15,353 copies of the same image after the last GPU update and a 2.5 s allowance. The frame number kept increasing. That’s why I [compare the pixels](#did-the-same-command-produce-the-same-image) as well as counting frames.
 
 ## Cluster and centre screen together
 
@@ -121,6 +140,41 @@ uv run --with pillow tools/count_changes.py --box 0 0 1920 720 samples/transport
 The counter reads one directory in filename order or individual PNGs in the order supplied. Use zero-padded names and a fixed resolution. It counts any difference in decoded 8-bit RGB after compositing over black. The box takes left, top, right and bottom coordinates, excluding the right and bottom edges. A clock, cursor or compression artefact can change a pixel. Pick the area that answers your question.
 
 To ignore one level of rounding in each channel, add `--tolerance 1`. A pixel counts once if any channel changes by **more than** the threshold (0–255, default 0). The [USB player comparison](firmware.md#the-p4398-player-on-an-a3-cluster) shows how much this changes a title count.
+
+### Did the same command produce the same image?
+
+Save one image per command in each directory. Give corresponding images the same name, such as `004.png` for the fourth step. Use `--pair-by-name` to keep every step, including a return to a previous speed. The [sample folders](#try-the-frame-counter-check) already use matching names.
+
+```sh
+uv run --with pillow tools/count_changes.py --pair-by-name \
+  --box 0 0 1920 720 samples/visible samples/transport
+```
+
+The counter reports `Changed pairs: 0 of 5` for the visible area. The two extra rows in `transport` fall outside the box. For a whole-frame comparison, omit `--box` and use the same resolution on both sides.
+
+Names must match exactly, including case. One missing PNG stops the comparison. The counter prints pair numbers in filename order. It reads no timestamps in this mode. If the names are just frame numbers from separate clocks, [match a visible state instead](#how-can-i-compare-recordings-that-start-at-different-times).
+
+For the [two longer A3 runs](#did-the-cluster-run-for-two-hours), I kept one 1920 × 720 image per confirmed command in the compact view. I compared the rev counter on the left with its counterpart in the other run and did the same for the speedometer on the right.
+
+```sh
+uv run --with pillow tools/count_changes.py --pair-by-name \
+  --box 160 347 482 665 --box 1438 347 1760 665 \
+  first-run second-run
+```
+
+With the P4398 and P3853 interfaces, the result was `Changed pairs: 0 of 8` across both dials. The eight matches included two zero readings and speeds up to 130 km/h. Each dial covers 102,396 pixels. These are individual samples. I didn’t compare the motion between them.
+
+Without the boxes, all eight pairs differed at the **same 458 pixels**. The rectangle `--box 922 93 959 133` contains every difference. P4398 showed a crossed-out speaker at the top of the display. P3853 showed a musical note. I didn’t measure audio output.
+
+As a check, I paired each image with the **next** command within each run. Six of seven pairs changed in both runs. The only match was the repeated zero reading. Here are three examples.
+
+| Simulated change | Left dial, changed pixels | Right dial, changed pixels |
+|---|---:|---:|
+| 0 to 72 km/h at 0 rpm | 414 | 5,177 |
+| 0 to 2,200 rpm at 72 km/h | 2,716 | 0 |
+| 118 to 120 km/h at 3,300 rpm | 0 | 4,321 |
+
+Only the `READY` label disappeared on the left in the first row. The needle stayed at zero. A count for the whole dial includes the text inside it.
 
 ### How can I compare recordings that start at different times?
 
