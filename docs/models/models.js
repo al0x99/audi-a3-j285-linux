@@ -31,6 +31,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   prefix: row.dataset.train?.replace(trainEnd, '').toUpperCase(),
   codes: [row.dataset.train?.match(trainEnd)?.[1], ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
+  cluster: row.dataset.j285,
   pairs: trainPairs(row.dataset),
   part: row.dataset.part,
   packageVersion: row.dataset.package,
@@ -46,6 +47,7 @@ const shortCodes = new Set(records.flatMap(record => record.codes));
 const identifiers = new Set(records.flatMap(record => [
   record.part, record.packageVersion, record.prefix, record.train?.toUpperCase(), record.build,
   record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
+  record.cluster && 'J285', record.cluster && 'J285-' + record.cluster,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
@@ -62,6 +64,8 @@ function shareable(value) {
 function comparisonNumber() {
   const raw = version.value.trim();
   const part = normalise(raw).toUpperCase();
+  if (/^J285(?:SW)?[0-9]{4}$/.test(part)) return 'J285-' + part.slice(-4);
+  if (part === 'J285') return part;
   if (mediaNumber.test(part)) return part;
   const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
     .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4}(?:_[0-9])?)(?:\s*[/,_]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
@@ -84,12 +88,14 @@ function showRecords() {
   const prefix = prefixes.has(number.toUpperCase());
   const build = builds.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
+  const cluster = /^J285(?:-([0-9]{4}))?$/.exec(number);
   const pair = number.includes('/MU');
   const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
   for (const record of records) {
     const { row } = record;
     let found;
-    if (exact) found = record.numbers.includes(query);
+    if (cluster) found = record.cluster && (!cluster[1] || record.cluster === cluster[1]);
+    else if (exact) found = record.numbers.includes(query);
     else if (isMedia) found = record.part === number;
     else if (code) found = record.codes.includes(number.toUpperCase());
     else if (prefix) found = record.prefix === number.toUpperCase();

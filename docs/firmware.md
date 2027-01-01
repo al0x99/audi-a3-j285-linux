@@ -89,6 +89,12 @@ For a route, give the **MMI version displayed in the car at the time**. If you h
 
 Audi identifies [both units in an A3 bulletin](https://static.nhtsa.gov/odi/tsbs/2021/MC-10193254-0001.pdf#page=1) about a blank map after startup on 2017–2019 cars. A symptom on one screen alone can leave the source unclear. For example, on certain US 2019–2020 e-trons, [Audi traced an unavailable layout option in the MMI to the cluster](https://static.nhtsa.gov/odi/tsbs/2020/MC-10177410-0001.pdf#page=1).
 
+### How do I search for instrument cluster software?
+
+Enter [J285](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285) to see records with a cluster software number. Include the leading zeros when you add a version. The search accepts both `J285 0088` and `J285 SW0088`. A four-digit search on its own leaves out cluster numbers.
+
+The [two A3 tests](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285-0088) used the same cluster software with different MMI interfaces. A [Q4 driver](https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707) reported [cluster 1131](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285-1131) alongside the MMI train `MHI3_ER_AUASUV_P3812`. These readings stay in `cluster` in the [data](models/records.json). A bulletin can instead give a `clusterTarget` without identifying the installed MMI version.
+
 ### Did the maps change with the MMI?
 
 On one [2021 e-tron 50](https://www.motor-talk.de/forum/q8-e-tron-ge-der-allgemeine-maengel-und-probleme-thread-t6638373.html?page=144#post63774348), the owner recorded the version details before and after a service visit. The software train, MMI build and media driver changed. The navigation database stayed on EU 2021.09. An [A6 driver](https://www.motor-talk.de/forum/infos-zum-tfsi-50e-bzw-tfsi-55e-t6616989.html?page=324#post72923087) reported the same train as the e-tron had before service with a different map database.
@@ -246,6 +252,17 @@ Why can a TT show a phone app between the dials? Audi describes [sending phone c
 [Compare the three US records](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2060264/3). Audi's [bulletin 2060264/3, page 1](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=1) shows a blank phone view between two visible dials. Audi describes this intermittent issue on 2019 and 2020 cars with factory software and on 2018 cars after an MMI update.
 
 The [media table on page 2](https://static.nhtsa.gov/odi/tsbs/2020/MC-10185288-0001.pdf#page=2) lists [4M0 906 961 EK](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4M0906961EK) for the TT and [4M0 906 961 EL](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-4M0906961EL) for the R8. It gives no separate row for the TT RS. I left its part number open. All three records have `version: null` because the bulletin gives no installed or target MMI version. You can find them by model or bulletin number.
+
+### Do the R8 and TT share a cluster version?
+
+The same map symptom led to different software targets. On some US cars a piece of the map appeared inside the speedometer with the large dials selected. [Audi’s illustration and vehicle ranges](https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=1) show the limits of this example. The [J285 table on page 2](https://static.nhtsa.gov/odi/tsbs/2018/MC-10153134-9999.pdf#page=2) gives these minimum versions for that specific issue.
+
+| Model year 2017 | Cluster software part number in the old column | Bulletin target |
+|---|---|---|
+| R8 | `4S0 920 890 A` | [J285 0253](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285-0253) or higher |
+| TT | `8S0 920 790 B` | [J285 0296](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285-0296) or higher |
+
+The R8 row changes from `890 A` in the old column to `790 A` in the new one. The TT row repeats `790 B`. A [separate Audi table for a different issue](https://static.nhtsa.gov/odi/tsbs/2019/MC-10163123-0001.pdf#page=2) lists both R8 numbers under 0253 and two TT numbers ending in B under 0296. Neither table covers a TT number without a suffix. The last letter alone cannot establish compatibility, CarPlay support or the version installed in a particular car.
 
 ### Which TT version goes with MU 1339?
 

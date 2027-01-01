@@ -25,6 +25,8 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 **Does the MMI number predict what appears?** [Four reports on 4803](docs/firmware.md#four-reports-on-4803) cover two A5s and two Q8 e-trons. One A5 driver saw directions on both displays. Another saw an empty turn area with Google Maps 26.11.
 
+**Have a number from the instrument cluster?** Search for [J285](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285) or try [J285 0253](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-J285-0253). Audi lists different cluster software for the [2017 R8 and TT](docs/firmware.md#do-the-r8-and-tt-share-a-cluster-version).
+
 **Looking up an older MMI?**
 
 - Two Q2 owners reported [MU 1325 with different software trains](docs/firmware.md#can-two-q2s-show-mu-1325-with-different-software-trains). Check the full MMI train to tell P5088 from P5154.
