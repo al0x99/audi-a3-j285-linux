@@ -12,12 +12,19 @@ function normalise(text) {
   return text.toLowerCase().replace(/[\s._-]+/g, '').replace(/^(\d\d)\*$/, '$1xx');
 }
 
+// Keep the P or K prefix. A bare four-digit search can also mean an MU number.
+function trainPairs({ train, mu }) {
+  if (!train || !mu) return [];
+  return [train, train.slice(-5)].map(name => name.toUpperCase() + '/MU' + mu);
+}
+
 const records = Array.from(table.tBodies[0].rows, row => ({
   row,
   models: row.dataset.models.split('|').filter(Boolean),
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
   mu: row.dataset.mu,
+  pairs: trainPairs(row.dataset),
   packageVersion: row.dataset.package,
   software: normalise(row.cells[1].textContent),
   bulletins: row.dataset.bulletin ? [row.dataset.bulletin, row.dataset.bulletin.split('/')[0]] : [],
@@ -25,7 +32,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 
 const models = new Set(records.flatMap(record => record.models));
 const identifiers = new Set(records.flatMap(record => [
-  record.packageVersion, record.train?.toUpperCase(), record.mu && 'MU' + record.mu,
+  record.packageVersion, record.train?.toUpperCase(), record.mu && 'MU' + record.mu, ...record.pairs,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
@@ -37,7 +44,11 @@ function shareable(value) {
 }
 
 function comparisonNumber() {
-  return version.value.trim()
+  const raw = version.value.trim();
+  const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
+    .match(/^((?:[a-z0-9]+_)*[pk][0-9]{4})(?:\s*[/,]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
+  if (pair) return pair[1].toUpperCase() + '/MU' + pair[2];
+  return raw
     .replace(/^tsb\s*(?=[0-9]{7})/i, '')
     .replace(/^mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i, 'MU$1')
     .replace(/\s*\/\s*/, '/');
@@ -50,12 +61,14 @@ function showRecords() {
   const isBulletin = bulletinNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
   const mu = /^MU([0-9]{4})$/.exec(number);
+  const pair = number.includes('/MU');
   const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
   for (const record of records) {
     const { row } = record;
     let found;
     if (exact) found = record.numbers.includes(query);
     else if (mu) found = record.mu === mu[1];
+    else if (pair) found = record.pairs.includes(number);
     else if (isBulletin) found = record.bulletins.includes(number);
     else if (dotted && record.packageVersion) found = record.packageVersion === number;
     else found = record.software.includes(query);

@@ -21,7 +21,12 @@ The A3 bench runs offline. No car was connected. The [model index](https://al0x9
 
 **Does the MMI number predict what appears?** [Four reports on 4803](docs/firmware.md#four-reports-on-4803) cover two A5s and two Q8 e-trons. One A5 driver saw directions on both displays. Another saw an empty turn area with Google Maps 26.11.
 
-**Looking up an older MMI?** [TT, TT RS and R8](docs/firmware.md#tt-tt-rs-and-r8-phone-displays) owners can compare a blank phone view between the dials with Audi's example. On [MIB2+ in the Q3 and Q7](docs/firmware.md#mib2-on-the-q3-and-q7), Audi lists [2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) as a starting version only for the Q3. [2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) is the update target for both. For MH2p, [compare eight full trains](docs/firmware.md#which-mh2p-train-ends-in-p2711-or-p2873) ending in `P2711` or `P2873`.
+**Looking up an older MMI?**
+
+- On MHI2Q, [look up the train and MU number together](docs/firmware.md#can-the-train-number-rise-while-the-mu-number-falls). One A5 went from P4246 to P5087 while its MU number fell from 1320 to 1316.
+- On MH2p, [compare eight full trains](docs/firmware.md#which-mh2p-train-ends-in-p2711-or-p2873) ending in `P2711` or `P2873`.
+- On [MIB2+ in the Q3 and Q7](docs/firmware.md#mib2-on-the-q3-and-q7), Audi lists [2718](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2718) as a starting version only for the Q3. [2873](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-2873) is the update target for both.
+- [TT, TT RS and R8](docs/firmware.md#tt-tt-rs-and-r8-phone-displays) owners can compare a blank phone view between the dials with Audi's example.
 
 **Can the A3 cluster display the P4398 music player?** [Two offline tests](docs/firmware.md#the-p4398-player-on-an-a3-cluster) showed USB track titles, elapsed time and a progress bar between the dials. I used the P4398 interface with P3853 services. I also traced [two FM list frames](docs/firmware.md#two-fm-list-frames) to the cluster.
 

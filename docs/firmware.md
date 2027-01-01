@@ -27,6 +27,21 @@ The [JSON data](models/records.json) keeps these records separate. `region` refe
 
 Search for `1177` to match either field. Add `MU` to restrict the search to records with an explicit `muVersion`. I only add that field when a source gives it. In the two MHI3 manifests I checked, the MU numbers do match the last four digits of the train.
 
+### Can the train number rise while the MU number falls?
+
+Yes. One [2018 A5 Sportback in Canada](https://github.com/luka-dev/mib2q-carplay-rgi/issues/102) went from `MHI2Q_US_AUG22_P4246` with **MU 1320** to `MHI2Q_US_AUG22_P5087` with **MU 1316**. The two numbers changed in opposite directions. A [Brazilian A4](https://github.com/luka-dev/mib2q-carplay-rgi/issues/118) went from P4212 with MU 1177 to P5092 with MU 1329. In that case both increased.
+
+In the [model index](https://al0x99.github.io/audi-a3-j285-linux/models/), enter both numbers as shown on the same unit. The search accepts `P4246 / MU 1320`, `P4246 (MU1320)` or the [full train with MU](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-MHI2Q_US_AUG22_P4246/MU1320). Each result must contain both values. A report that gives only the train cannot match a pair.
+
+| Software train | MU number | Models in these reports |
+|---|---|---|
+| [MHI2Q_ER_AUG22_P4212](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4212/MU1177) | 1177 | A4, A5, Q5 |
+| [MHI2Q_US_AUG22_P4246](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P4246/MU1320) | 1320 | A5, S5, Q5, SQ5 |
+| [MHI2Q_US_AUG22_P5087](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5087/MU1316) | 1316 | A5, S5, Q5, Q7 |
+| [MHI2Q_ER_AUG22_P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#compare-P5092/MU1329) | 1329 | A4, A5 |
+
+The [two A4s on P5092](https://al0x99.github.io/audi-a3-j285-linux/models/#model=A4&version=P5092%2FMU1329) illustrate another difference. One has a virtual cockpit. The [other](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46) has analogue gauges with a colour screen. I use these reports for version identification only. They cannot establish which package fits a car or which maps its factory software can display.
+
 ### Which number should I report?
 
 For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.
