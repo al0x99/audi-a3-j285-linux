@@ -1,4 +1,17 @@
-# What changed between P3853 and P4398?
+# Audi MMI versions and cluster navigation
+
+Start with the number on the screen. The **MMI** is the infotainment unit. The **instrument cluster** sits behind the steering wheel. Each has its own software version, and a phone app can change what appears on either screen.
+
+| I want to… | Start here |
+|---|---|
+| Identify my software | [Read the installed version](#which-number-should-i-report), [search for J285](#how-do-i-search-for-instrument-cluster-software) or [separate the train and MU number](#what-if-the-train-and-mu-appear-on-one-line) |
+| Check a version in myAudi | [Read a combined version](#versions-with-dots-and-an-optional-suffix) and [distinguish it from an update target](#why-do-q3-drivers-see-0203-and-0213) |
+| Compare similar cars | [Read a bulletin](#reading-a-us-bulletin), [compare older systems](#older-mmi-systems-and-cluster-displays) or [look up the same number on different models](#when-two-cars-show-the-same-number) |
+| Understand a route display | [Compare phone reports](#reading-a-phone-report), [identify the map](#what-if-i-can-see-directions-but-no-phone-map) or [check the next turn and lane guidance](#can-the-cluster-show-lanes-without-the-next-turn) |
+| Check P3853 and P4398 | [See the settings side by side](#navigation-settings), [review the bench setup](#what-i-checked) or [run a local comparison](#read-your-own-configuration-locally) |
+| Share evidence | [Send a version](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=version.yml), [report a route](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml) or [contribute a record](#contribute-a-record) |
+
+## What changed between P3853 and P4398?
 
 **P4398 has settings for sending CarPlay turn instructions to the instrument cluster and head-up display.** The same configuration sets `altScreen` to `false`. A turn arrow between the dials can come from route guidance data while the phone draws its map on the centre screen.
 
@@ -6,11 +19,13 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 ## Reading the model index
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) separates observations from software references. Select a model to see records that name that car. Choose **All models** to include package inspections with no confirmed vehicle assignment.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **180 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
+
+Selecting a year hides the 45 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
 
 For A3, Q3, RS3 and S5, the model selector also lists the codes that drivers used. [A3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3+8Y) includes “8Y facelift”. [RS3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y) and [RS3 8Y.5](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y.5) stay separate. I use the label as reported and leave records without a code under the broader model.
 
-**Keep the prefix if you have it.** [P4398](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P4398) finds the Q5 owner's full train, the A3 player test and the package I inspected. [4398](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4398) also finds a 2024 A3 whose owner supplied only the number. That owner saw turn arrows and distances in the cluster and head-up display. My [A3 bench test](#the-p4398-player-on-an-a3-cluster) used a virtual USB drive and measured the music player.
+**Keep the prefix if you have it.** [P4398](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P4398) finds the Q5 owner's full train, my player test on an A3 8Y cluster and the package I inspected. [4398](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4398) also finds a 2024 A3 whose owner supplied only the number. That owner saw turn arrows and distances in the cluster and head-up display. My [bench test](#the-p4398-player-on-an-a3-cluster) used a virtual USB drive and measured the music player.
 
 [Searching for 3853](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-3853) finds three media part numbers. I inspected the European MHI3 package [8W0 906 961 BA](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-8W0906961BA). In [bulletin 2069112/1, pages 1 and 3](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232044-0001.pdf#page=3), Audi of America lists [8W0 906 961 BB](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-8W0906961BB) for the MHI3 group and [8W0 906 961 AT](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-8W0906961AT) for the MPR3 group. The bulletin covers specified US models and model years. It gives no result for a second phone map.
 
@@ -91,7 +106,7 @@ The [software record](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3
 
 **Only have the version?** [Send the installed MMI reading](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=version.yml) and the car model. Keep the letters and leading zeros. Add the separate MU field if you can see it. There is no need to test a route or change the software.
 
-For a route, give the **MMI version displayed in the car at the time**. If you have only a four-digit number, that is enough. If you only have a file, look up its package separately.
+For a route, give the **MMI version displayed in the car at the time**. Four digits are enough. Write `unknown` if you missed the reading. Keep a version from a downloaded package separate.
 
 | Where the number came from | Example | Where it belongs |
 |---|---|---|
@@ -106,6 +121,8 @@ Audi identifies [both units in an A3 bulletin](https://static.nhtsa.gov/odi/tsbs
 Enter [J285](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-J285) to see records with a cluster software number. Include the leading zeros when you add a version. The search accepts both `J285 0088` and `J285 SW0088`. A four-digit search on its own leaves out cluster numbers.
 
 The [two A3 tests](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-J285-0088) used the same cluster software with different MMI interfaces. A [Q4 driver](https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707) reported [cluster 1131](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-J285-1131) alongside the MMI train `MHI3_ER_AUASUV_P3812`. These readings stay in `cluster` in the [data](models/records.json). A bulletin can instead give a `clusterTarget` without identifying the installed MMI version.
+
+## Comparing cars and apps
 
 ### Did the maps change with the MMI?
 
@@ -131,7 +148,7 @@ To share a comparison, select a model or evidence type and copy the address. You
 
 ### Four reports on 4803
 
-[Compare 4803](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4803) across the A5 and Q8 e-tron. The software number alone leaves two questions open. Which app gave directions, and which displays did the car have?
+[Four records list 4803](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4803). Both A5 drivers and the Q8 e-tron 50 driver described navigation. The Q8 e-tron 55 driver confirmed only the software version. Check the app and the equipment before comparing the displays.
 
 | Car | What the driver reported |
 |---|---|
@@ -161,6 +178,8 @@ The [two RS3 reports on 4580](https://al0x99.github.io/audi-mmi-cockpit/models/#
 A Q4 e-tron driver [reported 4373 at delivery](https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=21#post73591699). Five days later, the same driver [described a Google Maps route over CarPlay](https://www.motor-talk.de/forum/aktuelle-q4-software-t7390991.html?page=24#post73630357). The cluster showed turn instructions and an arrival time. The head-up display showed neither. The report leaves the map source and full software train open.
 
 [Compare the two Q4 entries for 4373](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4373). The other driver has a China-market unit running `MHI3_AS_AUASUV_P3873` and asked about P4373. The four digits alone cannot tell us whether the cars share the same software or support a second phone map.
+
+## Releases, campaigns and bulletins
 
 ### Why does a Q4 show 4383 after ID.S 5.6.3?
 
@@ -257,6 +276,8 @@ A [2022 S5 owner reported 3696](https://www.reddit.com/r/Audi/comments/1u6lwa0/c
 
 The [media table in 2079133/4](https://static.nhtsa.gov/odi/tsbs/2026/MC-11029392-0001.pdf#page=5) names A5 without a separate S5 entry. I left the part number out of the S5 record. The owner did not identify a market or a full train, so the report alone cannot establish that a US bulletin applies.
 
+## Older MMI systems and cluster displays
+
 ### TT, TT RS and R8 phone displays
 
 Why can a TT show a phone app between the dials? Audi describes [sending phone content to the TT virtual cockpit over USB](https://www.audi.com/en/the-audi-tt-and-audi-tts-until-2023-11105/infotainment-and-audi-connect-11114). On the [TT RS](https://www.audi.com/en/audi-tt-rs-coupe-and-tt-rs-roadster-until-2023-the-sporty-vanguard-of-the-model-series-6673/infotainment-and-audi-connect-6686), Audi specifically includes navigation apps on CarPlay and Android Auto. In the [R8](https://www.audi.com/en/the-audi-r8-until-2024-updated-dynamics-for-the-high-performance-sports-car-11734/the-operating-concept-the-audi-virtual-cockpit-and-the-mmi-11744), the virtual cockpit displays MMI navigation plus content. Seeing an app here does not establish that the phone can supply a second map while another screen shows CarPlay.
@@ -325,6 +346,8 @@ The [two Q8 owners](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q8&e
 Yes. A [2020 SQ7 owner](https://github.com/CrEaK/mh2p-cluster/issues/63) listed `MH2p_ER_AUG35_K2716_1`. A reader in the [e-tron discussion](https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64549028) asked how to compare that same line with `P2873`. I could confirm the train in both posts. Only the SQ7 post names the car alongside the reading.
 
 Search [K2716_1](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-K2716_1) for the exact code or [2716](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-2716) to include US bulletins that mention those digits. The final `_1` belongs to the train. Leave the MU field blank unless the unit shows a separate MU number.
+
+## Phone maps, turns and the head-up display
 
 ### Does it work over USB?
 
@@ -432,7 +455,15 @@ The [two e-tron S posts](https://al0x99.github.io/audi-mmi-cockpit/models/#compa
 
 ### Reading a phone report
 
-An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for the next-turn arrow and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street`, `arrows`, `symbol` or `no-arrow`). An absent field leaves the result open.
+The [navigation table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports) has **44 rows**. It counts 38 owner reports, five open questions and one A3 bench result. Of the 38 owner reports, 37 describe 55 setups across 22 model names. The remaining [RS3 report on 4430](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4430) has a written observation only. A driver trying three apps can contribute three setups in one row.
+
+Each setup in `navigation` describes one combination of phone, app and observed displays. I leave a field out when the driver did not specify it.
+
+| In one setup | What the field records |
+|---|---|
+| `version` and `appVersion` | iOS or Android Auto version and the separate navigation app version. The MMI identifier belongs to the car record. |
+| `clusterArrows` or `clusterGuidance` | Whether the driver saw a turn arrow, or a more general statement about directions when the symbol was unclear |
+| `hudGuidance` or `hudView` | A general HUD result or a specific view (`street`, `arrows`, `symbol` or `no-arrow`) |
 
 [Turn symbol shown](https://al0x99.github.io/audi-mmi-cockpit/navigation/#hud=symbol) finds drivers who described an arrow or another turn pictogram on the windscreen. I use `arrows` when the driver names an arrow and `symbol` when the shape is unclear. [Guidance shown](https://al0x99.github.io/audi-mmi-cockpit/navigation/#hud=shown) also includes less specific reports. On the [RS3 with 4853](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4853&hud=symbol), the driver saw turn arrows with three apps. Only Google Maps also showed lane guidance.
 
@@ -446,7 +477,7 @@ To share a comparison, select the displays and use a model code, four-digit vers
 
 **Street name only** covers the [first Apple Maps result on an S6 C8](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=S6&cluster=shown&hud=street). The driver saw a turn arrow and distance between the dials. [After a January 2026 update](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73588185), the head-up display also showed arrows. I left the later cluster result open. An [RS6 driver](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html) saw no HUD directions with either Google Maps or Apple Maps.
 
-Both drivers left the MMI version open. I include a dated car with an unknown MMI when the owner gives an app version or compares HUD results across apps or views. These reports cannot identify which firmware changed the display.
+Both drivers left the MMI version open. In the [model index](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=owner), select **Owner report** and type `unknown` to find five reports with a model year and no MMI version. The Q7 and SQ6 e-tron have app version details. The Q6 e-tron, S6 and RS6 compare HUD results. These observations leave the cause of the display change open.
 
 On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-mmi-cockpit/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-mmi-cockpit/models/#rs5-p4430) has its own report on P4430.
 
@@ -562,7 +593,9 @@ In the last four sessions I collected extra samples whenever both sides reported
 
 These counts cover selected changes in the 539 × 384 player area. I matched the source by timing, then compared the rendered pixels against a bilinear prediction with a tolerance of one level per RGB channel. Swapping the two titles in each check produced a mismatch. The test excludes the heading, sound and the rest of the video stream. The session timings differed, so I cannot rank the releases by reliability.
 
-For a simpler check on your own 1920 × 720 PNGs, compare just the title. In the 247-second P4398 run, 3,517 of 23,870 title pixels changed between *Space Echo* and *Urban*. Ignoring one level of rounding left 3,451. This [counter](results.md#try-the-frame-counter-check) compares two displayed images. It cannot identify their source.
+To use your own 1920 × 720 PNGs, replace `first.png` and `second.png` below with the two paths. [Check the counter on synthetic frames first](results.md#try-the-frame-counter-check).
+
+In the 247-second P4398 run, 3,517 of 23,870 title pixels changed between *Space Echo* and *Urban*. Ignoring one level of rounding left 3,451. This counter compares two displayed images. It cannot identify their source.
 
 ```sh
 uv run --with pillow tools/count_changes.py --box 725 240 1110 302 first.png second.png
@@ -591,7 +624,7 @@ I checked every cluster presentation from the accepted USB command through that 
 
 I count an image only when I can link it to the cluster output. In a separate test, the cluster was already showing the same pixels [1.52 seconds before the upload](results.md#did-the-cluster-display-a-new-image) I was checking.
 
-In a later 247-second run I traced two frames of the P4398 radio list to the emulated A3 cluster. The services still ran P3853 and the cluster ran SW0088. I used simulated stations. The first frame shows the FM heading fading in. The second shows two station names and 88.3 MHz. Both arrived before I asked the tuner to change stations.
+In a later 247-second run I traced two frames of the P4398 radio list to the same emulated cluster. The services still ran P3853 and the cluster ran SW0088. I used simulated stations. The first frame shows the FM heading fading in. The second shows two station names and 88.3 MHz. Both arrived before I asked the tuner to change stations.
 
 I compared each 1920 × 720 source with the cluster image before opening Audio and with the corresponding image afterwards.
 
@@ -604,7 +637,7 @@ The [local PNG counter](results.md#which-pixels-match-a-source-for-the-first-tim
 
 ### Starting the two interfaces
 
-I compared the two interfaces twice with the same P3853 services and A3 cluster, reversing the launch order for the second pair. I restored the same saved MMI state each time. The [cold start test](results.md#ten-cold-starts-with-the-centre-screen) starts the services from scratch.
+I compared the two interfaces twice with the same P3853 services and cluster, reversing the launch order for the second pair. I restored the same saved MMI state each time. The [cold start test](results.md#ten-cold-starts-with-the-centre-screen) starts the services from scratch.
 
 I counted console errors mentioning WebSocket during the first 15 seconds. There were 14 in each P4398 run and zero in each P3853 run. The browser observed one local channel per run and recorded no socket errors or closures in that window. All four runs later confirmed the cluster display state.
 
@@ -612,7 +645,37 @@ Three runs passed the 180-second continuity check. One P4398 run had a graphics 
 
 ## Read your own configuration locally
 
-With Python 3.8 or later and local text files you are entitled to use, run any combination of these options. For a single report, keep all files from the same package and variant.
+The [reader](../tools/mmi_config.py) uses the Python 3.8+ standard library. Run it from the repository root. It reads local UTF-8 text files up to 1 MiB each and prints selected fields as JSON. It makes no network requests.
+
+### Try a comparison without firmware
+
+Run this example in a shell with Python 3. It creates two temporary files, compares them and removes them when the example finishes.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory() as folder:
+    before = Path(folder) / "before.json"
+    after = Path(folder) / "after.json"
+    config = {"screen": {"esogfx": {"displayableID": 93}}}
+    before.write_text(json.dumps(config), encoding="utf-8")
+    config["enabledFeatures"] = {"altScreen": False}
+    after.write_text(json.dumps(config), encoding="utf-8")
+    subprocess.run([sys.executable, "tools/mmi_config.py", "--compare", "--carplay",
+                    str(before), str(after)], check=True)
+PY
+```
+
+Look for `carplay.alternate_screen` under `changed`. The first file omits the field (`null` in the output), and the second sets it to `false`. The video surface stays at 93. Three settings remain `unspecified`. These sample files illustrate the output format. They contain no measurements from a car.
+
+### Read files from one package
+
+Keep your own files outside the clone. Use files you are entitled to read, all from the same package and variant. Replace the paths below with your own. Omit an option to leave that section out.
 
 ```sh
 python3 tools/mmi_config.py \
@@ -621,7 +684,9 @@ python3 tools/mmi_config.py \
   --android-auto /path/to/gal.json
 ```
 
-The [reader](../tools/mmi_config.py) uses the Python standard library. It reads up to 1 MiB per file, makes no network requests and prints selected fields as JSON. A missing setting appears as `null`. Omit a file and its section is left out. It cannot check whether separately supplied files belong together.
+A missing **optional** setting appears as `null` in a single report. Required fields still have to be present. For example, the CarPlay reader expects a numeric `screen.esogfx.displayableID`. An explicit `null` for `altScreen` is invalid. The reader reports input errors with exit code 2.
+
+The manifest reader recognises specific MHI3 and MPR3 train formats with a four-digit MU field. A train listed in the [wider model index](#reading-the-model-index) can be outside that scope. The reader cannot check whether files from different paths belong together.
 
 ### Check the display IDs and layers
 
@@ -629,8 +694,8 @@ For the display tables and layer lists, add the following options or use them on
 
 ```sh
 python3 tools/mmi_config.py \
-  --display-manager displaymanager.json --layers layerconfig.json \
-  --carplay dio_manager.json --android-auto gal.json
+  --display-manager /path/to/displaymanager.json --layers /path/to/layerconfig.json \
+  --carplay /path/to/dio_manager.json --android-auto /path/to/gal.json
 ```
 
 Look at `display_manager.surface_ids.phone_video` and `display_manager.display_ids.hud_ethernet` separately. [Both can read 93](#does-93-send-the-phone-map-to-the-head-up-display). With either display option, the CarPlay section also checks whether the named destination is `Driver_Display` and the layer is `Layer_Media_Base`.
@@ -639,23 +704,23 @@ The reader checks selected names only. It reports `null` for a missing ID or lay
 
 ### Compare two packages
 
-Use `--compare` with two files per option. Give the earlier package first on every line. Omit an option if you only have one of its two files.
+Use `--compare` with two files per option. Replace `../before` and `../after` with your own directories. Give the earlier package first on every line. Omit an option if you only have one of its two files.
 
 ```sh
 python3 tools/mmi_config.py --compare \
-  --carplay before/dio_manager.json after/dio_manager.json \
-  --android-auto before/gal.json after/gal.json \
-  --display-manager before/displaymanager.json after/displaymanager.json \
-  --layers before/layerconfig.json after/layerconfig.json
+  --carplay ../before/dio_manager.json ../after/dio_manager.json \
+  --android-auto ../before/gal.json ../after/gal.json \
+  --display-manager ../before/displaymanager.json ../after/displaymanager.json \
+  --layers ../before/layerconfig.json ../after/layerconfig.json
 ```
 
 For C3 index 9 I get **nine changed fields** and 27 unchanged. Five changes come from the smartphone settings. The other four are the native guidance surface and the three layer lists described above.
 
-Add `--manifest before/main.mnf after/main.mnf` to include the software train and MU version. If you have only the two manifests, you can still compare their package and component versions.
+Add `--manifest ../before/main.mnf ../after/main.mnf` to include the software train and MU version. If you have only the two manifests, you can still compare their package and component versions.
 
 ```sh
 python3 tools/mmi_config.py --compare --package-version --components \
-  --manifest before/main.mnf after/main.mnf
+  --manifest ../before/main.mnf ../after/main.mnf
 ```
 
 In the two files I checked, `manifest.mu_version` changed from `3853` to `4398` and `manifest.package_version` from `1.0.11920` to `1.0.17208`. Both flags are optional and also work with a single manifest.
@@ -671,3 +736,12 @@ The report groups the selected fields by outcome.
 | `unspecified` | Neither file contains the setting. The reader leaves its value open. |
 
 If you only have the car, [identify the view on your cluster](https://al0x99.github.io/audi-mmi-cockpit/navigation/) and [share what you observed](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml). Leave out vehicle identifiers, files, logs and location data.
+
+## Contribute a record
+
+For a public source, edit [`models/records.json`](models/records.json). Use a unique lowercase `id` with letters, digits and hyphens. Link to the exact post or publication and summarise only what it establishes. Record known model years as integers in ascending order. Omit the list if the year is unknown.
+
+1. Choose `kind: "version"` for a software reading on one model. Choose `owner` for an observed display result or `question` for an unanswered setup. See the [evidence types](#reading-the-model-index).
+2. Keep the four-digit `version` as a string, including leading zeros. Use `train` instead for a full identifier, or `release` for a [combined version](#versions-with-dots-and-an-optional-suffix). Add `muVersion` alongside a train only when a source gives it separately. A `question` accepts neither `release` nor `muVersion`, so put those readings in a separate `version` record.
+3. For an owner report, group [each app and its display results](#reading-a-phone-report) in a single setup. A missing MMI reading (`"version": null`) needs a model year plus either an app version or HUD observations that differ between two setups. For the HUD comparison, name the `app` in each setup. Leave out `mmiBuild` in this case.
+4. [Rebuild the tables](../README.md#questions-and-contributions) and review the changed rows. A new model or year count can also change the picker. Keep private files and personal details out of the submission.

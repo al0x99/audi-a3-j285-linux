@@ -5,14 +5,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe one route at a time. If you try another app or phone in the same car, add a comment to the original report. Use what you have already observed or check while parked. No changes to the car are needed.
+        Describe one route at a time. Use an earlier observation or check while parked. No changes to the car are needed. If you compared apps in the same car, add the other result as a comment.
 
-        This report will be public. Use text only. Leave out VINs, serial numbers, addresses, routes, logs, keys and firmware.
+        If you only have a software reading, use the [version form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=version.yml). For a route, [compare the possible screen layouts](https://al0x99.github.io/audi-mmi-cockpit/navigation/) if you are unsure which map you saw.
+
+        This report will be public. Use text only. Leave out VINs, serial numbers, addresses, routes, photos, logs, keys and firmware.
   - type: input
     id: car
     attributes:
-      label: Car, model year and market
-      placeholder: Audi A3 8Y, 2024, Europe
+      label: Audi model, year and market
+      description: Give the model and any year, generation or market details you know.
+      placeholder: Audi Q5, 2024, Europe
     validations:
       required: true
   - type: input

@@ -7,6 +7,8 @@ body:
       value: |
         Use one car per report. Check while parked or copy a reading you already have. No update, diagnostic scan or phone connection is needed.
 
+        [Check the model index](https://al0x99.github.io/audi-mmi-cockpit/models/) for an earlier reading. Keep the current version separate from any pending update. A second reading from the same car can help explain why two screens disagree.
+
         This report will be public. Type the values only. Leave out VINs, serial numbers, locations, photos, logs, keys and files.
 
         If you also want to describe a route, use the [navigation form](https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=navigation.yml) instead.
