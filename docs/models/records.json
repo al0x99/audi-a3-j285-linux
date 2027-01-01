@@ -370,9 +370,26 @@
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250209"
   },
   {
+    "id": "a6-4397-analogue",
+    "kind": "owner",
+    "models": ["A6"],
+    "variant": "C8",
+    "years": [2022],
+    "cluster": "Analogue dials",
+    "version": "4397",
+    "navigation": [
+      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": false, "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749"},
+      {"system": "CarPlay", "app": "Apple Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"},
+      {"system": "CarPlay", "app": "Google Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"}
+    ],
+    "summary": "With Google Maps over Android Auto, the screen between the dials showed lane arrows. The windscreen showed route text without a turn symbol. The symbol was also missing with both CarPlay apps.",
+    "source": "https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1"
+  },
+  {
     "id": "a6-4397",
     "kind": "owner",
     "models": ["A6"],
+    "cluster": "Virtual Cockpit",
     "version": "4397",
     "navigation": [
       {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "hudGuidance": true},

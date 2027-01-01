@@ -83,6 +83,7 @@ body:
         - Turn direction disagreed with the cluster or centre screen
         - Turn arrows or other route guidance
         - Street name only
+        - Route text without a turn arrow
         - Turn arrow missing, other details unknown
         - HUD fitted, no navigation guidance
         - No HUD fitted
@@ -99,4 +100,4 @@ body:
     id: hardware
     attributes:
       label: Equipment, if known
-      description: Include the head unit and cluster part numbers, cluster software and any aftermarket interface. If you have these details, label the MMI as J794 (005F) and the cluster as J285 (0017). Omit serial numbers.
+      description: Note whether you have analogue dials or a Virtual Cockpit. If known, add part numbers for the MMI J794 (005F) and cluster J285 (0017), cluster software and any aftermarket interface. Omit serial numbers.
