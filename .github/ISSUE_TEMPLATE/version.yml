@@ -1,0 +1,44 @@
+name: Installed MMI version
+description: Add a software reading from your Audi without testing a phone route.
+title: "[MMI version] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use one car per report. Check while parked or copy a reading you already have. No update, diagnostic scan or phone connection is needed.
+
+        This report will be public. Type the values only. Leave out VINs, serial numbers, locations, photos, logs, keys and files.
+
+        If you also want to describe a route, use the [navigation form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml) instead.
+  - type: input
+    id: car
+    attributes:
+      label: Audi model, year and market
+      description: Include the generation and trim if known. Leave out any details you are unsure of.
+      placeholder: Audi TT RS, 2020
+    validations:
+      required: true
+  - type: input
+    id: installed
+    attributes:
+      label: Installed MMI version or full software train
+      description: Copy what the unit shows, including letters and leading zeros. Leave out pending updates, filenames and instrument cluster versions.
+      placeholder: MHI2_ER_AU43x_P5151, 4398 or 06.11.01/C
+    validations:
+      required: true
+  - type: input
+    id: mu
+    attributes:
+      label: MU software number, if shown separately
+      description: Copy this field even if the digits match the train. If there is no separate MU line, leave it blank.
+      placeholder: "1339"
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did you read the version?
+      options:
+        - MMI version screen
+        - Existing diagnostic report for the infotainment unit (5F)
+        - Other or unsure
+    validations:
+      required: true

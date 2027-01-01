@@ -13,7 +13,7 @@ function normalise(text) {
   return text.toLowerCase().replace(/[\s._-]+/g, '').replace(/^(\d\d)\*$/, '$1xx');
 }
 
-// Keep the P or K prefix. A bare four-digit search can also mean an MU number.
+// Keep the train letter. A bare four-digit search can also mean an MU number.
 function trainPairs({ train, mu }) {
   if (!train || !mu) return [];
   return [train, train.slice(-5)].map(name => name.toUpperCase() + '/MU' + mu);
@@ -25,7 +25,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   years: row.dataset.years?.split(' ') || [],
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
-  prefix: row.dataset.train?.replace(/_[PK]\d{4}$/, '').toUpperCase(),
+  prefix: row.dataset.train?.replace(/_[PKS]\d{4}$/, '').toUpperCase(),
   codes: [row.dataset.train?.slice(-5), ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
   pairs: trainPairs(row.dataset),
@@ -56,7 +56,7 @@ function shareable(value) {
 function comparisonNumber() {
   const raw = version.value.trim();
   const pair = raw.replace(/\s*\((mu[^()]*)\)$/i, '/$1')
-    .match(/^((?:[a-z0-9]+_)*[pk][0-9]{4})(?:\s*[/,]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
+    .match(/^((?:[a-z0-9]+_)*[pks][0-9]{4})(?:\s*[/,]\s*|\s+)mu(?:\s+software)?\s*:?\s*([0-9]{4})$/i);
   if (pair) return pair[1].toUpperCase() + '/MU' + pair[2];
   return raw
     .replace(/^tsb\s*(?=[0-9]{7})/i, '')
@@ -70,7 +70,7 @@ function showRecords() {
   const query = normalise(number);
   const isBulletin = bulletinNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
-  const code = /^[PK][0-9]{4}$/i.test(number);
+  const code = /^[PKS][0-9]{4}$/i.test(number);
   const prefix = prefixes.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
   const pair = number.includes('/MU');

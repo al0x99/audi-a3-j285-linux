@@ -8,7 +8,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-TRAIN = re.compile(r"(?:MHI2_ER_AU37x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK][0-9]{4}")
+TRAIN = re.compile(
+    r"(?:(?:MHI2_ER_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
+    r"|MHI2_ER_AUG24_S)[0-9]{4}"
+)
 LABELS = {
     "owner": "Owner report",
     "version": "Version only",
