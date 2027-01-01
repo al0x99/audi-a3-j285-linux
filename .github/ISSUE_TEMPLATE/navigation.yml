@@ -69,6 +69,7 @@ body:
         - Phone app map
         - Map of uncertain origin
         - Same picture as the centre screen
+        - Message directing me to the MMI screen
         - No navigation information
         - Other or unsure
     validations:
