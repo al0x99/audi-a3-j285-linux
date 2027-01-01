@@ -304,7 +304,7 @@ Compare the cluster and the head-up display (HUD) for **the same turn**. Note wh
 
 **Did only the large arrow disappear?** A [US driver in a Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1hoy5di/comment/m4ifv0f/) still saw the next turn and distance in the HUD. The large augmented reality (AR) arrow seen with the built-in navigation was missing. [Another Q6 discussion](https://www.reddit.com/r/AudiQ6/comments/1k8iy6v/comment/mp85wod/) describes turn instructions without the animation in Waze. The writer saw the same with Apple Maps via CarPlay. Neither reply gives an MMI version.
 
-In the [report form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml), choose **Turn arrows or other route guidance** if a small turn instruction remained. Describe the missing animation separately. Choose **HUD fitted, no navigation guidance** only if the display showed no route information.
+In the [report form](https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=navigation.yml), choose **Turn arrow or symbol** if a small turn arrow remained. If you remember seeing directions but cannot recall a symbol, choose **Guidance shown, unsure about a turn symbol**. Describe the missing animation separately. Choose **HUD fitted, no navigation guidance** only if the display showed no route information.
 
 Two US Audi bulletins describe distinct cases on cars with a HUD. Neither identifies a phone app.
 
@@ -316,6 +316,12 @@ Two US Audi bulletins describe distinct cases on cars with a HUD. Neither identi
 The source of the route matters too. A [2022 Q5 e owner](https://www.reddit.com/r/AudiQ5/comments/1dhcixj/comment/l8xtx8r/) saw HUD directions with Audi navigation and reported no turns there with Android Auto. That report gives no MMI version or app name. I cannot tie it to the bulletin.
 
 A [2026 SQ5 driver](https://www.reddit.com/r/Audi/comments/1ypatgf/did_turn_by_turn_get_removed_from_hud_with_recent/) still saw CarPlay directions on the centre screen after a dealer update but missed the blue HUD arrow. The driver [found a navigation setting under the HUD controls](https://www.reddit.com/r/Audi/comments/1ypatgf/comment/19uesdqqmupes/). The follow-up leaves the next route unconfirmed. This model year falls outside both bulletins.
+
+### Did the Q7 show a map or just the next turn?
+
+In a [Q7 4M discussion](https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73840840), one driver [initially reported guidance only on the windscreen](https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73897057). The next day, the driver [confirmed arrows between the dials as well](https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73907518), with no map there. The setup was [Google Maps over wireless CarPlay on an iPhone 15 Pro with iOS 26.3](https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73980103).
+
+I count that as one corrected observation. The posts give an April 2021 registration date and no MMI version. A [second participant with a model year 2025 car](https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73904488) saw arrows and distance on both displays with Google Maps and Apple Maps. Neither report establishes a firmware change.
 
 ### Did the cluster switch views or show a phone map?
 
@@ -339,7 +345,7 @@ I set `clusterMap` to `phone`, `audi` or `none` only when the driver identifies 
 
 ### Why ask about the dials on an A6?
 
-[Two A6 drivers on 4397](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A6+4397) used Google Maps over Android Auto and Apple Maps over CarPlay. One [reported turn symbols in the Virtual Cockpit and on the windscreen](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14) with both combinations.
+[Two A6 drivers on 4397](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A6+4397) used Google Maps over Android Auto and Apple Maps over CarPlay. One [reported turn symbols in the Virtual Cockpit and on the windscreen](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809) with both combinations and [confirmed the A6 version](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727) in a follow-up.
 
 The [other A6 C8](https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1) was a 2022 model with analogue dials. [With Android Auto](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749), the small screen between the dials showed lane arrows and the head-up display showed route text. The next-turn symbol and distance were missing. Audi's built-in navigation did show turn arrows on the windscreen. [With CarPlay](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2), the driver again saw no turn symbol on the windscreen with either Apple Maps or Google Maps. The driver left the cluster result open for those two tests.
 
@@ -360,7 +366,9 @@ The [two e-tron S posts](https://al0x99.github.io/audi-a3-j285-linux/models/#com
 
 ### Reading a phone report
 
-An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for the next-turn arrow and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street`, `arrows` or `no-arrow`). An absent field leaves the result open.
+An owner report can list several phone setups under `navigation`. I record the system and app only when the driver names them. Within a setup, `version` refers to iOS or Android Auto and `appVersion` to the navigation app. I use `clusterArrows` for the next-turn arrow and `clusterGuidance` when the driver describes directions without specifying a symbol. Each setup can have one of those fields and either `hudGuidance` for a general result or `hudView` for a specific view (`street`, `arrows`, `symbol` or `no-arrow`). An absent field leaves the result open.
+
+[Turn symbol shown](https://al0x99.github.io/audi-a3-j285-linux/navigation/#hud=symbol) finds drivers who described an arrow or another turn pictogram on the windscreen. I use `arrows` when the driver names an arrow and `symbol` when the shape is unclear. [Guidance shown](https://al0x99.github.io/audi-a3-j285-linux/navigation/#hud=shown) also includes less specific reports. On the [RS3 with 4853](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=RS3+4853&hud=symbol), the driver saw turn arrows with three apps. Only Google Maps also showed lane guidance.
 
 [No turn symbol](https://al0x99.github.io/audi-a3-j285-linux/navigation/#hud=no-arrow) covers reports where the driver explicitly missed the symbol and saw other route text or left the rest of the display unspecified. I keep **Street name only** and **No guidance** separate when the driver gives either of those precise descriptions.
 
