@@ -25,6 +25,7 @@ const records = Array.from(table.tBodies[0].rows, row => ({
   years: row.dataset.years?.split(' ') || [],
   numbers: row.dataset.numbers.split(' '),
   train: row.dataset.train,
+  prefix: row.dataset.train?.replace(/_[PK]\d{4}$/, '').toUpperCase(),
   codes: [row.dataset.train?.slice(-5), ...(row.dataset.codes?.split(' ') ?? [])].filter(Boolean),
   mu: row.dataset.mu,
   pairs: trainPairs(row.dataset),
@@ -35,8 +36,10 @@ const records = Array.from(table.tBodies[0].rows, row => ({
 
 const models = new Set(records.flatMap(record => record.models));
 const years = new Set(records.flatMap(record => record.years));
+const prefixes = new Set(records.map(record => record.prefix).filter(Boolean));
 const identifiers = new Set(records.flatMap(record => [
-  record.packageVersion, record.train?.toUpperCase(), record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
+  record.packageVersion, record.prefix, record.train?.toUpperCase(),
+  record.mu && 'MU' + record.mu, ...record.codes, ...record.pairs,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
@@ -68,6 +71,7 @@ function showRecords() {
   const isBulletin = bulletinNumber.test(number);
   const exact = /^[0-9]{4}$/.test(number);
   const code = /^[PK][0-9]{4}$/i.test(number);
+  const prefix = prefixes.has(number.toUpperCase());
   const mu = /^MU([0-9]{4})$/.exec(number);
   const pair = number.includes('/MU');
   const dotted = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(number);
@@ -76,6 +80,7 @@ function showRecords() {
     let found;
     if (exact) found = record.numbers.includes(query);
     else if (code) found = record.codes.includes(number.toUpperCase());
+    else if (prefix) found = record.prefix === number.toUpperCase();
     else if (mu) found = record.mu === mu[1];
     else if (pair) found = record.pairs.includes(number);
     else if (isBulletin) found = record.bulletins.includes(number);

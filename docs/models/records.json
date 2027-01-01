@@ -455,6 +455,129 @@
     "source": "https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsn8jwv/"
   },
   {
+    "id": "q2-p3243",
+    "kind": "version",
+    "models": ["Q2"],
+    "years": [2017],
+    "train": "MHI2_ER_AU276_P3243",
+    "summary": "The driver gave the full train on a 2017 Q2. The MU number is unknown.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/157"
+  },
+  {
+    "id": "q2-p4206",
+    "kind": "version",
+    "models": ["Q2"],
+    "train": "MHI2_ER_AU276_P4206",
+    "muVersion": "1171",
+    "summary": "The owner listed MU 1171 and P4206 together. The phone setup included a wireless adapter.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/112"
+  },
+  {
+    "id": "q2-p5088",
+    "kind": "version",
+    "models": ["Q2"],
+    "years": [2019],
+    "train": "MHI2_ER_AU276_P5088",
+    "muVersion": "1325",
+    "summary": "This 2019 Q2 shows MU 1325 with P5088. A second Q2 shows the same MU number with P5154.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/37"
+  },
+  {
+    "id": "q2-p5154",
+    "kind": "version",
+    "models": ["Q2"],
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AU276_P5154",
+    "muVersion": "1325",
+    "summary": "The driver reported P5154 with MU 1325 and a Virtual Cockpit. I recorded only the versions.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/93"
+  },
+  {
+    "id": "sq2-p5154",
+    "kind": "version",
+    "models": ["SQ2"],
+    "variant": "Quattro (81A)",
+    "train": "MHI2_ER_AU276_P5154",
+    "muVersion": "1325",
+    "summary": "The SQ2 owner gave the same train and MU number as a Q2 owner. Neither report establishes factory map support.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/272"
+  },
+  {
+    "id": "q2-p5510",
+    "kind": "version",
+    "models": ["Q2"],
+    "train": "MHI2_ER_AU276_P5510",
+    "muVersion": "1477",
+    "summary": "The owner listed P5510 with MU 1477. The report gives no model year.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/330"
+  },
+  {
+    "id": "q2-2022-p5515",
+    "kind": "version",
+    "models": ["Q2"],
+    "years": [2022],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AU276_P5515",
+    "muVersion": "1488",
+    "summary": "The owner gave both numbers for a European Q2 with a Virtual Cockpit.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/99#issuecomment-7950224205"
+  },
+  {
+    "id": "q2-2023-p5515",
+    "kind": "version",
+    "models": ["Q2"],
+    "years": [2023],
+    "train": "MHI2_ER_AU276_P5515",
+    "muVersion": "1488",
+    "summary": "A second owner reported P5515 with MU 1488 on a 2023 Q2. I excluded results from third-party software.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/99#issuecomment-8155401309"
+  },
+  {
+    "id": "q2-jp-p1603",
+    "kind": "version",
+    "models": ["Q2"],
+    "variant": "35 TFSI Advanced",
+    "years": [2022],
+    "region": "Japan",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_JP_AU276_P1603",
+    "muVersion": "1603",
+    "summary": "Both numbers read 1603 on this Japanese Q2 with factory navigation. Its train starts with MHI2_JP_AU276.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/73"
+  },
+  {
+    "id": "a3-8v-p4203",
+    "kind": "version",
+    "models": ["A3"],
+    "variant": "8V facelift",
+    "years": [2018],
+    "train": "MHI2_ER_AU37x_P4203",
+    "muVersion": "1168",
+    "summary": "The 2018 A3 owner listed AU37x in the software train and 1168 on the MU line.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/127"
+  },
+  {
+    "id": "a3-8v-p5089",
+    "kind": "version",
+    "models": ["A3"],
+    "variant": "8V",
+    "years": [2019],
+    "train": "MHI2_ER_AU37x_P5089",
+    "muVersion": "1326",
+    "summary": "The owner gave P5089 with MU 1326. I excluded display changes from third-party software.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/15"
+  },
+  {
+    "id": "rs3-8v-p5089",
+    "kind": "version",
+    "models": ["RS3"],
+    "variant": "8V",
+    "train": "MHI2_ER_AU37x_P5089",
+    "summary": "This RS3 has the same train as a 2019 A3. The RS3 owner did not report an MU number.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/329"
+  },
+  {
     "id": "a4-p4212",
     "kind": "version",
     "models": ["A4"],
