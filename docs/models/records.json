@@ -166,6 +166,16 @@
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343"
   },
   {
+    "id": "a6l-4026-carplay",
+    "kind": "owner",
+    "models": ["A6L"],
+    "region": "China",
+    "version": "4026",
+    "navigation": [{"system": "CarPlay", "clusterArrows": true, "clusterMap": "no-phone"}],
+    "summary": "With an iPhone connected directly to the MMI, the contributor reported arrows between the dials without a full phone map. The app and the map background were unspecified.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8281549321"
+  },
+  {
     "id": "s6-c8-hud",
     "kind": "owner",
     "models": ["S6"],

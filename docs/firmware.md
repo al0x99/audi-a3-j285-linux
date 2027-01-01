@@ -387,6 +387,7 @@ An [A6 discussion](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#is
 | What the driver reported | What reached the cluster |
 |---|---|
 | [A6 C8, 3617](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8256584343) | Audi's map stayed visible. The driver saw Android Auto guidance on the centre screen and neither the route nor arrows in the cluster. |
+| [A6L, 4026](https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8281549321) | With an iPhone connected directly to the MMI, the contributor reported [CarPlay arrows without a full phone map](https://al0x99.github.io/audi-a3-j285-linux/navigation/#q=A6L+4026&cluster=shown&map=no-phone). The reply leaves the app, wired or wireless connection and HUD open. |
 | [A6, 4397](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727) | The driver [saw turn symbols in the Virtual Cockpit and HUD](https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809) with Apple Maps on CarPlay and Google Maps on Android Auto. |
 | [2022 e-tron GT](https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72937749), 3853 to 4397 | The driver [saw Google Maps arrows on both displays](https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72934953). The post groups CarPlay and Android Auto together, so I counted one observation. |
 
