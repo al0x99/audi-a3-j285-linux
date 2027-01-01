@@ -428,6 +428,52 @@
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/"
   },
   {
+    "id": "etron-50-before-3385",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "50",
+    "years": [2021],
+    "train": "MPR3_ER_AU_P3385",
+    "mmiBuild": "33.11.2-MLB-AS-2025",
+    "mapDatabase": "EU 2021.09",
+    "summary": "Before service. The same e-tron later showed 3617 with the same map database.",
+    "source": "https://www.motor-talk.de/forum/q8-e-tron-ge-der-allgemeine-maengel-und-probleme-thread-t6638373.html?page=144#post63774348"
+  },
+  {
+    "id": "etron-50-after-3617",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "50",
+    "years": [2021],
+    "train": "MPR3_ER_AU_P3617",
+    "mmiBuild": "35.12-2110",
+    "mapDatabase": "EU 2021.09",
+    "summary": "After service. The owner reported a new MMI build and media driver. The navigation database stayed on EU 2021.09.",
+    "source": "https://www.motor-talk.de/forum/q8-e-tron-ge-der-allgemeine-maengel-und-probleme-thread-t6638373.html?page=144#post63774348"
+  },
+  {
+    "id": "a6-mpr3-p3385",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "C8 TFSI e",
+    "train": "MPR3_ER_AU_P3385",
+    "mmiBuild": "33.11.2-MLB-AS-2025",
+    "mapDatabase": "EU 2025.10",
+    "summary": "The A6 shows the same train and MMI build as the e-tron 50 before service, with a different map database.",
+    "source": "https://www.motor-talk.de/forum/infos-zum-tfsi-50e-bzw-tfsi-55e-t6616989.html?page=324#post72923087"
+  },
+  {
+    "id": "etron-55-mpr3-p3853",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "55",
+    "years": [2021],
+    "train": "MPR3_ER_AU_P3853",
+    "mmiBuild": "35.12-2151",
+    "summary": "The owner reported both the MPR3 train and the MMI build. The European package I inspected with the same four digits is MHI3.",
+    "source": "https://www.motor-talk.de/forum/themenwelt-mmi-t7421112.html?page=1#post65142470"
+  },
+  {
     "id": "etron-3695",
     "kind": "version",
     "models": ["e-tron"],

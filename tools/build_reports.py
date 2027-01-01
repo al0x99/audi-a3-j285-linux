@@ -215,9 +215,14 @@ def validate(records):
                 raise ValueError(f"Invalid version: {key}")
         if "mmiBuild" in entry:
             build = entry["mmiBuild"]
-            if (kind != "owner" or not isinstance(build, str)
+            if (kind not in {"owner", "version"} or not isinstance(build, str)
                     or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,39}", build)):
                 raise ValueError(f"Invalid MMI build: {key}")
+        if "mapDatabase" in entry:
+            maps = entry["mapDatabase"]
+            if (kind not in {"owner", "version"} or not isinstance(maps, str)
+                    or not re.fullmatch(r"[A-Z]{2,5} [0-9]{4}\.(?:0[1-9]|1[0-2])", maps)):
+                raise ValueError(f"Expected a map region and year.month: {key}")
 
 
 def detail(*values):
@@ -347,6 +352,8 @@ def row(entry, index):
         version += detail("MU " + entry["muVersion"])
     if "mmiBuild" in entry:
         version += detail("MMI " + entry["mmiBuild"])
+    if "mapDatabase" in entry:
+        version += detail("Maps " + entry["mapDatabase"])
     if "alsoAsked" in entry:
         version += detail("Also asked about " + entry["alsoAsked"])
     evidence = LABELS[kind]
