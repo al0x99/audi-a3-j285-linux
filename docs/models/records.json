@@ -1091,6 +1091,15 @@
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/50"
   },
   {
+    "id": "q3-f3-p3454",
+    "kind": "version",
+    "models": ["Q3"],
+    "variant": "F3",
+    "train": "MHI3_ER_AU_P3454",
+    "summary": "This Q3 F3 and a 2021 A3 8Y share the same software train. The Q3 driver gave no model year or phone navigation result.",
+    "source": "https://forums.ross-tech.com/index.php?threads/38216/#post-343844"
+  },
+  {
     "id": "q3-mh2p-p2711",
     "kind": "version",
     "models": ["Q3"],

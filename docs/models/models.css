@@ -53,6 +53,9 @@ figcaption { margin-top: 0; text-align: left; font-size: 1rem; color: var(--text
 #matches { color: #465563 }
 .summary a { margin-left: auto; font-size: .95rem }
 .caveat { margin-top: .6rem; max-width: 84ch }
+.caveat summary { width: fit-content; max-width: 100%; padding-block: .6rem; min-height: 2.75rem; cursor: pointer; color: #204e9d; font-weight: 550 }
+.caveat summary:hover { text-decoration: underline }
+.caveat p + p { margin-top: .6rem }
 #none { padding: 1.5rem 0; border-top: 1px solid var(--line); font-weight: 550 }
 tbody tr:target { background: #e3ecff; box-shadow: -.45rem 0 0 #2555ba; scroll-margin-block: 5rem }
 tbody th { text-wrap: balance }

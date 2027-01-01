@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map"}
+# Offer narrower choices where drivers reported several codes for one model.
+MODEL_CODES = {"A3": ("8V", "8Y"), "Q3": ("F3", "FJ"), "RS3": ("8V", "8Y", "8Y.5"), "S5": ("B9", "B9.5")}
 RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")
 TRAIN = re.compile(
     r"(?:(?:MHI2_ER_AU37x|MHI2_(?:ER|TW)_AU43x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
@@ -313,7 +315,11 @@ def row(entry, index):
     numbers = list(dict.fromkeys(value[-4:] for value in software_ids if value and value[-4:].isdigit()))
     if not index:
         numbers.extend(map(str, years))
-    attrs = f' data-models="{escape("|".join(models))}" data-numbers="{" ".join(numbers)}"'
+    filters = models
+    code = entry.get("variant", "").partition(" ")[0]
+    if index and len(models) == 1 and code in MODEL_CODES.get(models[0], ()):
+        filters = [models[0], f"{models[0]} {code}"]
+    attrs = f' data-models="{escape("|".join(filters))}" data-numbers="{" ".join(numbers)}"'
     if index:
         attrs += f' data-kind="{kind}"'
         if years:
