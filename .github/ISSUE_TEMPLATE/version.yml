@@ -1,4 +1,4 @@
-name: Installed MMI version
+name: Audi software version
 description: Add a software reading from your Audi without testing a phone route.
 title: "[MMI version] "
 body:
@@ -21,7 +21,7 @@ body:
   - type: input
     id: installed
     attributes:
-      label: Installed MMI version or full software train
+      label: Current software version or full MMI train
       description: Copy the current version shown in the car or myAudi, including letters and leading zeros. Leave out pending updates, filenames and instrument cluster versions.
       placeholder: MHI2_ER_AU43x_P5151, 4398 or 06.11.01/C
     validations:
@@ -43,3 +43,9 @@ body:
         - Other or unsure
     validations:
       required: true
+  - type: input
+    id: comparison
+    attributes:
+      label: Second reading from the same car (optional)
+      description: If you checked both myAudi and the MMI, add the other version and where you saw it. Mention if either reading was before delivery or an update. Leave out update offers.
+      placeholder: myAudi showed 06.30.01/C before delivery
