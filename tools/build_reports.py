@@ -1,8 +1,9 @@
-"""Refresh the static Audi model index and the subset about cluster navigation."""
+"""Refresh the Audi model picker, software index and cluster navigation reports."""
 
 import argparse
 import json
 import re
+from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -138,6 +139,8 @@ def validate(records):
         models = entry["models"]
         if not isinstance(models, list) or not all(isinstance(m, str) and m.strip() and "|" not in m for m in models):
             raise ValueError(f"Invalid model names: {key}")
+        if len(set(models)) != len(models):
+            raise ValueError(f"List each model only once: {key}")
         if (kind == "package") != (models == []):
             raise ValueError(f"Only package inspections omit vehicle models: {key}")
         if kind == "version" and len(models) != 1:
@@ -280,6 +283,31 @@ def phone_detail(setup, hud_fitted=None):
     return f'<small class="phone-setup"{cluster}{map_attr}{hud}>{text}</small>'
 
 
+def model_filters(entry):
+    models = entry["models"]
+    code = entry.get("variant", "").partition(" ")[0]
+    if len(models) == 1 and code in MODEL_CODES.get(models[0], ()):
+        return [models[0], f"{models[0]} {code}"]
+    return models
+
+
+def model_options(records):
+    totals: Counter[str] = Counter()
+    undated: Counter[str] = Counter()
+    years: defaultdict[str, Counter[int]] = defaultdict(Counter)
+    for entry in records:
+        # A bulletin can cover several models. Count it once under All models.
+        for model in ["", *model_filters(entry)]:
+            totals[model] += 1
+            years[model].update(entry.get("years", []))
+            if not entry.get("years"):
+                undated[model] += 1
+    for model in sorted(totals, key=str.casefold):
+        counts = json.dumps(years[model], sort_keys=True, separators=(",", ":"))
+        yield (f'            <option value="{escape(model)}" data-total="{totals[model]}" '
+               f'data-undated="{undated[model]}" data-years=\'{counts}\'>{escape(model or "All models")}</option>')
+
+
 def row(entry, index):
     key, kind = entry["id"], entry["kind"]
     models = entry["models"]
@@ -315,10 +343,7 @@ def row(entry, index):
     numbers = list(dict.fromkeys(value[-4:] for value in software_ids if value and value[-4:].isdigit()))
     if not index:
         numbers.extend(map(str, years))
-    filters = models
-    code = entry.get("variant", "").partition(" ")[0]
-    if index and len(models) == 1 and code in MODEL_CODES.get(models[0], ()):
-        filters = [models[0], f"{models[0]} {code}"]
+    filters = model_filters(entry) if index else models
     attrs = f' data-models="{escape("|".join(filters))}" data-numbers="{" ".join(numbers)}"'
     if index:
         attrs += f' data-kind="{kind}"'
@@ -389,17 +414,26 @@ def main():
     args = parser.parse_args()
     records = json.loads((DOCS / "models/records.json").read_text(encoding="utf-8"))
     validate(records)
-    for name in ("navigation", "models"):
-        index = name == "models"
-        rows = [row(r, index) for r in records
-                if index or r["kind"] in {"owner", "question"} or r.get("benchTopic") == "navigation"]
-        path = DOCS / name / "index.html"
+    for name in ("navigation", "models", "home"):
+        if name == "home":
+            path = DOCS / "index.html"
+            start, end = '<select id="model">', '</select>'
+            rows = list(model_options(records))
+        else:
+            index = name == "models"
+            path = DOCS / name / "index.html"
+            start, end = "<tbody>", "</tbody>"
+            rows = [row(r, index) for r in records
+                    if index or r["kind"] in {"owner", "question"} or r.get("benchTopic") == "navigation"]
         page = path.read_text(encoding="utf-8")
-        if page.count("<tbody>") != 1 or page.count("</tbody>") != 1:
-            raise ValueError(f"Expected one table in {path}")
-        before, body = page.split("<tbody>")
-        after = body.split("</tbody>")[1]
-        updated = before + "<tbody>\n" + "\n".join(rows) + "\n      </tbody>" + after
+        if page.count(start) != 1:
+            raise ValueError(f"Expected one {start} section in {path}")
+        before, body = page.split(start)
+        _, close, after = body.partition(end)
+        if not close:
+            raise ValueError(f"Missing {end} in {path}")
+        indent = before.rpartition("\n")[2]
+        updated = before + start + "\n" + "\n".join(rows) + "\n" + indent + end + after
         if updated != page:
             if args.check:
                 raise SystemExit(f"Run tools/build_reports.py to refresh {name}")

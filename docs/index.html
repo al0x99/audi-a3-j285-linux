@@ -1,7 +1,146 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<title>A3 cluster lab</title>
-<meta http-equiv="refresh" content="0; url=drive/">
-<a href="drive/">Open the driving demo</a>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audi MMI versions and virtual cockpit | Cluster lab</title>
+<meta name="description" content="Find MMI software by Audi model and year. Compare CarPlay and Android Auto views with driver reports and explore an A3 cluster running on Linux.">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Audi MMI and virtual cockpit">
+<meta property="og:description" content="Look up an Audi by model and year, compare phone navigation reports and try the A3 driving demo.">
+<meta property="og:image" content="https://al0x99.github.io/audi-a3-j285-linux/media/navigation.webp">
+<meta property="og:image:alt" content="An emulated A3 cluster displaying a simulated route between the dials">
+<meta property="og:url" content="https://al0x99.github.io/audi-a3-j285-linux/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="navigation/navigation.css">
+<link rel="stylesheet" href="home.css">
+<script src="home.js" defer></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="#lookup">Cluster lab</a>
+    <a href="drive/">Drive</a>
+    <a href="navigation/">Cluster views</a>
+    <a href="https://github.com/al0x99/audi-a3-j285-linux">GitHub</a>
+  </nav>
+</header>
+<main>
+  <section id="lookup" aria-labelledby="title">
+    <div>
+      <h1 id="title">Audi MMI and virtual cockpit</h1>
+      <p class="lead">Find the software other drivers reported and see what appeared between the dials.</p>
+      <div class="lookup">
+        <label hidden>Model
+          <select id="model">
+            <option value="" data-total="171" data-undated="43" data-years='{"2015":1,"2017":2,"2018":14,"2019":24,"2020":23,"2021":16,"2022":24,"2023":19,"2024":22,"2025":15,"2026":11,"2027":2}'>All models</option>
+            <option value="A1" data-total="3" data-undated="2" data-years='{"2019":1}'>A1</option>
+            <option value="A3" data-total="11" data-undated="3" data-years='{"2018":1,"2019":1,"2021":1,"2022":3,"2023":3,"2024":1,"2025":1}'>A3</option>
+            <option value="A3 8V" data-total="2" data-undated="0" data-years='{"2018":1,"2019":1}'>A3 8V</option>
+            <option value="A3 8Y" data-total="8" data-undated="3" data-years='{"2021":1,"2022":2,"2023":2,"2024":1,"2025":1}'>A3 8Y</option>
+            <option value="A4" data-total="14" data-undated="1" data-years='{"2017":1,"2018":3,"2019":1,"2020":5,"2021":3,"2022":3,"2023":2,"2024":2,"2025":1}'>A4</option>
+            <option value="A4L" data-total="1" data-undated="0" data-years='{"2019":1}'>A4L</option>
+            <option value="A5" data-total="16" data-undated="3" data-years='{"2018":3,"2019":1,"2020":4,"2021":3,"2022":3,"2023":2,"2024":2,"2025":2,"2026":1}'>A5</option>
+            <option value="A6" data-total="14" data-undated="4" data-years='{"2019":2,"2020":3,"2021":2,"2022":3,"2023":1,"2024":2,"2025":1,"2026":2}'>A6</option>
+            <option value="A6 e-tron" data-total="5" data-undated="3" data-years='{"2025":1,"2027":1}'>A6 e-tron</option>
+            <option value="A6L" data-total="1" data-undated="1" data-years='{}'>A6L</option>
+            <option value="A7" data-total="8" data-undated="1" data-years='{"2019":3,"2020":2,"2021":3,"2022":3,"2023":1,"2024":1,"2025":1}'>A7</option>
+            <option value="A8" data-total="6" data-undated="0" data-years='{"2019":2,"2020":1,"2021":3,"2022":2,"2023":1,"2024":1,"2025":1}'>A8</option>
+            <option value="e-tron" data-total="11" data-undated="1" data-years='{"2019":2,"2020":2,"2021":5,"2022":3,"2023":2}'>e-tron</option>
+            <option value="e-tron GT" data-total="6" data-undated="0" data-years='{"2022":4,"2023":4,"2024":1}'>e-tron GT</option>
+            <option value="e-tron S" data-total="2" data-undated="1" data-years='{"2022":1}'>e-tron S</option>
+            <option value="Q2" data-total="8" data-undated="3" data-years='{"2017":1,"2019":1,"2022":2,"2023":1}'>Q2</option>
+            <option value="Q3" data-total="14" data-undated="4" data-years='{"2019":3,"2020":3,"2021":2,"2022":3,"2023":2,"2024":2,"2026":3}'>Q3</option>
+            <option value="Q3 F3" data-total="3" data-undated="1" data-years='{"2019":1,"2020":1}'>Q3 F3</option>
+            <option value="Q3 FJ" data-total="3" data-undated="3" data-years='{}'>Q3 FJ</option>
+            <option value="Q4 e-tron" data-total="8" data-undated="3" data-years='{"2022":1,"2023":2,"2024":4,"2025":2,"2026":1}'>Q4 e-tron</option>
+            <option value="Q5" data-total="19" data-undated="1" data-years='{"2018":1,"2019":2,"2021":5,"2022":3,"2023":2,"2024":5,"2025":4,"2026":3}'>Q5</option>
+            <option value="Q6 e-tron" data-total="6" data-undated="2" data-years='{"2025":1,"2026":1,"2027":2}'>Q6 e-tron</option>
+            <option value="Q7" data-total="8" data-undated="0" data-years='{"2019":1,"2020":3,"2021":2,"2022":3,"2023":2,"2024":1,"2025":1}'>Q7</option>
+            <option value="Q8" data-total="7" data-undated="0" data-years='{"2019":3,"2020":3,"2021":2,"2022":2,"2023":2,"2024":1,"2025":1}'>Q8</option>
+            <option value="Q8 e-tron" data-total="4" data-undated="1" data-years='{"2024":3,"2025":1}'>Q8 e-tron</option>
+            <option value="R8" data-total="1" data-undated="0" data-years='{"2018":1,"2019":1,"2020":1}'>R8</option>
+            <option value="RS e-tron GT" data-total="2" data-undated="0" data-years='{"2022":1,"2023":1,"2024":1}'>RS e-tron GT</option>
+            <option value="RS Q8" data-total="2" data-undated="0" data-years='{"2021":1,"2022":1,"2023":2,"2024":1,"2025":1}'>RS Q8</option>
+            <option value="RS3" data-total="7" data-undated="2" data-years='{"2022":1,"2023":2,"2024":1,"2025":1,"2026":1}'>RS3</option>
+            <option value="RS3 8V" data-total="1" data-undated="1" data-years='{}'>RS3 8V</option>
+            <option value="RS3 8Y" data-total="2" data-undated="0" data-years='{"2023":1,"2024":1}'>RS3 8Y</option>
+            <option value="RS3 8Y.5" data-total="2" data-undated="1" data-years='{"2025":1}'>RS3 8Y.5</option>
+            <option value="RS4" data-total="1" data-undated="1" data-years='{}'>RS4</option>
+            <option value="RS5" data-total="6" data-undated="0" data-years='{"2020":1,"2021":2,"2022":2,"2023":3,"2024":2,"2025":1}'>RS5</option>
+            <option value="RS6" data-total="4" data-undated="0" data-years='{"2020":1,"2021":1,"2022":1,"2023":2,"2024":1,"2025":1}'>RS6</option>
+            <option value="RS7" data-total="2" data-undated="0" data-years='{"2021":1,"2022":1,"2023":1,"2024":1,"2025":1}'>RS7</option>
+            <option value="S3" data-total="2" data-undated="1" data-years='{"2022":1,"2023":1}'>S3</option>
+            <option value="S4" data-total="7" data-undated="1" data-years='{"2018":1,"2020":2,"2021":2,"2022":2,"2023":2,"2024":2,"2025":1}'>S4</option>
+            <option value="S5" data-total="12" data-undated="1" data-years='{"2018":1,"2019":1,"2020":2,"2021":2,"2022":3,"2023":2,"2024":3,"2025":2,"2026":1}'>S5</option>
+            <option value="S5 B9" data-total="2" data-undated="0" data-years='{"2018":1,"2019":1}'>S5 B9</option>
+            <option value="S5 B9.5" data-total="1" data-undated="0" data-years='{"2024":1}'>S5 B9.5</option>
+            <option value="S6" data-total="3" data-undated="0" data-years='{"2021":1,"2022":1,"2023":1,"2024":1,"2025":2}'>S6</option>
+            <option value="S6 e-tron" data-total="2" data-undated="0" data-years='{"2025":1,"2027":1}'>S6 e-tron</option>
+            <option value="S7" data-total="2" data-undated="0" data-years='{"2021":1,"2022":1,"2023":1,"2024":1,"2025":1}'>S7</option>
+            <option value="S8" data-total="2" data-undated="0" data-years='{"2021":1,"2022":1,"2023":1,"2024":1,"2025":1}'>S8</option>
+            <option value="SQ2" data-total="1" data-undated="1" data-years='{}'>SQ2</option>
+            <option value="SQ5" data-total="9" data-undated="0" data-years='{"2018":1,"2021":2,"2022":2,"2023":2,"2024":3,"2025":3,"2026":2}'>SQ5</option>
+            <option value="SQ6 e-tron" data-total="3" data-undated="0" data-years='{"2025":2,"2027":1}'>SQ6 e-tron</option>
+            <option value="SQ7" data-total="4" data-undated="1" data-years='{"2020":1,"2021":1,"2022":1,"2023":2,"2024":1,"2025":1}'>SQ7</option>
+            <option value="SQ8" data-total="2" data-undated="0" data-years='{"2021":1,"2022":1,"2023":2,"2024":1,"2025":1}'>SQ8</option>
+            <option value="SQ8 e-tron" data-total="2" data-undated="0" data-years='{"2024":2,"2025":1}'>SQ8 e-tron</option>
+            <option value="TT" data-total="3" data-undated="1" data-years='{"2018":1,"2019":2,"2020":1}'>TT</option>
+            <option value="TT RS" data-total="3" data-undated="1" data-years='{"2018":1,"2019":1,"2020":2}'>TT RS</option>
+            <option value="TTS" data-total="1" data-undated="0" data-years='{"2015":1}'>TTS</option>
+          </select>
+        </label>
+        <label hidden>Model year
+          <select id="year"><option value="">All years</option></select>
+        </label>
+        <a id="open" href="models/#lookup">View records <span aria-hidden="true">→</span></a>
+      </div>
+      <p id="coverage" role="status"></p>
+      <a class="by-version" href="models/#lookup">Search by MMI version or part number</a>
+    </div>
+    <figure>
+      <img src="media/navigation.webp" width="1280" height="480" alt="The A3 cluster at 48 km/h with a simulated right turn 40 metres ahead">
+      <figcaption>On my bench, the A3 8Y software draws the dials. A simulated phone supplies the route.</figcaption>
+    </figure>
+  </section>
+  <div class="paper">
+    <section class="examples" aria-labelledby="views">
+      <div>
+        <h2 id="views">Which map did the driver see?</h2>
+        <p>These drivers started a route on their phones. Each result describes one car and setup.</p>
+        <a href="navigation/#reports">Compare CarPlay and Android Auto</a>
+      </div>
+      <dl>
+        <div>
+          <dt><a href="navigation/#q5-031000" data-query="Q5 03.10.00/C">Q5 e-hybrid</a><span>03.10.00/C</span></dt>
+          <dd>After the driver cancelled the route, Google Maps remained available in the cluster until the car was switched off.</dd>
+        </div>
+        <div>
+          <dt><a href="navigation/#a6-3617" data-query="A6 3617">A6 C8</a><span>3617</span></dt>
+          <dd>Audi’s map stayed between the dials. Android Auto directions appeared only on the centre screen.</dd>
+        </div>
+        <div>
+          <dt><a href="navigation/#a3-4398" data-query="A3 4398">A3 8Y</a><span>4398</span></dt>
+          <dd>CarPlay showed arrows and distances in the cluster and on the windscreen. The driver saw no map.</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+</main>
+<footer>
+  <div>
+    <h2>Drive the A3</h2>
+    <p>Try the vehicle model that feeds my Linux bench. The browser demo draws its own instruments and runs without Audi firmware.</p>
+    <a href="drive/">Open the driving demo</a>
+  </div>
+  <div>
+    <h2>Behind the dials</h2>
+    <a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/firmware.md">What changed from P3853 to P4398?</a>
+    <a href="https://github.com/al0x99/audi-a3-j285-linux/blob/main/docs/results.md">See the A3 bench results</a>
+    <a href="https://github.com/al0x99/audi-a3-j285-linux/issues/new?template=version.yml">Share an MMI version on GitHub</a>
+  </div>
+  <p>Independent research. No affiliation with Audi or Apple. <a href="https://github.com/al0x99/audi-a3-j285-linux#credits-and-licence">Credits and licence</a></p>
+</footer>
+</body>
 </html>
