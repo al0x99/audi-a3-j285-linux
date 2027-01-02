@@ -2378,5 +2378,87 @@
     "muVersion": "1339",
     "summary": "A UK 2020 TT pairing P5151 with MU 1339, matching the train reported on a 2020 TT RS.",
     "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/58"
+  },
+  {
+    "id": "q7-2023-3809",
+    "kind": "version",
+    "models": ["Q7"],
+    "years": [2023],
+    "version": "3809",
+    "summary": "A 2023 Q7 with MIB3P software 3809 (CL37). Stock CarPlay cluster behaviour was not reported.",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/15"
+  },
+  {
+    "id": "q5l-cn-p3874",
+    "kind": "version",
+    "models": ["Q5L"],
+    "years": [2022],
+    "region": "China",
+    "train": "MHI3_AS_AU_P3874",
+    "summary": "A China-market 2022 Q5L running CL37 MIB3 High (H80A03557A, H26).",
+    "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/14"
+  },
+  {
+    "id": "etron-55-cn-p2711",
+    "kind": "version",
+    "models": ["e-tron"],
+    "variant": "55 (GE)",
+    "years": [2019],
+    "region": "China",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_AS_AUG35_P2711",
+    "summary": "A China-market 2019 e-tron 55 with Virtual Cockpit and factory wired and wireless CarPlay.",
+    "source": "https://github.com/fifthBro/mh2p-cluster/issues/87"
+  },
+  {
+    "id": "a6-allroad-c7-cn-p0814",
+    "kind": "version",
+    "models": ["A6"],
+    "variant": "allroad C7.5",
+    "years": [2018],
+    "region": "China",
+    "cluster": "Analogue gauges with colour DIS",
+    "train": "MHI2_CN_AU57x_P0814",
+    "muVersion": "0814",
+    "summary": "A China-market 2018 A6 allroad C7.5 with analogue dials, colour display, native cluster map and factory wired CarPlay.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/429"
+  },
+  {
+    "id": "q7-4m-er-p4212",
+    "kind": "version",
+    "models": ["Q7"],
+    "variant": "4M",
+    "years": [2018],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_ER_AUG22_P4212",
+    "muVersion": "1177",
+    "summary": "A stock 2018 Q7 4M with Virtual Cockpit and factory wired CarPlay on P4212 / MU 1177.",
+    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/140"
+  },
+  {
+    "id": "s3-8v-us-p5174",
+    "kind": "version",
+    "models": ["S3"],
+    "variant": "8V",
+    "years": [2020],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_US_AU37x_P5174",
+    "muVersion": "1450",
+    "summary": "A stock US 2020 S3 8V with Virtual Cockpit and factory wired CarPlay.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/36"
+  },
+  {
+    "id": "a4-b9-k3346",
+    "kind": "version",
+    "models": ["A4"],
+    "variant": "B9",
+    "years": [2016],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AUG22_K3346",
+    "summary": "A 2016 A4 B9 with Virtual Cockpit reported while troubleshooting a third-party modification.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/67"
   }
 ]

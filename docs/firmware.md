@@ -19,7 +19,7 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 ## Reading the model index
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **203 records across 45 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **210 records across 46 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
 
 Selecting a year hides the 48 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
 
