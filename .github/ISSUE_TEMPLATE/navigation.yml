@@ -1,6 +1,7 @@
 name: Navigation on the instrument cluster
 description: Share what appeared on each screen during a CarPlay or Android Auto route.
 title: "[Navigation] "
+labels: ["navigation-report"]
 body:
   - type: markdown
     attributes:
@@ -29,7 +30,7 @@ body:
   - type: dropdown
     id: interface
     attributes:
-      label: What handled the phone connection or cluster display?
+      label: What handled the phone connection or cluster display? (optional)
       description: Choose the setup used during this route. Report only what you already know. Leave out files and installation steps.
       multiple: true
       options:
@@ -95,7 +96,7 @@ body:
   - type: dropdown
     id: hud
     attributes:
-      label: What appeared on the head-up display (HUD)?
+      label: What appeared on the head-up display (HUD)? (optional)
       description: Compare the same turn on the windscreen. A small arrow counts. If only the large augmented reality arrow was missing, describe that below.
       options:
         - Turn direction disagreed with the cluster or centre screen
@@ -118,11 +119,11 @@ body:
   - type: input
     id: repeat
     attributes:
-      label: Did the result vary between starts?
+      label: Did the result vary between starts? (optional)
       description: If you already saw different results, give the number of starts for each. List any changes to the phone, app or add-on separately from the MMI version. No extra drive is needed.
       placeholder: I saw the turn in the cluster on all three starts. The HUD showed only the street name on one of them.
   - type: input
     id: hardware
     attributes:
-      label: Equipment, if known
+      label: Equipment, if known (optional)
       description: Note whether you have analogue dials or a Virtual Cockpit. If known, add part numbers for the MMI J794 (005F) and cluster J285 (0017) and the cluster software version. Omit serial numbers.

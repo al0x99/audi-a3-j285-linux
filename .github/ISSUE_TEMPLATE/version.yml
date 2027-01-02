@@ -1,6 +1,7 @@
 name: Audi software version
 description: Add a software reading from your Audi without testing a phone route.
 title: "[MMI version] "
+labels: ["version-report"]
 body:
   - type: markdown
     attributes:

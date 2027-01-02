@@ -33,7 +33,8 @@ figcaption { margin-top: 0; text-align: left; font-size: 1rem; color: var(--text
 #example span { padding-left: .3em }
 #lookup { padding-block: clamp(2rem, 4vw, 3.5rem); container-type: inline-size }
 #compare-3853 { scroll-margin-block: 2rem }
-.tools { display: grid; align-items: end; grid-template-columns: 1fr .75fr 1.36fr 1.69fr auto; gap: 1.25rem; margin-bottom: 2.1rem }
+.tools { display: grid; align-items: end; grid-template-columns: 1fr .75fr 1.36fr 1.69fr auto; gap: 1.25rem; margin-bottom: 1.1rem }
+.chips { margin-bottom: 1.7rem }
 .tools label { font-size: .9rem; font-weight: 600; min-width: 0 }
 .tools select, .tools input {
   display: block;
@@ -95,18 +96,17 @@ td:last-child a { display: inline-block }
   .tree strong { font-size: 1.4rem }
   .tools select, .tools input { padding-inline: .5rem }
   .tools { gap: .7rem }
-  .tools label:nth-child(4) { grid-area: 3 / 1 / 4 / -1; padding-top: .55rem }
-  .tools input { margin-top: .85rem }
-  #clear { grid-area: 3 / -2 / 4 / -1; align-self: start; padding-block: 0; min-height: 2.5rem }
+  .tools label:nth-child(4) { grid-area: 3 / 1 / 4 / -1 }
+  #clear { grid-area: 4 / 1 / 5 / -1; justify-self: start; padding-block: .5rem; min-height: 2.75rem }
   .summary h2 { font-size: 1.35rem }
 }
-@container (max-width: 22rem) {
+@container (max-width: 24rem) {
   .tree { display: block }
   .tree > div { margin-left: 0 }
   .tree > div > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; border-bottom: 1px solid #34393d; padding-block: .4rem }
   .tree > div::before, .tree > div > div::before { display: none }
   .tools { display: flex; flex-direction: column; align-items: stretch }
-  #clear { align-self: flex-start }
+  #clear { align-self: flex-start; min-height: 2.75rem }
   .summary a { margin-left: 0 }
 }
 @media (forced-colors: active) {

@@ -1,19 +1,22 @@
 <h1 align="center">Audi MMI and virtual cockpit</h1>
 
-<p align="center">Compare Audi software versions and see what drivers report between the dials. I also run an original Audi instrument cluster in QEMU on Linux.</p>
+<p align="center">Sourced Audi MMI software index, binary comparison of MIB3 CarPlay settings (P3853 vs P4398), and an original Audi A3 8Y J285 virtual cockpit running in QEMU on Linux.</p>
 
 <p align="center"><img src="docs/media/hero.webp" width="960" alt="The emulated cluster goes from the music page to navigation, pulls away to 48 km/h and shows an incoming call"></p>
 
 <p align="center">
-<a href="https://al0x99.github.io/audi-mmi-cockpit/"><b>Find your Audi by model and year</b></a> | <a href="https://al0x99.github.io/audi-mmi-cockpit/navigation/"><b>Compare navigation reports</b></a> | <a href="https://al0x99.github.io/audi-mmi-cockpit/drive/"><b>Try the driving demo</b></a><br>
+<a href="https://al0x99.github.io/audi-mmi-cockpit/"><b>Find your Audi</b></a> | <a href="https://al0x99.github.io/audi-mmi-cockpit/models/"><b>240 model records</b></a> | <a href="https://al0x99.github.io/audi-mmi-cockpit/navigation/"><b>Navigation reports</b></a> | <a href="https://al0x99.github.io/audi-mmi-cockpit/drive/"><b>Driving demo</b></a><br>
 <a href="docs/firmware.md">MMI versions</a> | <a href="docs/how-it-works.md">How it works</a> | <a href="docs/results.md">Results</a> | <a href="docs/dead-ends.md">Dead ends</a> | <a href="#try-a-pixel-check">Run a pixel check</a>
 </p>
 
-The clip shows original Audi cluster software drawing the dials, needles and menus. The map, music and call come from a simulated phone. The [browser demo](https://al0x99.github.io/audi-mmi-cockpit/drive/) uses a separately drawn dashboard. Both run without a car.
+- **Sourced version index:** [240 records across 46 Audi models](https://al0x99.github.io/audi-mmi-cockpit/models/) covering MIB2, MH2p, MIB3 (MHI3/MPR3) and PPC/PPE software trains, MU numbers, J285 cluster versions and NHTSA bulletins, downloadable as [JSON](docs/models/records.json).
+- **P3853 vs P4398 binary comparison:** side-by-side settings and binary analysis of `dio_manager`, `libairplay.so`, `tbt_renderer`, `gal` and `mcp_displaymanager`, plus a local [config reader](tools/mmi_config.py) (`Python 3.8+`).
+- **Emulated J285 cluster on Linux:** the clip above shows original Audi A3 8Y cluster firmware (`SW0088`) drawing dials, needles and menus in QEMU at 1920 × 720, fed by a simulated phone and vehicle model.
+- **Browser driving demo:** try the Python vehicle model directly in the [browser demo](https://al0x99.github.io/audi-mmi-cockpit/drive/) with a separately drawn Canvas dashboard and no Audi firmware.
 
 ## Find a version or a display result
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **210 records across 46 model names**. Each row links to its source. The index draws on driver reports, Audi publications, two package inspections and my bench. Bench results come from one cluster, [an A3 8Y unit](docs/how-it-works.md). They may not apply to other models.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **240 records across 46 model names**. Each row links to its source. The index draws on driver reports, Audi publications, two package inspections and my bench. Bench results come from one cluster, [an A3 8Y unit](docs/how-it-works.md). They may not apply to other models.
 
 | What do you have? | Where to start |
 |---|---|

@@ -6,6 +6,8 @@ const evidence = document.querySelector('#evidence');
 const table = document.querySelector('table');
 const matches = document.querySelector('#matches');
 const none = document.querySelector('#none');
+const quickChips = document.querySelector('#quick-chips');
+const chipButtons = Array.from(quickChips?.querySelectorAll('button[data-chip]') || []);
 const bulletinNumber = /^[0-9]{7}(?:\/[1-9][0-9]*)?$/;
 const mediaNumber = /^[A-Z0-9]{3}[0-9]{6}[A-Z]{1,2}$/i;
 const trainEnd = /_([PKS][0-9]{4}(?:_[0-9])?)$/i;
@@ -123,6 +125,10 @@ function showRecords() {
   table.hidden = total === 0;
   none.hidden = total > 0;
   matches.textContent = total + ' of ' + records.length;
+  const active = version.value.trim().toUpperCase();
+  for (const button of chipButtons) {
+    button.setAttribute('aria-pressed', String(active === button.dataset.chip.toUpperCase()));
+  }
 }
 
 function selectionHash() {
@@ -187,18 +193,29 @@ function followLink() {
   }
 }
 
-tools.addEventListener('input', change);
-document.querySelector('#clear').addEventListener('click', () => {
+function clearAll() {
   reset();
   change();
   model.focus();
-});
+}
+
+tools.addEventListener('input', change);
+document.querySelector('#clear').addEventListener('click', clearAll);
+document.querySelector('#none-clear')?.addEventListener('click', clearAll);
+for (const button of chipButtons) {
+  button.addEventListener('click', () => {
+    const value = button.dataset.chip;
+    version.value = version.value.trim().toUpperCase() === value.toUpperCase() ? '' : value;
+    change();
+  });
+}
 window.addEventListener('hashchange', followLink);
 for (const link of document.querySelectorAll('.tree a')) {
   const part = normalise(link.textContent).toUpperCase();
   if (mediaNumber.test(part) && identifiers.has(part)) link.href = '#compare-' + part;
 }
 tools.hidden = false;
+if (quickChips) quickChips.hidden = false;
 document.querySelector('#example').hidden = false;
 showRecords();
 followLink();

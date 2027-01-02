@@ -1,5 +1,7 @@
 """Read or compare Audi MIB3 manifests and navigation settings from local text files."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import re

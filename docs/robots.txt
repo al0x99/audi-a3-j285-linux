@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://al0x99.github.io/audi-mmi-cockpit/sitemap.xml

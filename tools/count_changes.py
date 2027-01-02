@@ -1,5 +1,7 @@
 """Count pixel changes in local PNGs or compare two recordings by filename or visible state."""
 
+from __future__ import annotations
+
 import argparse
 import csv
 import sys

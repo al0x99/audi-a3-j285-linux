@@ -5,25 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audi driving demo | Cluster lab</title>
 <meta name="description" content="Drive the vehicle model behind an emulated Audi virtual cockpit in your browser. Nothing to install.">
+<link rel="canonical" href="https://al0x99.github.io/audi-mmi-cockpit/drive/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cluster lab">
 <meta property="og:title" content="Audi driving demo in your browser">
 <meta property="og:description" content="Engine, seven gears, fuel, wind and traffic. The vehicle model behind an emulated Audi virtual cockpit.">
 <meta property="og:image" content="https://al0x99.github.io/audi-mmi-cockpit/media/drive-demo.webp">
 <meta property="og:image:alt" content="Simulated town road above a dashboard showing speed, engine speed and gear">
 <meta property="og:url" content="https://al0x99.github.io/audi-mmi-cockpit/drive/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:,">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./road.css">
 </head>
 <body>
 <main>
+  <h1 class="sr-only">Audi virtual cockpit driving demo</h1>
   <section id="road" aria-label="Simulated road">
-    <canvas id="view" aria-label="View from the driver seat"></canvas>
+    <canvas id="view" role="img" aria-label="View from the driver seat"></canvas>
     <div id="top">
       <div id="route">
         <b id="limit" aria-label="Speed limit">50</b>
         <p><strong id="place">Town</strong><span id="terrain"></span></p>
       </div>
-      <a id="source" href="https://github.com/al0x99/audi-mmi-cockpit">About the project</a>
+      <nav class="top-links" aria-label="Project">
+        <a href="../">← Cluster lab</a>
+        <a id="source" href="https://github.com/al0x99/audi-mmi-cockpit">About the project</a>
+      </nav>
     </div>
     <p id="note" role="status"></p>
     <p id="loading">Loading the vehicle model, about 10 MB…</p>

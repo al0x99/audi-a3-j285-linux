@@ -1,5 +1,7 @@
 """Refresh the Audi model picker, software index and cluster navigation reports."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -14,10 +16,17 @@ CLUSTER_MAPS = {"phone": "Phone map", "audi": "Audi map", "none": "No map", "no-
 MODEL_CODES = {"A3": ("8V", "8Y"), "Q3": ("F3", "FJ"), "RS3": ("8V", "8Y", "8Y.5"), "S5": ("B9", "B9.5")}
 RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")
 TRAIN = re.compile(
-    r"(?:(?:MHI2_(?:ER|JP|US)_AU37x|MHI2_(?:ER|TW)_AU43x|MHI2_(?:ER|CN)_AU57x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
-    r"|MHI2_ER_AUG24_S)[0-9]{4}"
-    r"|(?:MH2[pP]_ER_AUG35|MHI2_ER_AU57x)_K[0-9]{4}_[0-9]"
+    r"(?:(?:MHI2_(?:ER|JP|US|CN)_AU37x|MHI2_(?:ER|TW)_AU43x|MHI2_(?:ER|CN|US|KR)_AU57x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
+    r"|MHI2_(?:ER_AUG24|CN_AUG22|TW_AUG11)_S)[0-9]{4}"
+    r"|(?:MH2[pP]_ER_AUG35|MHI2_(?:ER|CN)_AU57x)_K[0-9]{4}_[0-9]"
 )
+ALLOWED_KEYS = {
+    "alsoAsked", "benchTopic", "bulletin", "campaign", "cluster", "clusterTarget", "family",
+    "followUp", "hudFitted", "id", "installed", "installedBelow", "installedReleases", "kind",
+    "mapDatabase", "mmiBuild", "models", "muVersion", "navigation", "packageVersion", "part",
+    "platform", "prCode", "region", "release", "releaseUncertain", "reportedIn", "revision",
+    "source", "summary", "targetVersion", "train", "variant", "version", "years",
+}
 LABELS = {
     "owner": "Owner report",
     "version": "Version only",
@@ -115,6 +124,10 @@ def validate(records):
         key = entry["id"]
         if not re.fullmatch(r"[a-z0-9-]+", key) or key in seen:
             raise ValueError(f"Invalid or duplicate record ID: {key}")
+        if entry.keys() - ALLOWED_KEYS:
+            raise ValueError(f"Unknown record fields: {key}")
+        if "variant" in entry and (not isinstance(entry["variant"], str) or not entry["variant"].strip()):
+            raise ValueError(f"Invalid variant: {key}")
         seen.add(key)
         check_source(entry["source"], key)
         kind = entry["kind"]
@@ -198,7 +211,9 @@ def validate(records):
             if ("installed" not in entry or not isinstance(target, str) or not re.fullmatch(r"[0-9]{4}", target)
                     or target in entry["installed"]):
                 raise ValueError(f"Expected a distinct four-digit bulletin target: {key}")
-        if "prCode" in entry and (kind != "bulletin" or not re.fullmatch(r"[A-Z0-9]{3}", entry["prCode"])):
+        if "prCode" in entry and (
+            kind != "bulletin" or not isinstance(entry["prCode"], str) or not re.fullmatch(r"[A-Z0-9]{3}", entry["prCode"])
+        ):
             raise ValueError(f"Invalid equipment code: {key}")
         if "train" in entry:
             train = entry["train"]

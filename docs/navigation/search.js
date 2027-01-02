@@ -9,6 +9,10 @@ const mapHint = document.querySelector('#map-hint');
 const reading = document.querySelector('#reading');
 const readingLink = reading?.querySelector('a');
 const readings = new Map(Object.entries(JSON.parse(document.querySelector('#readings')?.textContent || '{}')));
+const clearToolbar = document.querySelector('#clear-filters');
+const quickChips = document.querySelector('#quick-chips');
+const chipButtons = Array.from(quickChips?.querySelectorAll('button') || []);
+const mapSelect = document.querySelector('#map');
 
 function softwareReading(query) {
   const words = query.trim().toUpperCase().replace(/\s+/g, ' ')
@@ -95,6 +99,14 @@ function search() {
     readingLink.textContent = 'View software records for ' + (model ? model + ' ' : '') + version;
   }
   count.textContent = matches === 1 ? '1 match' : `${matches} matches`;
+  if (clearToolbar) clearToolbar.hidden = !(input.value.trim() || selected.length > 0);
+  const currentQuery = input.value.trim().toLowerCase();
+  for (const button of chipButtons) {
+    const pressed = button.dataset.map
+      ? mapSelect?.value === button.dataset.map
+      : currentQuery === (button.dataset.q || '').toLowerCase();
+    button.setAttribute('aria-pressed', String(pressed));
+  }
 }
 
 // Share only published model codes, versions and phone terms. Leave free text local.
@@ -149,13 +161,27 @@ function followLink() {
   if (valid) document.querySelector('#reports').scrollIntoView();
 }
 
-filters.hidden = false;
-input.addEventListener('input', change);
-for (const select of displays) select.addEventListener('change', change);
-empty.querySelector('button').addEventListener('click', () => {
+function clearAll() {
   reset();
   change();
   input.focus();
-});
+}
+
+filters.hidden = false;
+if (quickChips) quickChips.hidden = false;
+input.addEventListener('input', change);
+for (const select of displays) select.addEventListener('change', change);
+empty.querySelector('button').addEventListener('click', clearAll);
+clearToolbar?.addEventListener('click', clearAll);
+for (const button of chipButtons) {
+  button.addEventListener('click', () => {
+    if (button.dataset.map && mapSelect) {
+      mapSelect.value = mapSelect.value === button.dataset.map ? '' : button.dataset.map;
+    } else if (button.dataset.q) {
+      input.value = input.value.trim().toLowerCase() === button.dataset.q.toLowerCase() ? '' : button.dataset.q;
+    }
+    change();
+  });
+}
 window.addEventListener('hashchange', followLink);
 followLink();

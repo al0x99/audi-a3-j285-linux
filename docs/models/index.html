@@ -3,21 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Audi MMI by model and software version | Cluster lab</title>
-<meta name="description" content="Look up Audi MMI versions, software trains and media part numbers. Compare owner observations with package settings, bench results and Audi bulletins.">
+<title>Audi MMI versions by model (MIB2, MH2p, MIB3, MHI3, J285) | Cluster lab</title>
+<meta name="description" content="Search 240 sourced Audi MMI software trains, P3853/P4398 comparisons, MU numbers, J285 cluster versions and NHTSA bulletins across 46 models.">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:,">
+<link rel="canonical" href="https://al0x99.github.io/audi-mmi-cockpit/models/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cluster lab">
+<meta property="og:title" content="Audi MMI by model and software version">
+<meta property="og:description" content="Search 240 sourced Audi MMI software trains, MU numbers, J285 cluster readings and Audi bulletins across 46 models.">
+<meta property="og:image" content="https://al0x99.github.io/audi-mmi-cockpit/media/social.png">
+<meta property="og:image:alt" content="An emulated Audi cluster displaying a simulated route between the dials">
+<meta property="og:url" content="https://al0x99.github.io/audi-mmi-cockpit/models/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Dataset","name":"Audi MMI software versions and virtual cockpit records","description":"Sourced JSON dataset of Audi MMI software trains, MU numbers, J285 cluster software versions, CarPlay/Android Auto navigation observations and bulletins across 46 models.","url":"https://al0x99.github.io/audi-mmi-cockpit/models/","license":"https://creativecommons.org/licenses/by/4.0/","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://al0x99.github.io/audi-mmi-cockpit/models/records.json"}]}
+</script>
 <link rel="stylesheet" href="../navigation/navigation.css">
 <link rel="stylesheet" href="models.css">
 <script src="models.js" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#lookup">Skip to records</a>
 <header>
   <nav aria-label="Project">
     <a class="brand" href="../">Cluster lab</a>
-    <a href="../drive/">Drive</a>
-    <a href="../navigation/">Cluster views</a>
     <a href="#lookup" aria-current="page">Models</a>
+    <a href="../navigation/">Cluster views</a>
+    <a href="../drive/">Drive</a>
+    <a href="https://github.com/al0x99/audi-mmi-cockpit">GitHub</a>
   </nav>
 </header>
 <main>
@@ -66,6 +80,15 @@
         </label>
         <button id="clear" type="button">Reset</button>
       </div>
+      <div class="chips" id="quick-chips" hidden>
+        <span>Quick filters:</span>
+        <button type="button" data-chip="P4398" aria-pressed="false">P4398</button>
+        <button type="button" data-chip="P3853" aria-pressed="false">P3853</button>
+        <button type="button" data-chip="MHI3" aria-pressed="false">MHI3</button>
+        <button type="button" data-chip="J285" aria-pressed="false">J285</button>
+        <button type="button" data-chip="AU37x" aria-pressed="false">AU37x</button>
+        <button type="button" data-chip="06.30.01/C" aria-pressed="false">06.30.01/C</button>
+      </div>
       <div class="summary">
         <h2 id="records">Records</h2>
         <span id="matches" role="status"></span>
@@ -80,7 +103,13 @@
         <p>Use <strong>J285</strong> for instrument cluster software or <strong>J285 0253</strong> for the <a href="#us-r8-2017-j285">R8 example</a>. A four-digit search on its own excludes cluster numbers.</p>
         <p><strong>Installed</strong> is the starting version. An <strong>update target</strong> is the intended release. PR codes identify equipment.</p>
       </details>
-      <p id="none" hidden>No matching records. Try all years to include undated reports, or all models and years to include packages.</p>
+      <div id="none" hidden>
+        <p>No matching records. Try all years to include undated reports, or all models and years to include packages.</p>
+        <div class="empty-actions">
+          <button id="none-clear" type="button">Reset filters</button>
+          <a href="https://github.com/al0x99/audi-mmi-cockpit/issues/new?template=version.yml">Share an MMI version on GitHub</a>
+        </div>
+      </div>
       <table aria-labelledby="records">
         <thead><tr><th scope="col">Audi</th><th scope="col">Software or platform</th><th scope="col">What the source says</th><th scope="col">Evidence</th></tr></thead>
         <tbody>
@@ -1343,6 +1372,186 @@
         <td><a class="permalink" href="#a4-b9-k3346">MHI2_ER_AUG22_<wbr>K3346</a></td>
         <td>A 2016 A4 B9 with Virtual Cockpit reported while troubleshooting a third-party modification.</td>
         <td><a href="https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/67" aria-label="Version only for A4 B9, MHI2_ER_AUG22_K3346">Version only</a></td>
+      </tr>
+      <tr id="etron-s-2021-4397" data-models="e-tron S" data-numbers="4397" data-kind="version" data-years="2021">
+        <th scope="row">e-tron S Sportback<small>2021 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#etron-s-2021-4397">4397</a></td>
+        <td>A 2021 e-tron S Sportback on MIB3 software 4397 with Virtual Cockpit and head-up display, reported while asking about a third-party cockpit map.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/16" aria-label="Version only for e-tron S Sportback, 4397">Version only</a></td>
+      </tr>
+      <tr id="a3-jp-p3453" data-models="A3" data-numbers="3453" data-kind="version" data-train="MHI3_AS_AU_P3453">
+        <th scope="row">A3<small>Japan</small></th>
+        <td><a class="permalink" href="#a3-jp-p3453">MHI3_AS_AU_<wbr>P3453</a></td>
+        <td>A Japan-market A3 running MHI3_AS_AU_P3453, reported while asking about a Japan-to-Europe firmware conversion.</td>
+        <td><a href="https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/1027#issuecomment-6518559864" aria-label="Version only for A3, MHI3_AS_AU_P3453">Version only</a></td>
+      </tr>
+      <tr id="q4-2023-cn-p3873" data-models="Q4 e-tron" data-numbers="3873" data-kind="version" data-years="2023" data-train="MHI3_AS_AUASUV_P3873">
+        <th scope="row">Q4 e-tron 50 quattro<small>2023 · China · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q4-2023-cn-p3873">MHI3_AS_AUASUV_<wbr>P3873</a></td>
+        <td>A China-market 2023 Q4 e-tron 50 quattro with Virtual Cockpit and working Apple CarPlay, reported while asking about a third-party cockpit map. Stock cluster navigation was not described.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/84#issuecomment-8212288974" aria-label="Version only for Q4 e-tron 50 quattro, MHI3_AS_AUASUV_P3873">Version only</a></td>
+      </tr>
+      <tr id="a6-c8-us-p2539" data-models="A6" data-numbers="2539" data-kind="version" data-years="2019" data-train="MH2P_US_AUG35_P2539">
+        <th scope="row">A6 C8<small>2019 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a6-c8-us-p2539">MH2P_US_AUG35_<wbr>P2539</a></td>
+        <td>A US-market 2019 A6 C8 with Virtual Cockpit, wired CarPlay working and wireless CarPlay unavailable, reported while asking about a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/60" aria-label="Version only for A6 C8, MH2P_US_AUG35_P2539">Version only</a></td>
+      </tr>
+      <tr id="a6-c8-er-aug33-p2711" data-models="A6" data-numbers="2711" data-kind="version" data-years="2019" data-train="MH2p_ER_AUG33_P2711">
+        <th scope="row">A6 C8 40 TDI<small>2019 · EU · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a6-c8-er-aug33-p2711">MH2p_ER_AUG33_<wbr>P2711</a></td>
+        <td>A European 2019 A6 C8 40 TDI with Virtual Cockpit on the AUG33 P2711 branch, reported while checking compatibility with a third-party cockpit map.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/5" aria-label="Version only for A6 C8 40 TDI, MH2p_ER_AUG33_P2711">Version only</a></td>
+      </tr>
+      <tr id="a6-c8-2018-aug33-p2711" data-models="A6" data-numbers="2711" data-kind="version" data-years="2018" data-train="MH2p_ER_AUG33_P2711">
+        <th scope="row">A6 C8 Avant<small>2018 · Analogue dials with FIS</small></th>
+        <td><a class="permalink" href="#a6-c8-2018-aug33-p2711">MH2p_ER_AUG33_<wbr>P2711</a></td>
+        <td>A 2018 A6 C8 Avant with the small FIS display between analogue gauges on the AUG33 P2711 branch, reported while testing a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/49" aria-label="Version only for A6 C8 Avant, MH2p_ER_AUG33_P2711">Version only</a></td>
+      </tr>
+      <tr id="a7-c8-kr-p2711" data-models="A7" data-numbers="2711" data-kind="version" data-years="2020" data-train="MH2p_AS_AUG35_P2711">
+        <th scope="row">A7 C8 Sportback<small>2020 · South Korea · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a7-c8-kr-p2711">MH2p_AS_AUG35_<wbr>P2711</a></td>
+        <td>A South Korea-market 2020 A7 55 TFSI quattro Sportback with Virtual Cockpit and head-up display, reported while troubleshooting a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/69" aria-label="Version only for A7 C8 Sportback, MH2p_AS_AUG35_P2711">Version only</a></td>
+      </tr>
+      <tr id="a7-c8-kr-2678" data-models="A7" data-numbers="2678" data-kind="version" data-years="2020">
+        <th scope="row">A7 C8<small>2020 · South Korea</small></th>
+        <td><a class="permalink" href="#a7-c8-kr-2678">2678</a></td>
+        <td>A South Korea-market 2020 A7 C8 with MH2p MU version 2678, reported while requesting Korean labels for a third-party cockpit map.</td>
+        <td><a href="https://github.com/audijiJQ/AUDI_MH2P_Altscreen_Carplay-maps/issues/4" aria-label="Version only for A7 C8, 2678">Version only</a></td>
+      </tr>
+      <tr id="a7-c8-2020-p2646" data-models="A7" data-numbers="2646" data-kind="version" data-years="2020" data-codes="P2646">
+        <th scope="row">A7<small>2020</small></th>
+        <td><a class="permalink" href="#a7-c8-2020-p2646">P2646</a></td>
+        <td>A 2020 A7 on MH2p software P2646, reported while asking how to upgrade for a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/83" aria-label="Version only for A7, P2646">Version only</a></td>
+      </tr>
+      <tr id="q7-4m-er-p2711" data-models="Q7" data-numbers="2711" data-kind="version" data-years="2020" data-train="MH2p_ER_AUG35_P2711">
+        <th scope="row">Q7 4M facelift 50 TDI<small>2020 · Europe · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q7-4m-er-p2711">MH2p_ER_AUG35_<wbr>P2711</a></td>
+        <td>A European 2020 Q7 4M facelift 50 TDI with Virtual Cockpit, reported while checking compatibility with a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/63" aria-label="Version only for Q7 4M facelift 50 TDI, MH2p_ER_AUG35_P2711">Version only</a></td>
+      </tr>
+      <tr id="sq7-4m-er-p2711" data-models="SQ7" data-numbers="2711" data-kind="version" data-years="2020" data-train="MH2P_ER_AUG35_P2711">
+        <th scope="row">SQ7<small>2020</small></th>
+        <td><a class="permalink" href="#sq7-4m-er-p2711">MH2P_ER_AUG35_<wbr>P2711</a></td>
+        <td>A 2020 SQ7 running MH2P_ER_AUG35_P2711, reported while confirming compatibility with a third-party cockpit map.</td>
+        <td><a href="https://github.com/fifthBro/mh2p-cluster/issues/63#issuecomment-7651464791" aria-label="Version only for SQ7, MH2P_ER_AUG35_P2711">Version only</a></td>
+      </tr>
+      <tr id="s8-d5-p2873" data-models="S8" data-numbers="2873" data-kind="version" data-years="2020" data-codes="P2873">
+        <th scope="row">S8 D5<small>2020 · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#s8-d5-p2873">P2873</a></td>
+        <td>A 2020 S8 D5 with Virtual Cockpit and head-up display on MH2p P2873, reported while testing a third-party cockpit map with wired Android Auto.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/28" aria-label="Version only for S8 D5, P2873">Version only</a></td>
+      </tr>
+      <tr id="etron-55-us-p2873" data-models="e-tron" data-numbers="2873" data-kind="version" data-years="2019" data-train="MH2p_US_AUG35_P2873">
+        <th scope="row">e-tron 55<small>2019 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#etron-55-us-p2873">MH2p_US_AUG35_<wbr>P2873</a></td>
+        <td>A US-market 2019 e-tron 55 with 12.3-inch Virtual Cockpit and head-up display, reported while testing a third-party cockpit map with wireless CarPlay.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/25" aria-label="Version only for e-tron 55, MH2p_US_AUG35_P2873">Version only</a></td>
+      </tr>
+      <tr id="etron-55-2018-er-p2711" data-models="e-tron" data-numbers="2711" data-kind="version" data-years="2018" data-train="MH2p_ER_AUG35_P2711">
+        <th scope="row">e-tron 55<small>2018 · EU · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#etron-55-2018-er-p2711">MH2p_ER_AUG35_<wbr>P2711</a></td>
+        <td>An early EU 2018 e-tron 55 with Virtual Cockpit and head-up display, reported while troubleshooting a third-party cockpit map with wireless CarPlay.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/58" aria-label="Version only for e-tron 55, MH2p_ER_AUG35_P2711">Version only</a></td>
+      </tr>
+      <tr id="a6-c8-jp-p2711" data-models="A6" data-numbers="2711" data-kind="version" data-years="2019" data-train="MH2p_AS_AUG35_P2711">
+        <th scope="row">A6 C8<small>2019 · Japan · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a6-c8-jp-p2711">MH2p_AS_AUG35_<wbr>P2711</a></td>
+        <td>A Japan-market 2019 A6 C8 with Virtual Cockpit and no head-up display, reported while troubleshooting a third-party cockpit map with wireless CarPlay.</td>
+        <td><a href="https://github.com/CrEaK/mh2p-cluster/issues/81" aria-label="Version only for A6 C8, MH2p_AS_AUG35_P2711">Version only</a></td>
+      </tr>
+      <tr id="a5-b9-kr-p1201" data-models="A5" data-numbers="1201" data-kind="version" data-years="2019" data-train="MHI2Q_KR_AUG22_P1201" data-mu="1201">
+        <th scope="row">A5 B9 Sportback<small>2019 · South Korea · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#a5-b9-kr-p1201">MHI2Q_KR_AUG22_<wbr>P1201</a><small>MU 1201</small></td>
+        <td>An unmodified South Korea-market 2019 A5 Sportback with Virtual Cockpit, HUD and factory Android Auto, reported while requesting third-party mod support.</td>
+        <td><a href="https://github.com/kamgurgul/mib2q-carplay/issues/11" aria-label="Version only for A5 B9 Sportback, MHI2Q_KR_AUG22_P1201">Version only</a></td>
+      </tr>
+      <tr id="rs6-c7-er-k3663" data-models="RS6" data-numbers="3663" data-kind="version" data-years="2017" data-train="MHI2_ER_AU57x_K3663">
+        <th scope="row">RS6 C7<small>2017 · Europe</small></th>
+        <td><a class="permalink" href="#rs6-c7-er-k3663">MHI2_ER_AU57x_<wbr>K3663</a></td>
+        <td>A European 2017 RS6 C7 with factory HUD navigation arrows, reported while troubleshooting a third-party CarPlay cluster-map modification.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/396" aria-label="Version only for RS6 C7, MHI2_ER_AU57x_K3663">Version only</a></td>
+      </tr>
+      <tr id="rs5-b9-us-p5145" data-models="RS5" data-numbers="5145 1316" data-kind="version" data-years="2019" data-train="MHI2Q_US_AUG22_P5145" data-mu="1316">
+        <th scope="row">RS5 B9<small>2019 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#rs5-b9-us-p5145">MHI2Q_US_AUG22_<wbr>P5145</a><small>MU 1316</small></td>
+        <td>A US-market 2019 RS5 B9 with Virtual Cockpit on P5145 / MU 1316, reported while testing a third-party wireless CarPlay modification.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/129" aria-label="Version only for RS5 B9, MHI2Q_US_AUG22_P5145">Version only</a></td>
+      </tr>
+      <tr id="q5-fy-us-p5145" data-models="Q5" data-numbers="5145 1316" data-kind="version" data-years="2020" data-train="MHI2Q_US_AUG22_P5145" data-mu="1316" data-part="8W5035880E">
+        <th scope="row">Q5<small>2020 · US · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q5-fy-us-p5145">MHI2Q_US_AUG22_<wbr>P5145</a><small>8W5 035 880 E</small><small>MU 1316</small></td>
+        <td>A stock US-market 2020 Q5 with Virtual Cockpit and hardware 8W5 035 880 E, checked before installing a third-party CarPlay modification.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/67" aria-label="Version only for Q5, MHI2Q_US_AUG22_P5145">Version only</a></td>
+      </tr>
+      <tr id="q5l-cn-p1301" data-models="Q5L" data-numbers="1301" data-kind="version" data-years="2020" data-train="MHI2Q_CN_AUG22_P1301" data-mu="1301">
+        <th scope="row">Q5L<small>2020 · China · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q5l-cn-p1301">MHI2Q_CN_AUG22_<wbr>P1301</a><small>MU 1301</small></td>
+        <td>A China-market 2020 Q5L with 12.3-inch Virtual Cockpit, reported while testing a third-party wireless CarPlay modification.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/216" aria-label="Version only for Q5L, MHI2Q_CN_AUG22_P1301">Version only</a></td>
+      </tr>
+      <tr id="s5-b9-cn-k1004" data-models="S5|S5 B9" data-numbers="1004 1003" data-kind="version" data-years="2018" data-train="MHI2Q_CN_AUG22_K1004" data-mu="1003">
+        <th scope="row">S5 B9<small>2018 · China</small></th>
+        <td><a class="permalink" href="#s5-b9-cn-k1004">MHI2Q_CN_AUG22_<wbr>K1004</a><small>MU 1003</small></td>
+        <td>A China-market 2018 S5 B9 with factory B&amp;O amplifier (J525), reported while troubleshooting a third-party CarPlay spatial-audio modification.</td>
+        <td><a href="https://github.com/luka-dev/mib2q-carplay-rgi/issues/312" aria-label="Version only for S5 B9, MHI2Q_CN_AUG22_K1004">Version only</a></td>
+      </tr>
+      <tr id="a4-b9-jp-p0623" data-models="A4" data-numbers="0623" data-kind="version" data-train="MHI2_JP_AUG22_P0623">
+        <th scope="row">A4 B9<small>Japan</small></th>
+        <td><a class="permalink" href="#a4-b9-jp-p0623">MHI2_JP_AUG22_<wbr>P0623</a></td>
+        <td>A Japan-market A4 B9 on Harman MHI2 P0623, reported while testing a third-party CarPlay cluster-map trial.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/277" aria-label="Version only for A4 B9, MHI2_JP_AUG22_P0623">Version only</a></td>
+      </tr>
+      <tr id="a5-b9-ca-mhs2-p1240" data-models="A5" data-numbers="1240 0158" data-kind="version" data-years="2018" data-train="MHS2_US_AU_P1240" data-mu="0158">
+        <th scope="row">A5<small>2018 · Canada · Analogue gauges</small></th>
+        <td><a class="permalink" href="#a5-b9-ca-mhs2-p1240">MHS2_US_AU_<wbr>P1240</a><small>MU 0158</small></td>
+        <td>A stock Canada-market 2018 A5 with Delphi MHS2, factory wired CarPlay and no Virtual Cockpit, reported while requesting third-party pack support.</td>
+        <td><a href="https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/69" aria-label="Version only for A5, MHS2_US_AU_P1240">Version only</a></td>
+      </tr>
+      <tr id="q2-er-p5600" data-models="Q2" data-numbers="5600 1498" data-kind="version" data-years="2023" data-train="MHI2_ER_AU276_P5600" data-mu="1498">
+        <th scope="row">Q2 81A<small>2023 · Europe</small></th>
+        <td><a class="permalink" href="#q2-er-p5600">MHI2_ER_AU276_<wbr>P5600</a><small>MU 1498</small></td>
+        <td>A European 2023 Q2 81A on P5600 / MU 1498 with M.I.B. navactiveignore patch and OBDeleven coding, reported while checking third-party CarPlay Virtual Cockpit compatibility.</td>
+        <td><a href="https://github.com/chefranov/mhi2-au37x-carplay/issues/19" aria-label="Version only for Q2 81A, MHI2_ER_AU276_P5600">Version only</a></td>
+      </tr>
+      <tr id="s7-c7-us-p3327" data-models="S7" data-numbers="3327" data-kind="version" data-years="2017" data-train="MHI2_US_AU57x_P3327">
+        <th scope="row">S7 C7.5<small>2017 · US · Analogue gauges with colour DIS</small></th>
+        <td><a class="permalink" href="#s7-c7-us-p3327">MHI2_US_AU57x_<wbr>P3327</a></td>
+        <td>A US-market 2017 S7 C7.5 with factory navigation map between the gauges, reported while requesting third-party CarPlay cluster-map support.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/168" aria-label="Version only for S7 C7.5, MHI2_US_AU57x_P3327">Version only</a></td>
+      </tr>
+      <tr id="a6-c7-kr-p0901" data-models="A6" data-numbers="0901" data-kind="version" data-years="2018" data-train="MHI2_KR_AU57x_P0901">
+        <th scope="row">A6 C7.5<small>2018 · South Korea · Analogue gauges with colour DIS</small></th>
+        <td><a class="permalink" href="#a6-c7-kr-p0901">MHI2_KR_AU57x_<wbr>P0901</a></td>
+        <td>A South Korea-market 2018 A6 C7.5 with analogue gauges, colour DIS and factory Android Auto on the main MMI screen, reported while troubleshooting a third-party cluster-map install.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/164" aria-label="Version only for A6 C7.5, MHI2_KR_AU57x_P0901">Version only</a></td>
+      </tr>
+      <tr id="q7-4m-cn-s0038" data-models="Q7" data-numbers="0038" data-kind="version" data-years="2016" data-train="MHI2_CN_AUG22_S0038">
+        <th scope="row">Q7 4M<small>2016 · China · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#q7-4m-cn-s0038">MHI2_CN_AUG22_<wbr>S0038</a></td>
+        <td>A China-market 2016 Q7 4M with Virtual Cockpit and M.I.B. installed, reported before installing a third-party cluster-map modification.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/416" aria-label="Version only for Q7 4M, MHI2_CN_AUG22_S0038">Version only</a></td>
+      </tr>
+      <tr id="a6-c7-tw-s0011" data-models="A6" data-numbers="0011" data-kind="version" data-years="2016" data-train="MHI2_TW_AUG11_S0011">
+        <th scope="row">A6 C7.5<small>2016 · Taiwan · Analogue gauges with colour DIS</small></th>
+        <td><a class="permalink" href="#a6-c7-tw-s0011">MHI2_TW_AUG11_<wbr>S0011</a></td>
+        <td>A Taiwan-market 2016 A6 C7.5 with Harman MIB2 High and analogue dials with colour DIS, reported while testing a third-party Android Auto cluster-map modification.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/313" aria-label="Version only for A6 C7.5, MHI2_TW_AUG11_S0011">Version only</a></td>
+      </tr>
+      <tr id="s3-8v-cn-p0916" data-models="S3" data-numbers="0916" data-kind="version" data-years="2017" data-train="MHI2_CN_AU37x_P0916">
+        <th scope="row">S3 8V<small>2017 · China · Virtual Cockpit</small></th>
+        <td><a class="permalink" href="#s3-8v-cn-p0916">MHI2_CN_AU37x_<wbr>P0916</a></td>
+        <td>A China-market 2017 S3 8V with Virtual Cockpit, reported while asking about a third-party CarPlay AltScreen modification.</td>
+        <td><a href="https://github.com/chefranov/mhi2-au37x-carplay/issues/57" aria-label="Version only for S3 8V, MHI2_CN_AU37x_P0916">Version only</a></td>
+      </tr>
+      <tr id="a6-allroad-c7-cn-k1006" data-models="A6" data-numbers="1006" data-kind="version" data-years="2017" data-train="MHI2_CN_AU57x_K1006_2">
+        <th scope="row">A6 allroad C7.5<small>2017 · China · Analogue gauges with colour DIS</small></th>
+        <td><a class="permalink" href="#a6-allroad-c7-cn-k1006">MHI2_CN_AU57x_<wbr>K1006_2</a></td>
+        <td>A China-market 2017 A6 allroad C7.5 with MOST colour cluster and factory HUD (native turn arrows and lane guidance), reported while troubleshooting missing HUD arrows under a third-party CarPlay modification.</td>
+        <td><a href="https://github.com/mib2h/mib2h-cluster-map/issues/179" aria-label="Version only for A6 allroad C7.5, MHI2_CN_AU57x_K1006_2">Version only</a></td>
       </tr>
         </tbody>
       </table>
