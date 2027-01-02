@@ -19,9 +19,9 @@ This comparison covers two European MHI3 packages. It cannot tell you which soft
 
 ## Reading the model index
 
-The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **240 records across 46 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
+The [model index](https://al0x99.github.io/audi-mmi-cockpit/models/) contains **289 records across 47 model names**. A record can cover several models. The selector also offers nine more specific model codes and **All models**.
 
-Selecting a year hides the 50 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
+Selecting a year hides the 60 records with no model year. To see the three [Q3 FJ readings in myAudi](#why-do-q3-drivers-see-0203-and-0213), choose [Q3 FJ](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) and **All years**. For the two [package inspections](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=package), leave both **All models** and **All years** selected.
 
 For A3, Q3, RS3 and S5, the model selector also lists the codes that drivers used. [A3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3+8Y) includes “8Y facelift”. [RS3 8Y](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y) and [RS3 8Y.5](https://al0x99.github.io/audi-mmi-cockpit/models/#model=RS3+8Y.5) stay separate. I use the label as reported and leave records without a code under the broader model.
 
@@ -46,7 +46,7 @@ The [JSON data](models/records.json) keeps these records separate. `region` refe
 
 For bench results, `benchTopic` records whether I tested navigation or media. Only navigation tests appear in the [route table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports).
 
-**Why does P4212 also show up as 1177?** Drivers of a [2018 A4 B9](https://github.com/luka-dev/mib2q-carplay-rgi/issues/22#issuecomment-8100803780), [2018 A5 Sportback](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/35) and [2019 Q5 FY](https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80) each gave the full train [`MHI2Q_ER_AUG22_P4212`](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_ER_AUG22_P4212) and the separate software number [`MU 1177`](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MU1177). These three reports identify software only. I have no cluster route result for these cars.
+**Why does P4212 also show up as 1177?** Drivers of a [2018 A4 B9](https://github.com/luka-dev/mib2q-carplay-rgi/issues/22#issuecomment-8100803780), [2018 A5 Sportback](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/35) and [2019 Q5 FY](https://github.com/yuedizhibo/MHI2Q-CarPlay-AltScreen/issues/80) (along with later A4, Q7 and SQ5 reports) each gave the full train [`MHI2Q_ER_AUG22_P4212`](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_ER_AUG22_P4212) and the separate software number [`MU 1177`](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MU1177). All six reports identify software only. I have no cluster route result for these cars.
 
 Search for `1177` to match either field. Add `MU` to restrict the search to records with an explicit `muVersion`. I only add that field when a source gives it. In the two MHI3 manifests I checked, the MU numbers do match the last four digits of the train.
 
@@ -59,12 +59,12 @@ In the [model index](https://al0x99.github.io/audi-mmi-cockpit/models/), enter b
 | Software train | MU number | Models in these reports |
 |---|---|---|
 | [MHI2Q_CN_AUG22_P1002](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_CN_AUG22_P1002/MU1002) | 1002 | A4L |
-| [MHI2Q_CN_AUG22_K1004](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_CN_AUG22_K1004/MU1003) | 1003 | S4 |
+| [MHI2Q_CN_AUG22_K1004](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_CN_AUG22_K1004/MU1003) | 1003 | S4, S5 |
 | [MHI2Q_JP_AUG22_P1017](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2Q_JP_AUG22_P1017/MU1017) | 1017 | S4 |
-| [MHI2Q_ER_AUG22_P4212](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P4212/MU1177) | 1177 | A4, A5, Q5 |
+| [MHI2Q_ER_AUG22_P4212](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P4212/MU1177) | 1177 | A4, A5, Q5, Q7, SQ5 |
 | [MHI2Q_US_AUG22_P4246](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P4246/MU1320) | 1320 | A5, S5, Q5, SQ5 |
-| [MHI2Q_US_AUG22_P5087](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5087/MU1316) | 1316 | A5, S5, Q5, Q7 |
-| [MHI2Q_ER_AUG22_P5092](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5092/MU1329) | 1329 | A4, A5 |
+| [MHI2Q_US_AUG22_P5087](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5087/MU1316) | 1316 | A5, S5, Q5, SQ5, Q7 |
+| [MHI2Q_ER_AUG22_P5092](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5092/MU1329) | 1329 | A4, A5, S4, S5 |
 
 The [A4s on P5092](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A4&version=P5092%2FMU1329) include a [2018 car with a virtual cockpit](https://github.com/luka-dev/mib2q-carplay-rgi/issues/118) and a [2019 car with analogue gauges](https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/46). A shared software pair cannot establish which hardware is fitted or which maps the factory software can display.
 
@@ -86,7 +86,7 @@ Yes. [MU 1325](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MU1325)
 
 To compare cars, copy the train from the **5F infotainment unit**. In [one Q2 scan](https://github.com/chefranov/mhi2-au37x-carplay/issues/66), 5F shows `MHI2_ER_AU276_P5088`. The string `EV_DashBoardFPKAU37X` belongs to the **17 instrument cluster**. Using that second label to look up the MMI would point you to the wrong group.
 
-You can also search by the part before the last underscore. Compare [Q2 and SQ2 (MHI2_ER_AU276)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_ER_AU276), [a Japanese Q2 (MHI2_JP_AU276)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_JP_AU276) and [A3 and RS3 8V (MHI2_ER_AU37x)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_ER_AU37X). The [RS3 owner](https://github.com/mib2h/mib2h-cluster-map/issues/329) gave P5089 without an MU reading, so the RS3 appears under [P5089](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5089) and drops out when you add MU 1326.
+You can also search by the part before the last underscore. Compare [Q2 and SQ2 (MHI2_ER_AU276)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_ER_AU276), [a Japanese Q2 (MHI2_JP_AU276)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_JP_AU276) and [A3, S3 and RS3 8V (MHI2_ER_AU37x)](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI2_ER_AU37X). The [RS3 owner](https://github.com/mib2h/mib2h-cluster-map/issues/329) gave P5089 without an MU reading, so the RS3 appears under [P5089](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P5089) and drops out when you add MU 1326.
 
 Some owners used third-party software or adapters. I keep those cars under **Version only**. If a navigation search finds no route report, try a model and a full train, a short code or an MU number. The link to the software records keeps your model selection.
 
@@ -94,7 +94,7 @@ Some owners used third-party software or adapters. I keep those cars under **Ver
 
 The [Q2 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/104#issuecomment-7846075145) reported `MHI2_TW_AU276_P0901`. The [2018 A3 owner](https://github.com/chefranov/mhi2-au37x-carplay/issues/126) initially knew only MU 0902, then [confirmed the full train](https://github.com/chefranov/mhi2-au37x-carplay/issues/126#issuecomment-8280052317) as `MHI2_JP_AU37x_P0902`. Both the market and the code before the last underscore differ.
 
-Search [AU276](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-AU276) for the Q2 and SQ2 readings across markets. Search [AU37x](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-AU37X) for the A3 and RS3. To narrow that down, compare [two 2018 A3s](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3+8V&year=2018&version=AU37X). The [other A3](https://github.com/chefranov/mhi2-au37x-carplay/issues/127) shows P4203 and MU 1168. The train suffix alone cannot tell you the MU reading.
+Search [AU276](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-AU276) for the Q2, Q2L and SQ2 readings across markets. Search [AU37x](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-AU37X) for the A3, S3 and RS3. To narrow that down, compare [two 2018 A3s](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A3+8V&year=2018&version=AU37X). The [other A3](https://github.com/chefranov/mhi2-au37x-carplay/issues/127) shows P4203 and MU 1168. The train suffix alone cannot tell you the MU reading.
 
 ### Did the Japanese A3 show a phone map on P0902?
 
@@ -148,7 +148,7 @@ To share a comparison, select a model or evidence type and copy the address. You
 
 ### Four reports on 4803
 
-[Four records list 4803](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4803). Both A5 drivers and the Q8 e-tron 50 driver described navigation. The Q8 e-tron 55 driver confirmed only the software version. Check the app and the equipment before comparing the displays.
+[Five records list 4803](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4803), including the four cars below and an [A3 8Y Sportback driver](https://al0x99.github.io/audi-mmi-cockpit/models/#a3-4803-maps) who saw no Google Maps turns in the Virtual Cockpit. Check the app and the equipment before comparing the displays.
 
 | Car | What the driver reported |
 |---|---|
@@ -306,19 +306,19 @@ The [2019 TT Coupé](https://github.com/wrngwrld/mmi-car-customizer/issues/8) sh
 | A [2015 TTS](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/53) with `MHI2_ER_AUG24_S1068` and MU `0364` | [S1068 / MU 0364](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-S1068/MU0364) keeps the S and the leading zero. |
 | A [TT RS in Taiwan](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/2) with `MHI2_TW_AU43x_P1601` and MU `1601` | [P1601 / MU 1601](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-P1601/MU1601) records both fields. The US version mentioned in the question was a comparison. |
 
-One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1) and [again in another](https://github.com/mib2h/mib2h-cluster-map/issues/99). The dates disagree, so I counted the car once and left its year blank. All five records describe installed versions only. I have no factory navigation test for these cars.
+One other TT owner gave P5098 and MU 1339 [in one report](https://github.com/Tristar10/audi-tt-8s-altscreen/issues/1) and [again in another](https://github.com/mib2h/mib2h-cluster-map/issues/99). The dates disagree, so I counted the car once and left its year blank. All nine TT, TT RS and TTS version records describe installed versions only. I have no factory navigation test for these cars.
 
 The [2019 TT owner’s emulator report](https://github.com/wrngwrld/mmi-car-customizer/issues/8#issuecomment-8275477152) separates startup from display behaviour. The latest run showed the car and passed 19 of 19 menu transitions in that session. Some earlier sessions ended in a QNX shutdown even with the original graphics. The setup changed between runs, so the cold-start success rate is unknown. I keep this separate from [my A3 cold starts](results.md#ten-cold-starts-with-the-centre-screen).
 
 ### Does every Q3 F3 use the same MMI?
 
-No. In the [Q3 F3 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+F3), a [2019 car](https://github.com/CrEaK/mh2p-cluster/issues/13) and a [2020 car](https://github.com/CrEaK/mh2p-cluster/issues/72) have MH2p trains. [Another Q3 F3 driver](https://forums.ross-tech.com/index.php?threads/38216/#post-343844) read `MHI3_ER_AU_P3454`. The post leaves the model year open.
+No. In the [Q3 F3 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+F3), five 2019–2021 cars (including a [2019 car](https://github.com/CrEaK/mh2p-cluster/issues/13) and a [2020 car](https://github.com/CrEaK/mh2p-cluster/issues/72)) have MH2p trains. [Another Q3 F3 driver](https://forums.ross-tech.com/index.php?threads/38216/#post-343844) read `MHI3_ER_AU_P3454`. The post leaves the model year open.
 
 That [same train](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI3_ER_AU_P3454) appears in a [2021 A3 8Y question](https://github.com/aslaniar/mib3-carplay-cluster/issues/7). Neither driver confirmed a phone map between the dials. The [Q3 FJ readings](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q3+FJ) come from myAudi and use dotted numbers.
 
 ### MIB2+ on the Q3 and Q7
 
-[Search for 2718](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-2718) and the only match is the Q3. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.
+[Search for 2718](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-2718) and the matches are Q3 records. The general instructions in [Audi of America bulletin 2068233/5, page 4](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4) mention three starting versions together. The [tables for unit 005F on page 2](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=2) narrow that down. The Q3 table lists 2711, 2716 and 2718. The A6, A7, A8, e-tron, Q7 and Q8 table lists 2711 and 2716.
 
 [Search for 2873](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-2873) and both groups appear. They share the target version. For equipment code I8T, the [parts table on page 5](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=5) lists [4K0 906 961 Q](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4K0906961Q) for the Q3 and [4K0 906 961 AC](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4K0906961AC) for a group that includes the Q7. The Q7 with I8V appears under [4K0 906 961 T](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-4K0906961T). I used the [model names and years in revision 2](https://static.nhtsa.gov/odi/tsbs/2023/MC-10232046-0001.pdf#page=1) to read the sales types in revision 5. The index covers the models named in the later media table.
 
@@ -326,18 +326,20 @@ That [same train](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MHI3
 
 ### Which MH2p train ends in P2711 or P2873?
 
-I found four full trains for each suffix in owner reports. Compare the [P2711 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=version&version=2711) or [P2873 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=version&version=2873) separately from the US bulletin. The reports come from third-party display projects. I recorded the identifiers only. They cannot establish how the original display behaves.
+I found five full trains for each suffix in owner reports. Compare the [P2711 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=version&version=2711) or [P2873 reports](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=version&version=2873) separately from the US bulletin. The reports come from third-party display projects. I recorded the identifiers only. They cannot establish how the original display behaves.
 
 | Train prefix | P2711 | P2873 |
 |---|---|---|
 | `MH2p_ER_AU` | [A1 and Q3](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AU_P2711) | [Q3](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AU_P2873) |
-| `MH2p_ER_AUG35` | [A6, A7, Q8 and e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AUG35_P2711) | [A6, RS6 and Q8](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AUG35_P2873) |
-| `MH2p_AS_AUG35` | [A6 and A6L](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_AS_AUG35_P2711) | [A7 and A8](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_AS_AUG35_P2873) |
-| `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_US_AUG35_P2711) | [Q7](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_US_AUG35_P2873) |
+| `MH2p_US_AU` | — | [Q3](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_US_AU_P2873) |
+| `MH2p_ER_AUG33` | [A6](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AUG33_P2711) | — |
+| `MH2p_ER_AUG35` | [A6, A7, Q7, Q8, SQ7 and e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AUG35_P2711) | [A6, S6, RS6, S7, A8, Q8 and e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_ER_AUG35_P2873) |
+| `MH2p_AS_AUG35` | [A6, A6L, A7 and e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_AS_AUG35_P2711) | [A6L, A7 and A8](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_AS_AUG35_P2873) |
+| `MH2p_US_AUG35` | [e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_US_AUG35_P2711) | [Q7 and e-tron](https://al0x99.github.io/audi-mmi-cockpit/models/#compare-MH2P_US_AUG35_P2873) |
 
 For example, the [UK e-tron 55](https://github.com/CrEaK/mh2p-cluster/issues/3) and [US e-tron](https://github.com/CrEaK/mh2p-cluster/issues/54) both end in `P2711`. Copy the whole line to distinguish `ER` from `US`. Each link in the table matches either spelling of `MH2p` or `MH2P`. I left the MU number open for each of these readings.
 
-The [two A6 C8 reports on P2711](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A6&version=P2711&evidence=version) also differ. A 2020 Avant shows `ER`, while a 2019 A6 in China shows `AS`. Both owners used third-party display software, so I recorded the train numbers only.
+The [six A6 C8 reports on P2711](https://al0x99.github.io/audi-mmi-cockpit/models/#model=A6&version=P2711&evidence=version) also differ across `ER_AUG35`, `ER_AUG33`, `AS_AUG35` and US readings. A 2020 Avant shows `ER_AUG35`, while a 2019 A6 in China shows `AS_AUG35`. Both owners used third-party display software, so I recorded the train numbers only.
 
 The [two Q8 owners](https://al0x99.github.io/audi-mmi-cockpit/models/#model=Q8&evidence=version) reported `P2873` on a 2019 car and `P2711` on a 2020 car. Both quoted `ER` trains. In [Audi’s US bulletin](https://static.nhtsa.gov/odi/tsbs/2025/MC-11020375-0001.pdf#page=4), `2873` is an update target.
 
@@ -455,7 +457,7 @@ The [two e-tron S posts](https://al0x99.github.io/audi-mmi-cockpit/models/#compa
 
 ### Reading a phone report
 
-The [navigation table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports) has **44 rows**. It counts 39 owner reports, four open questions and one A3 bench result. Of the 39 owner reports, 38 describe 56 setups across 22 model names. The remaining [RS3 report on 4430](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4430) has a written observation only. A driver trying three apps can contribute three setups in one row.
+The [navigation table](https://al0x99.github.io/audi-mmi-cockpit/navigation/#reports) has **53 rows**. It counts 48 owner reports, four open questions and one A3 bench result. Of the 48 owner reports, 47 describe 68 setups across 22 model names. The remaining [RS3 report on 4430](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=RS3+4430) has a written observation only. A driver trying three apps can contribute three setups in one row.
 
 Each setup in `navigation` describes one combination of phone, app and observed displays. I leave a field out when the driver did not specify it.
 
@@ -477,7 +479,7 @@ To share a comparison, select the displays and use a model code, four-digit vers
 
 **Street name only** covers the [first Apple Maps result on an S6 C8](https://al0x99.github.io/audi-mmi-cockpit/navigation/#q=S6&cluster=shown&hud=street). The driver saw a turn arrow and distance between the dials. [After a January 2026 update](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73588185), the head-up display also showed arrows. I left the later cluster result open. An [RS6 driver](https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html) saw no HUD directions with either Google Maps or Apple Maps.
 
-Both drivers left the MMI version open. In the [model index](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=owner), select **Owner report** and type `unknown` to find five reports with a model year and no MMI version. The Q7 and SQ6 e-tron have app version details. The Q6 e-tron, S6 and RS6 compare HUD results. These observations leave the cause of the display change open.
+Both drivers left the MMI version open. In the [model index](https://al0x99.github.io/audi-mmi-cockpit/models/#evidence=owner), select **Owner report** and type `unknown` to find seven reports with a model year and no MMI version. The Q7 (2022), e-tron 55 and SQ6 e-tron have app version details. The Q6 e-tron, Q7 (2025), S6 and RS6 compare HUD results. These observations leave the cause of the display change open.
 
 On a [2024 S5](https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/), the owner saw Apple Maps directions in the cluster. The version screen listed `4805`, the package `MHI3_US_AU_P4805` and a separate MMI software version, `3B.24-241618`. I keep that last value in `mmiBuild`. Any of the three finds the [S5 report](https://al0x99.github.io/audi-mmi-cockpit/models/#s5-p4805). A [2023 RS5](https://al0x99.github.io/audi-mmi-cockpit/models/#rs5-p4430) has its own report on P4430.
 
@@ -518,7 +520,7 @@ I mark a pair with `followUp: true` only when the driver describes the same app 
 Binary inspection of the two packages separates turn guidance from a second CarPlay map stream:
 
 - **Turn guidance in P4398:** `dio_manager` (CarPlay iAP2 `0x5200`–`0x5204`) and `gal` (Android Auto structured navigation metadata) forward manoeuvres to `/usr/bin/tbt_renderer` on the system partition. `tbt_renderer` requests a single CarPlay stream (`DISPLAY_COMPONENT_IC`, `id=1`) and renders both the cluster (`Displayable_Native_TurnByTurn`, `34`, `1024×322` → `Cluster_Display_Subframe`) and HUD (`Displayable_Native_TurnByTurn_HUD`, `36`, `480×240` → `Virtual_Display_HUD_ETH`/`MOST`) from one scene (`tbt_navigation.iaa`) on `Layer_Map_Route_Guidance_Native`, without touching displayable `49` or `/headupdisplay`, while publishing `/guidancefocus/naviCompacts`. In P4398 `BrowserFpk` draws no HTML/SVG arrows itself: `KdkService` activates `Layer_Map_Route_Guidance` (`858×320`) and requests the KDK flap whenever a non-MIB navigation source sets `maneuverDetailView.active`. Neither `dio_manager` nor `gal` contains this path in P3853.
-- **Alternate CarPlay screen (`altScreen`) and video routing:** `libairplay.so` moves from `AirPlay/320.17.7` in P3853 (which rejects stream type `111`) to `AirPlay/450.14.2` in P4398 (which accepts stream type `111` at the session layer, including ChaCha20-Poly1305/AES-CTR encryption and native opcode `2`–`5` keep-alive). However, in P4398 `dio_manager` leaves `addAltDisplay` and `addAlternateViewAreas` unreachable (zero callers), does not import `AirPlayReceiverSessionShowUI`, `StopUI` or `CopyAltScreenURLs`, and has no hidden JSON keys beyond `enabledFeatures.altScreen`. Inside `libairplay.so`, `ScreenStreamStart` ignores `AirPlayStreamType` and binds every decoder instance to the single `Displayable_External_Smarthphone` surface (`93`). On the graphics side, `mcp_displaymanager` composites `Cluster_Display` (`1`) and `Cluster_Display_Subframe` (`80`) directly onto the LVDS `WHITE_CONNECTOR` (`1920×722`) via DRM/KMS (with no per-layer displayable whitelist, whereas `videoencoderservice` serves only virtual MOST/Ethernet displays `90`–`95`), while `layerconfig.json` defines no media or smartphone video layer on `Cluster_Display` or `Cluster_Display_Subframe`. Changing `altScreen` in `dio_manager.json` alone therefore cannot produce a second CarPlay video stream to the cluster on `MHI3_ER_AU_P4398`.
+- **Alternate CarPlay screen (`altScreen`) and video routing:** `libairplay.so` moves from `AirPlay/320.17.7` in P3853 (which rejects stream type `111`) to `AirPlay/450.14.2` in P4398 (which accepts stream type `111` at the session layer, including ChaCha20-Poly1305/AES-CTR encryption and native handling of opcodes `2`–`5`, including `KeepAliveWithBody`). However, in P4398 `dio_manager` leaves `addAltDisplay` and `addAlternateViewAreas` unreachable (zero callers), does not import `AirPlayReceiverSessionShowUI`, `StopUI` or `CopyAltScreenURLs`, and has no hidden JSON keys beyond `enabledFeatures.altScreen`. Inside `libairplay.so`, `ScreenStreamStart` ignores `AirPlayStreamType` and binds every decoder instance to the single `Displayable_External_Smarthphone` surface (`93`). On the graphics side, `mcp_displaymanager` composites `Cluster_Display` (`1`) and `Cluster_Display_Subframe` (`80`) directly onto the LVDS `WHITE_CONNECTOR` (`1920×722`) via DRM/KMS (with no per-layer displayable whitelist, whereas `videoencoderservice` serves only virtual MOST/Ethernet displays `90`–`95`), while `layerconfig.json` defines no media or smartphone video layer on `Cluster_Display` or `Cluster_Display_Subframe`. Changing `altScreen` in `dio_manager.json` alone therefore cannot produce a second CarPlay video stream to the cluster on `MHI3_ER_AU_P4398`.
 
 I used the [local comparison command](#compare-two-packages) on the two smartphone settings files from each release. It found five differences. Both video surfaces stayed at 93.
 

@@ -17,8 +17,8 @@ MODEL_CODES = {"A3": ("8V", "8Y"), "Q3": ("F3", "FJ"), "RS3": ("8V", "8Y", "8Y.5
 RELEASE = re.compile(r"[0-9]{2}\.[0-9]{2}\.[0-9]{2}(?:/[A-Z])?")
 TRAIN = re.compile(
     r"(?:(?:MHI2_(?:ER|JP|US|CN)_AU37x|MHI2_(?:ER|TW)_AU43x|MHI2_(?:ER|CN|US|KR)_AU57x|(?:[A-Z0-9]+|MH2p)(?:_[A-Z0-9]+)+)_[PK]"
-    r"|MHI2_(?:ER_AUG24|CN_AUG22|TW_AUG11)_S)[0-9]{4}"
-    r"|(?:MH2[pP]_ER_AUG35|MHI2_(?:ER|CN)_AU57x)_K[0-9]{4}_[0-9]"
+    r"|MHI2_(?:(?:ER|US)_AUG24|CN_AUG22|(?:ER|TW)_AUG11)_S)[0-9]{4}"
+    r"|(?:MH2[pP]_ER_AUG35|MHI2_(?:ER|CN)_AU57x|MHI2_US_AU37x)_K[0-9]{4}_[0-9]"
 )
 ALLOWED_KEYS = {
     "alsoAsked", "benchTopic", "bulletin", "campaign", "cluster", "clusterTarget", "family",
@@ -119,19 +119,28 @@ def has_hud_comparison(setups):
 
 
 def validate(records):
+    if not isinstance(records, list):
+        raise ValueError("Expected a JSON list of records")
     seen = set()
     for entry in records:
-        key = entry["id"]
-        if not re.fullmatch(r"[a-z0-9-]+", key) or key in seen:
+        if not isinstance(entry, dict):
+            raise ValueError("Expected each record to be a JSON object")
+        key = entry.get("id")
+        if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9-]+", key) or key in seen:
             raise ValueError(f"Invalid or duplicate record ID: {key}")
         if entry.keys() - ALLOWED_KEYS:
             raise ValueError(f"Unknown record fields: {key}")
-        if "variant" in entry and (not isinstance(entry["variant"], str) or not entry["variant"].strip()):
-            raise ValueError(f"Invalid variant: {key}")
+        for text_key in ("variant", "region", "family"):
+            if text_key in entry and (not isinstance(entry[text_key], str) or not entry[text_key].strip()):
+                raise ValueError(f"Invalid {text_key}: {key}")
         seen.add(key)
-        check_source(entry["source"], key)
-        kind = entry["kind"]
-        if kind not in LABELS or not entry["summary"].strip():
+        source = entry.get("source")
+        if not isinstance(source, str):
+            raise ValueError(f"Invalid source: {key}")
+        check_source(source, key)
+        kind = entry.get("kind")
+        summary = entry.get("summary")
+        if kind not in LABELS or not isinstance(summary, str) or not summary.strip():
             raise ValueError(f"Missing evidence for {key}")
         if kind == "bench":
             if entry.get("benchTopic") not in ("navigation", "media"):
@@ -192,7 +201,7 @@ def validate(records):
                     or entry.get("family") != "Instrument cluster" or "part" in entry or "cluster" in entry
                     or not isinstance(target, str) or not re.fullmatch(r"[0-9]{4}", target)):
                 raise ValueError(f"Keep the J285 bulletin target separate from MMI software: {key}")
-        if "part" in entry and (not isinstance(entry["part"], str)
+        if "part" in entry and (kind not in {"bulletin", "package"} or not isinstance(entry["part"], str)
                                 or not re.fullmatch(r"[A-Z0-9]{3} [0-9]{3} [0-9]{3} [A-Z]{1,2}", entry["part"])):
             raise ValueError(f"Invalid media part number: {key}")
         if "installed" in entry:
@@ -459,7 +468,10 @@ def version_index(records):
     for record in records:
         if record["kind"] != "version":
             continue
-        codes = [record.get("version")]
+        version = record.get("version")
+        codes = [version]
+        if version and len(version) == 5 and version[1:].isdigit():
+            codes.append(version[1:])
         if "release" in record:
             release = record["release"]
             codes.extend((release, release.partition("/")[0]))
@@ -486,9 +498,72 @@ def replace_block(page, path, start, end, rows):
     return before + start + "\n" + "\n".join(rows) + "\n" + indent + end + after
 
 
+def doc_counts(records):
+    nav = [r for r in records if r["kind"] in {"owner", "question"} or r.get("benchTopic") == "navigation"]
+    owners_with_setups = [r for r in nav if r["kind"] == "owner" and r.get("navigation")]
+    return {
+        "total": len(records),
+        "models": len({m for r in records for m in r["models"]}),
+        "undated": sum(1 for r in records if not r.get("years")),
+        "nav_rows": len(nav),
+        "nav_owners": sum(1 for r in nav if r["kind"] == "owner"),
+        "nav_owners_with_setups": len(owners_with_setups),
+        "nav_setups": sum(len(r["navigation"]) for r in owners_with_setups),
+        "nav_models": len({m for r in owners_with_setups for m in r["models"]}),
+    }
+
+
+def check_doc_counts(records, root=None):
+    base = root or DOCS.parent
+    c = doc_counts(records)
+    checks = (
+        ("README.md", "top nav record count",
+         re.compile(r"<b>(\d+) model records</b>"), (c["total"],)),
+        ("README.md", "bullet record/model count",
+         re.compile(r"\[(\d+) records across (\d+) Audi models\]"), (c["total"], c["models"])),
+        ("README.md", "section record/model count",
+         re.compile(r"\*\*(\d+) records across (\d+) model names\*\*"), (c["total"], c["models"])),
+        ("docs/firmware.md", "index record/model count",
+         re.compile(r"\*\*(\d+) records across (\d+) model names\*\*"), (c["total"], c["models"])),
+        ("docs/firmware.md", "undated record count",
+         re.compile(r"Selecting a year hides the (\d+) records with no model year\."), (c["undated"],)),
+        ("docs/firmware.md", "navigation table breakdown",
+         re.compile(r"has \*\*(\d+) rows\*\*\. It counts (\d+) owner reports,.*?Of the (\d+) owner reports, (\d+) describe (\d+) setups across (\d+) model names\."),
+         (c["nav_rows"], c["nav_owners"], c["nav_owners"], c["nav_owners_with_setups"], c["nav_setups"], c["nav_models"])),
+        ("docs/models/index.html", "meta description counts",
+         re.compile(r'<meta name="description" content="Search (\d+) sourced .*? across (\d+) models\.">'),
+         (c["total"], c["models"])),
+        ("docs/models/index.html", "og:description counts",
+         re.compile(r'<meta property="og:description" content="Search (\d+) sourced .*? across (\d+) models\.">'),
+         (c["total"], c["models"])),
+        ("docs/models/index.html", "JSON-LD Dataset model count",
+         re.compile(r'"@type":"Dataset".*?across (\d+) models\.'),
+         (c["models"],)),
+        (".github/ISSUE_TEMPLATE/config.yml", "contact link record count",
+         re.compile(r"across (\d+) sourced records\."),
+         (c["total"],)),
+    )
+    errors = []
+    for rel, label, pattern, expected in checks:
+        text = (base / rel).read_text(encoding="utf-8")
+        matches = list(pattern.finditer(text))
+        if len(matches) != 1:
+            errors.append(f"  {rel} ({label}): expected 1 match for count pattern, found {len(matches)}")
+            continue
+        actual = tuple(int(g) for g in matches[0].groups())
+        if actual != expected:
+            line = text.count("\n", 0, matches[0].start()) + 1
+            errors.append(f"  {rel}:{line} ({label}): found {actual}, expected {expected}")
+    if errors:
+        raise SystemExit(
+            "Stale hardcoded counts in documentation (update to match docs/models/records.json):\n"
+            + "\n".join(errors)
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if the tables are out of date")
+    parser.add_argument("--check", action="store_true", help="Fail if the tables or documented counts are out of date")
     args = parser.parse_args()
     records = json.loads((DOCS / "models/records.json").read_text(encoding="utf-8"))
     validate(records)
@@ -514,6 +589,8 @@ def main():
                 raise SystemExit(f"Run tools/build_reports.py to refresh {name}")
             path.write_text(updated, encoding="utf-8")
         print(f"{name}: {len(rows)} entries")
+    if args.check:
+        check_doc_counts(records)
 
 
 if __name__ == "__main__":

@@ -2,18 +2,31 @@
   {
     "id": "a3-4398",
     "kind": "owner",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "clusterMap": "none", "clusterArrows": true, "hudView": "arrows"}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterMap": "none",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      }
+    ],
     "summary": "Turn arrows and distances appeared in the cluster and head-up display. The owner saw no phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u9ce2f/comment/osf82x4/"
   },
   {
     "id": "a3-4572",
     "kind": "owner",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y facelift",
     "version": "4572",
     "mmiBuild": "3D.28-251200",
@@ -33,14 +46,29 @@
   {
     "id": "a3-4853",
     "kind": "owner",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
-    "years": [2025],
+    "years": [
+      2025
+    ],
     "version": "4853",
     "followUp": true,
     "navigation": [
-      {"system": "Android Auto", "app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false},
-      {"system": "Android Auto", "app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73790008"}
+      {
+        "system": "Android Auto",
+        "app": "Google Maps",
+        "appVersion": "26.x",
+        "clusterGuidance": false
+      },
+      {
+        "system": "Android Auto",
+        "app": "Google Maps",
+        "appVersion": "25.x",
+        "clusterGuidance": true,
+        "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73790008"
+      }
     ],
     "summary": "Audi navigation still showed turns when Google Maps 26.x stopped showing them. In February 2026 the same driver saw guidance again with Maps 25.x.",
     "source": "https://www.motor-talk.de/forum/google-navi-ueber-android-auto-t7914468.html?page=2#post73757752"
@@ -48,12 +76,23 @@
   {
     "id": "a1-4398",
     "kind": "owner",
-    "models": ["A1"],
+    "models": [
+      "A1"
+    ],
     "version": "4398",
     "navigation": [
-      {"app": "Google Maps", "clusterArrows": true},
-      {"app": "Apple Maps", "clusterArrows": true},
-      {"system": "CarPlay", "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531"}
+      {
+        "app": "Google Maps",
+        "clusterArrows": true
+      },
+      {
+        "app": "Apple Maps",
+        "clusterArrows": true
+      },
+      {
+        "system": "CarPlay",
+        "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73365531"
+      }
     ],
     "summary": "After moving from 3801 to 4398, the driver saw arrows and distance with Audi navigation off. A separate post mentions CarPlay without naming the app.",
     "source": "https://www.motor-talk.de/forum/mib3-mmi-bugs-t8346041.html?page=1#post73365657"
@@ -61,23 +100,48 @@
   {
     "id": "a4-4398-wired",
     "kind": "owner",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "version": "4398",
-    "navigation": [{"system": "Android Auto", "connection": "wired", "app": "Google Maps", "clusterGuidance": true, "clusterLanes": true, "hudGuidance": true}],
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "connection": "wired",
+        "app": "Google Maps",
+        "clusterGuidance": true,
+        "clusterLanes": true,
+        "hudGuidance": true
+      }
+    ],
     "summary": "The centre screen showed the route, while the cluster and head-up display gave lane and turn instructions.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html#post72992589"
   },
   {
     "id": "a4-4398-maps",
     "kind": "owner",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "version": "4398",
     "followUp": true,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "26.x", "connection": "wired", "clusterArrows": false},
-      {"app": "Google Maps", "appVersion": "25.x", "clusterArrows": true, "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73723549"}
+      {
+        "app": "Google Maps",
+        "appVersion": "26.x",
+        "connection": "wired",
+        "clusterArrows": false
+      },
+      {
+        "app": "Google Maps",
+        "appVersion": "25.x",
+        "clusterArrows": true,
+        "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73723549"
+      }
     ],
     "summary": "The driver saw no arrows while using a cable. Maps 25.x brought the arrows back. The follow-up gives no connection type for that test.",
     "source": "https://www.motor-talk.de/forum/googlemaps-auf-audi-virtual-cockpit-plus-t8391241.html?page=1#post73708144"
@@ -85,14 +149,34 @@
   {
     "id": "q7-2022-maps",
     "kind": "owner",
-    "models": ["Q7"],
-    "years": [2022],
+    "models": [
+      "Q7"
+    ],
+    "years": [
+      2022
+    ],
     "region": "US",
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x", "hudGuidance": true},
-      {"system": "Android Auto", "connection": "wireless", "version": "16.1.660414-release", "app": "Google Maps", "appVersion": "26.02.16.851972749", "clusterGuidance": false, "hudGuidance": false},
-      {"app": "Google Maps", "appVersion": "26.15.01.894202351", "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=426029942"}
+      {
+        "app": "Google Maps",
+        "appVersion": "25.x",
+        "hudGuidance": true
+      },
+      {
+        "system": "Android Auto",
+        "connection": "wireless",
+        "version": "16.1.660414-release",
+        "app": "Google Maps",
+        "appVersion": "26.02.16.851972749",
+        "clusterGuidance": false,
+        "hudGuidance": false
+      },
+      {
+        "app": "Google Maps",
+        "appVersion": "26.15.01.894202351",
+        "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=426029942"
+      }
     ],
     "summary": "Both displays lost guidance with Maps 26.02. Maps 25 restored the head-up display. The owner later reported success with 26.15 without saying which display worked again.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411593190"
@@ -100,13 +184,25 @@
   {
     "id": "q6-2025-carplay-hud",
     "kind": "owner",
-    "models": ["Q6 e-tron"],
-    "years": [2025],
+    "models": [
+      "Q6 e-tron"
+    ],
+    "years": [
+      2025
+    ],
     "version": null,
     "followUp": true,
     "navigation": [
-      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": true},
-      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": false}
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "hudGuidance": true
+      },
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "hudGuidance": false
+      }
     ],
     "summary": "Google Maps directions disappeared from the windscreen. The owner reported recent updates to both the car and iOS, without giving either version or describing the cluster.",
     "source": "https://www.reddit.com/r/etron/comments/1tda69u/google_maps_navigation_via_apple_car_play_no/"
@@ -114,12 +210,28 @@
   {
     "id": "sq6-2025-maps",
     "kind": "owner",
-    "models": ["SQ6 e-tron"],
-    "years": [2025],
+    "models": [
+      "SQ6 e-tron"
+    ],
+    "years": [
+      2025
+    ],
     "version": null,
     "navigation": [
-      {"app": "Google Maps", "appVersion": "25.x", "clusterGuidance": true, "clusterLanes": true, "hudGuidance": true},
-      {"app": "Google Maps", "appVersion": "26.x", "clusterGuidance": false, "clusterLanes": false, "hudGuidance": true}
+      {
+        "app": "Google Maps",
+        "appVersion": "25.x",
+        "clusterGuidance": true,
+        "clusterLanes": true,
+        "hudGuidance": true
+      },
+      {
+        "app": "Google Maps",
+        "appVersion": "26.x",
+        "clusterGuidance": false,
+        "clusterLanes": false,
+        "hudGuidance": true
+      }
     ],
     "summary": "With Maps 25 the driver saw turns and lane guidance on both displays. With Maps 26 the cluster lost guidance and the head-up display kept only basic directions.",
     "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=411546344"
@@ -127,30 +239,53 @@
   {
     "id": "q5-031000",
     "kind": "owner",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "e-hybrid",
-    "years": [2025],
+    "years": [
+      2025
+    ],
     "release": "03.10.00/C",
-    "navigation": [{"system": "CarPlay", "app": "Google Maps", "clusterMap": "phone", "hudGuidance": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "clusterMap": "phone",
+        "hudGuidance": true
+      }
+    ],
     "summary": "The driver started a route and selected Google Maps in the cluster. After the driver cancelled the route, the map stayed available until the car was switched off.",
     "source": "https://www.reddit.com/r/AudiQ5/comments/1vtdn7g/surprise_google_maps_on_drivers_dash_through/"
   },
   {
     "id": "q5-p4398",
     "kind": "owner",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "FY",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "region": "Europe",
     "train": "MHI3_ER_AU_P4398",
-    "navigation": [{"system": "CarPlay", "clusterArrows": true, "hudView": "arrows"}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      }
+    ],
     "summary": "The driver saw turn arrows and distances in the virtual cockpit and head-up display.",
     "source": "https://mqb.pl/en/android-auto-carplay-arrows-hud-virtual-cockpit-mib3/"
   },
   {
     "id": "a6-3617",
     "kind": "owner",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8",
     "version": "3617",
     "navigation": [
@@ -168,24 +303,43 @@
   {
     "id": "a6l-4026-carplay",
     "kind": "owner",
-    "models": ["A6L"],
+    "models": [
+      "A6L"
+    ],
     "region": "China",
     "version": "4026",
-    "navigation": [{"system": "CarPlay", "clusterArrows": true, "clusterMap": "no-phone"}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterArrows": true,
+        "clusterMap": "no-phone"
+      }
+    ],
     "summary": "With an iPhone connected directly to the MMI, the contributor reported arrows between the dials without a full phone map. The app and the map background were unspecified.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/12#issuecomment-8281549321"
   },
   {
     "id": "s6-c8-hud",
     "kind": "owner",
-    "models": ["S6"],
+    "models": [
+      "S6"
+    ],
     "variant": "C8",
-    "years": [2025],
+    "years": [
+      2025
+    ],
     "version": null,
     "followUp": true,
     "navigation": [
-      {"app": "Apple Maps", "clusterArrows": true, "hudView": "street"},
-      {"app": "Apple Maps", "hudView": "arrows"}
+      {
+        "app": "Apple Maps",
+        "clusterArrows": true,
+        "hudView": "street"
+      },
+      {
+        "app": "Apple Maps",
+        "hudView": "arrows"
+      }
     ],
     "summary": "At delivery the cluster showed an arrow and distance. The head-up display gave only the next street name. After a January 2026 update the driver also saw arrows on the windscreen.",
     "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73588185"
@@ -193,13 +347,25 @@
   {
     "id": "rs6-c8-hud",
     "kind": "owner",
-    "models": ["RS6"],
+    "models": [
+      "RS6"
+    ],
     "variant": "C8",
-    "years": [2023],
+    "years": [
+      2023
+    ],
     "version": null,
     "navigation": [
-      {"system": "CarPlay", "app": "Google Maps", "hudGuidance": false},
-      {"system": "CarPlay", "app": "Apple Maps", "hudGuidance": false}
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "hudGuidance": false
+      },
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "hudGuidance": false
+      }
     ],
     "summary": "The driver tried both apps through CarPlay and saw no directions on the head-up display. The post leaves the cluster result open.",
     "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html"
@@ -207,11 +373,21 @@
   {
     "id": "q4-p3812",
     "kind": "owner",
-    "models": ["Q4 e-tron"],
-    "years": [2023],
+    "models": [
+      "Q4 e-tron"
+    ],
+    "years": [
+      2023
+    ],
     "region": "Europe",
     "train": "MHI3_ER_AUASUV_P3812",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "audi"}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterMap": "audi"
+      }
+    ],
     "summary": "The driver could still zoom Audi’s map with the steering wheel while the phone guided the route.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/7#issuecomment-8196491707",
     "cluster": "SW1131"
@@ -219,7 +395,9 @@
   {
     "id": "q4-4373",
     "kind": "owner",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "version": "4373",
     "navigation": [
       {
@@ -236,30 +414,51 @@
   {
     "id": "q4-45-4145",
     "kind": "owner",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "variant": "45",
     "region": "France",
     "version": "4145",
-    "navigation": [{"app":"Google Maps","clusterArrows":false,"hudView":"no-arrow"}],
+    "navigation": [
+      {
+        "app": "Google Maps",
+        "clusterArrows": false,
+        "hudView": "no-arrow"
+      }
+    ],
     "summary": "The driver saw no Google Maps turn arrows in the cluster or on the windscreen. The post gives June 2024 as the start of use and leaves the model year and phone system open.",
     "source": "https://www.reddit.com/r/Audiq4/comments/1u9qhdm/q4_45_062024_latest_software_version_4145/"
   },
   {
     "id": "q4-55-4383",
     "kind": "owner",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "variant": "55 Prestige",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "version": "4383",
     "mmiBuild": "3B.24-241618",
-    "navigation": [{"clusterGuidance":true,"clusterMap":"no-phone","hudGuidance":false,"source":"https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/"}],
+    "navigation": [
+      {
+        "clusterGuidance": true,
+        "clusterMap": "no-phone",
+        "hudGuidance": false,
+        "source": "https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/pe9nzbh/"
+      }
+    ],
     "summary": "After ID.S 5.6.3 the driver saw phone directions in the cluster, without the phone map or HUD guidance. The owner grouped CarPlay and Android Auto together. The follow-up gives both versions.",
     "source": "https://www.reddit.com/r/Audiq4/comments/1wun01a/comment/phhch8o/"
   },
   {
     "id": "a5-4803",
     "kind": "owner",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "40 TFSI",
     "version": "4803",
     "navigation": [
@@ -282,7 +481,9 @@
   {
     "id": "a5-4803-maps",
     "kind": "owner",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "version": "4803",
     "navigation": [
       {
@@ -299,22 +500,38 @@
   {
     "id": "q8-etron-50-4803",
     "kind": "owner",
-    "models": ["Q8 e-tron"],
+    "models": [
+      "Q8 e-tron"
+    ],
     "variant": "50",
     "version": "4803",
     "hudFitted": false,
-    "navigation": [{"system": "CarPlay", "clusterGuidance": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterGuidance": true
+      }
+    ],
     "summary": "After moving from 4026 to 4803, the driver saw CarPlay directions in the cluster. Album covers also appeared there during CarPlay playback.",
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=7#post74177938"
   },
   {
     "id": "etron-gt-4397",
     "kind": "owner",
-    "models": ["e-tron GT"],
-    "years": [2022],
+    "models": [
+      "e-tron GT"
+    ],
+    "years": [
+      2022
+    ],
     "version": "4397",
     "navigation": [
-      {"app": "Google Maps", "clusterArrows": true, "hudView": "arrows", "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72934953"}
+      {
+        "app": "Google Maps",
+        "clusterArrows": true,
+        "hudView": "arrows",
+        "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72934953"
+      }
     ],
     "summary": "After moving from 3853 to 4397, the driver saw Google Maps turn arrows in the cluster and on the windscreen. The post mentions CarPlay and Android Auto together. It gives no separate result for either system or for the map itself.",
     "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=9#post72937749"
@@ -322,13 +539,26 @@
   {
     "id": "etron-gt-4430",
     "kind": "owner",
-    "models": ["e-tron GT"],
-    "years": [2023],
+    "models": [
+      "e-tron GT"
+    ],
+    "years": [
+      2023
+    ],
     "version": "4430",
     "navigation": [
-      {"app": "Apple Maps", "hudGuidance": true},
-      {"app": "Google Maps", "hudGuidance": true},
-      {"app": "Waze", "hudGuidance": false}
+      {
+        "app": "Apple Maps",
+        "hudGuidance": true
+      },
+      {
+        "app": "Google Maps",
+        "hudGuidance": true
+      },
+      {
+        "app": "Waze",
+        "hudGuidance": false
+      }
     ],
     "summary": "The driver saw guidance on the head-up display with Apple Maps and Google Maps. Waze gave no guidance there. The cluster view and connection were unspecified.",
     "source": "https://www.reddit.com/r/etron/comments/1pfvg50/comment/nsrnepc/"
@@ -336,46 +566,88 @@
   {
     "id": "s5-p4805",
     "kind": "owner",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "variant": "B9.5",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "region": "US",
     "train": "MHI3_US_AU_P4805",
     "mmiBuild": "3B.24-241618",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterGuidance": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterGuidance": true
+      }
+    ],
     "summary": "After a service visit the driver saw Apple Maps directions in the cluster for the first time. The report does not establish whether the cluster also showed a phone map.",
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/orw1yvc/"
   },
   {
     "id": "rs4-4398",
     "kind": "owner",
-    "models": ["RS4"],
+    "models": [
+      "RS4"
+    ],
     "version": "4398",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterMap": "no-phone", "clusterArrows": true, "clusterLanes": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterMap": "no-phone",
+        "clusterArrows": true,
+        "clusterLanes": true
+      }
+    ],
     "summary": "After a dealer visit the driver saw Apple Maps turn arrows and lane guidance in the cluster. The post rules out the Apple Maps view and leaves the background unspecified.",
     "source": "https://www.audi-sport.net/xf/threads/447358/page-3#post-3868566"
   },
   {
     "id": "rs5-p4430",
     "kind": "owner",
-    "models": ["RS5"],
+    "models": [
+      "RS5"
+    ],
     "variant": "B9.5",
-    "years": [2023],
+    "years": [
+      2023
+    ],
     "region": "US",
     "train": "MHI3_US_AU_P4430",
-    "navigation": [{"system": "CarPlay", "app": "Apple Maps", "clusterGuidance": true, "hudGuidance": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterGuidance": true,
+        "hudGuidance": true
+      }
+    ],
     "summary": "The next turn appeared inside the speedometer and on the head-up display. The driver said the overlay made the speed readout smaller.",
     "source": "https://www.reddit.com/r/Audi/comments/1y26xdr/2023_audi_rs5_b95_disable_apple_maps_navigation/"
   },
   {
     "id": "rs3-4398",
     "kind": "owner",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8Y",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "version": "4398",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps", "clusterMap": "none", "clusterArrows": true, "hudView": "arrows", "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"}
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterMap": "none",
+        "clusterArrows": true,
+        "hudView": "arrows",
+        "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=20#post73361299"
+      }
     ],
     "summary": "The driver saw Apple Maps turn arrows in the cluster and head-up display. Neither screen showed the map.",
     "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=19#post72888857"
@@ -383,9 +655,13 @@
   {
     "id": "rs3-4430",
     "kind": "owner",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8Y",
-    "years": [2023],
+    "years": [
+      2023
+    ],
     "version": "4430",
     "summary": "The owner reported navigation information in the cluster and head-up display after an update. The report leaves the map source open.",
     "source": "https://www.audizine.com/threads/mmi-update-available-for-8y-carplay-android-auto-nav-in-virtual-cockpit-and-hud.1006888/#post-15203029"
@@ -393,15 +669,38 @@
   {
     "id": "rs3-4853",
     "kind": "owner",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8Y.5",
-    "years": [2025],
+    "years": [
+      2025
+    ],
     "region": "Australia",
     "version": "4853",
     "navigation": [
-      {"system": "Android Auto", "version": "17.2.662634", "app": "Google Maps", "clusterArrows": true, "clusterLanes": true, "hudView": "arrows"},
-      {"system": "Android Auto", "version": "17.2.662634", "app": "Waze", "clusterArrows": true, "hudView": "arrows"},
-      {"system": "Android Auto", "version": "17.2.662634", "app": "TomTom GO", "clusterArrows": true, "hudView": "arrows"}
+      {
+        "system": "Android Auto",
+        "version": "17.2.662634",
+        "app": "Google Maps",
+        "clusterArrows": true,
+        "clusterLanes": true,
+        "hudView": "arrows"
+      },
+      {
+        "system": "Android Auto",
+        "version": "17.2.662634",
+        "app": "Waze",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      },
+      {
+        "system": "Android Auto",
+        "version": "17.2.662634",
+        "app": "TomTom GO",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      }
     ],
     "summary": "All three apps showed the next turn and distance in the cluster and head-up display. Google Maps also showed lane guidance on both. The driver saw no street name in the head-up display with any of the three apps.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234252"
@@ -409,12 +708,21 @@
   {
     "id": "rs3-4580-uk",
     "kind": "owner",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8Y.5",
     "region": "UK",
     "version": "4580",
     "navigation": [
-      {"system": "CarPlay", "version": "26.7.3", "app": "Waze", "appVersion": "5.29.0.0", "clusterArrows": true, "hudView": "arrows"}
+      {
+        "system": "CarPlay",
+        "version": "26.7.3",
+        "app": "Waze",
+        "appVersion": "5.29.0.0",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      }
     ],
     "summary": "The driver saw Waze arrows in the right dial and head-up display with an iPhone 16 Pro. The report gives no model year.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250141"
@@ -422,27 +730,57 @@
   {
     "id": "rs3-4580-us",
     "kind": "owner",
-    "models": ["RS3"],
-    "years": [2026],
+    "models": [
+      "RS3"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US",
     "version": "4580",
     "mmiBuild": "3D.28-252600",
-    "navigation": [{"app": "Apple Maps", "hudGuidance": true}],
+    "navigation": [
+      {
+        "app": "Apple Maps",
+        "hudGuidance": true
+      }
+    ],
     "summary": "The driver saw Apple Maps directions in the head-up display. The report leaves the cluster view and phone connection open.",
     "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15250209"
   },
   {
     "id": "a6-4397-analogue",
     "kind": "owner",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8",
-    "years": [2022],
+    "years": [
+      2022
+    ],
     "cluster": "Analogue dials",
     "version": "4397",
     "navigation": [
-      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": false, "clusterLanes": true, "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749"},
-      {"system": "CarPlay", "app": "Apple Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"},
-      {"system": "CarPlay", "app": "Google Maps", "hudView": "no-arrow", "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"}
+      {
+        "system": "Android Auto",
+        "app": "Google Maps",
+        "clusterArrows": false,
+        "clusterLanes": true,
+        "hudView": "no-arrow",
+        "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=1#post73485749"
+      },
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "hudView": "no-arrow",
+        "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"
+      },
+      {
+        "system": "CarPlay",
+        "app": "Google Maps",
+        "hudView": "no-arrow",
+        "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2"
+      }
     ],
     "summary": "With Google Maps over Android Auto, the screen between the dials showed lane arrows. The windscreen showed route text without a turn symbol. The symbol was also missing with both CarPlay apps.",
     "source": "https://www.motor-talk.de/forum/carplay-im-hud-t8336331.html?page=1"
@@ -450,12 +788,26 @@
   {
     "id": "a6-4397",
     "kind": "owner",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "cluster": "Virtual Cockpit",
     "version": "4397",
     "navigation": [
-      {"system": "CarPlay", "app": "Apple Maps", "clusterArrows": true, "hudView": "symbol", "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809"},
-      {"system": "Android Auto", "app": "Google Maps", "clusterArrows": true, "hudView": "symbol", "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809"}
+      {
+        "system": "CarPlay",
+        "app": "Apple Maps",
+        "clusterArrows": true,
+        "hudView": "symbol",
+        "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809"
+      },
+      {
+        "system": "Android Auto",
+        "app": "Google Maps",
+        "clusterArrows": true,
+        "hudView": "symbol",
+        "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72856809"
+      }
     ],
     "summary": "The owner described turn symbols in the cluster and head-up display with both apps. The full software train is unknown.",
     "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post72886727"
@@ -463,49 +815,87 @@
   {
     "id": "etron-4397-carplay",
     "kind": "owner",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "GE",
     "cluster": "Virtual Cockpit",
     "version": "4397",
-    "navigation": [{"system":"CarPlay","clusterArrows":true,"hudView":"arrows","source":"https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649"}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterArrows": true,
+        "hudView": "arrows",
+        "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73240649"
+      }
+    ],
     "summary": "The driver saw CarPlay turn arrows in the cluster and on the windscreen. The next day the driver checked the version again and corrected it to 4397. The full train and app are unknown.",
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=6#post73246025"
   },
   {
     "id": "etron-s-p4397",
     "kind": "owner",
-    "models": ["e-tron S"],
+    "models": [
+      "e-tron S"
+    ],
     "train": "MPR3_ER_AU_P4397",
     "mmiBuild": "38.24-241618",
-    "navigation": [{"system":"Android Auto","clusterGuidance":true}],
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "clusterGuidance": true
+      }
+    ],
     "summary": "In an Android Auto discussion, the driver described turn instructions and distance in the cluster. The Google Maps view was missing. The owner dated the car to December 2022 and gave no HUD result.",
     "source": "https://github.com/slzn/ScreenOnAuto-releases/issues/136#issuecomment-7998836895"
   },
   {
     "id": "a6-4014",
     "kind": "owner",
-    "models": ["A6"],
-    "years": [2024],
+    "models": [
+      "A6"
+    ],
+    "years": [
+      2024
+    ],
     "version": "4014",
-    "navigation": [{"system": "CarPlay"}],
+    "navigation": [
+      {
+        "system": "CarPlay"
+      }
+    ],
     "summary": "This driver did not see turn symbols. The equipment is unknown.",
     "source": "https://www.motor-talk.de/forum/gibt-es-die-probleme-bei-euch-auch-t6442895.html?page=286"
   },
   {
     "id": "a6-etron-waze",
     "kind": "owner",
-    "models": ["A6 e-tron"],
+    "models": [
+      "A6 e-tron"
+    ],
     "release": "06.02.01",
     "releaseUncertain": true,
-    "navigation": [{"system": "CarPlay", "app": "Waze", "clusterMap": "phone", "clusterGuidance": false, "clusterLanes": false}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "app": "Waze",
+        "clusterMap": "phone",
+        "clusterGuidance": false,
+        "clusterLanes": false
+      }
+    ],
     "summary": "The owner described a full-screen CarPlay map. In Waze, the cluster lacked lane guidance and turn instructions. The owner did not describe the centre screen.",
     "source": "https://www.reddit.com/r/etron/comments/1upx2sv/comment/ow53p93/"
   },
   {
     "id": "s5-3696",
     "kind": "version",
-    "models": ["S5"],
-    "years": [2022],
+    "models": [
+      "S5"
+    ],
+    "years": [
+      2022
+    ],
     "version": "3696",
     "summary": "The owner read 3696 on a 2022 S5. A reply points to 2079134/4. The US model table that names the S5 is in 2079133/4. The owner did not give a market or a software train.",
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/p4b4xj0/"
@@ -513,9 +903,13 @@
   {
     "id": "q4-55-4147",
     "kind": "version",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "variant": "55",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "version": "4147",
     "summary": "The driver read 4147 before considering ID.S 5.6.3. The post mentions 4151 as an expected result, without a reading after service.",
     "source": "https://www.reddit.com/r/Audiq4/comments/1wq0rm1/comment/pc0i10r/"
@@ -523,9 +917,13 @@
   {
     "id": "etron-50-before-3385",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "50",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "train": "MPR3_ER_AU_P3385",
     "mmiBuild": "33.11.2-MLB-AS-2025",
     "mapDatabase": "EU 2021.09",
@@ -535,9 +933,13 @@
   {
     "id": "etron-50-after-3617",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "50",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "train": "MPR3_ER_AU_P3617",
     "mmiBuild": "35.12-2110",
     "mapDatabase": "EU 2021.09",
@@ -547,7 +949,9 @@
   {
     "id": "a6-mpr3-p3385",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8 TFSI e",
     "train": "MPR3_ER_AU_P3385",
     "mmiBuild": "33.11.2-MLB-AS-2025",
@@ -558,9 +962,13 @@
   {
     "id": "etron-55-mpr3-p3853",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "55",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "train": "MPR3_ER_AU_P3853",
     "mmiBuild": "35.12-2151",
     "summary": "The owner reported both the MPR3 train and the MMI build. The European package I inspected with the same four digits is MHI3.",
@@ -569,9 +977,13 @@
   {
     "id": "etron-3695",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "Sportback",
-    "years": [2022],
+    "years": [
+      2022
+    ],
     "version": "3695",
     "summary": "The owner confirmed model year 2022 for the car running 3695. The forum list places 3695 under 2023.",
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550670"
@@ -579,8 +991,12 @@
   {
     "id": "etron-3801",
     "kind": "version",
-    "models": ["e-tron"],
-    "years": [2023],
+    "models": [
+      "e-tron"
+    ],
+    "years": [
+      2023
+    ],
     "version": "3801",
     "summary": "A second driver explicitly paired model year 2023 with 3801 in a post from 2022.",
     "source": "https://www.motor-talk.de/forum/e-tron-ge-firmwareuebersicht-t7346301.html?page=2#post64550911"
@@ -588,7 +1004,9 @@
   {
     "id": "sq7-4430",
     "kind": "version",
-    "models": ["SQ7"],
+    "models": [
+      "SQ7"
+    ],
     "version": "4430",
     "summary": "An SQ7 owner reported 4430 after an MMI update. The post gives no model year, market or software train. It does not identify a navigation app.",
     "source": "https://www.reddit.com/r/Audi/comments/1u6lwa0/comment/oziyvc6/"
@@ -596,7 +1014,9 @@
   {
     "id": "q3-app-020200",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "FJ",
     "release": "02.02.00/A",
     "reportedIn": "myAudi",
@@ -606,7 +1026,9 @@
   {
     "id": "q3-app-020300",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "FJ",
     "release": "02.03.00/A",
     "reportedIn": "myAudi",
@@ -616,7 +1038,9 @@
   {
     "id": "q3-app-021300",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "FJ",
     "release": "02.13.00/A",
     "reportedIn": "myAudi",
@@ -626,7 +1050,9 @@
   {
     "id": "a6-etron-app-063001",
     "kind": "version",
-    "models": ["A6 e-tron"],
+    "models": [
+      "A6 e-tron"
+    ],
     "release": "06.30.01/C",
     "reportedIn": "myAudi",
     "summary": "The driver saw this version in myAudi before collecting the A6 e-tron. There is no reading from the car in that post.",
@@ -635,7 +1061,9 @@
   {
     "id": "s5-app-063001",
     "kind": "version",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "release": "06.30.01/C",
     "reportedIn": "myAudi",
     "summary": "The S5 was still awaiting delivery. Its owner read this version under Software update in myAudi.",
@@ -644,9 +1072,13 @@
   {
     "id": "q6-sportback-063001",
     "kind": "version",
-    "models": ["Q6 e-tron"],
+    "models": [
+      "Q6 e-tron"
+    ],
     "variant": "Sportback quattro",
-    "years": [2027],
+    "years": [
+      2027
+    ],
     "release": "06.30.01/C",
     "summary": "The driver reported this version after collecting a model year 2027 Q6 Sportback. The post does not say where the driver read it.",
     "source": "https://www.motor-talk.de/forum/automatische-rekuperation-setzt-sich-zurueck-t8709386.html#post75841376"
@@ -654,7 +1086,9 @@
   {
     "id": "q6-quattro-063001",
     "kind": "version",
-    "models": ["Q6 e-tron"],
+    "models": [
+      "Q6 e-tron"
+    ],
     "variant": "quattro",
     "release": "06.30.01/C",
     "summary": "A second Q6 driver reported this version after delivery. The post gives no model year or reading source.",
@@ -663,8 +1097,12 @@
   {
     "id": "q5-pending-ota",
     "kind": "version",
-    "models": ["Q5"],
-    "years": [2026],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2026
+    ],
     "release": "06.02.01",
     "reportedIn": "MMI",
     "summary": "The driver saw 06.02.01 in the car. An offer for 06.11.01 appeared, but the driver could not complete the update.",
@@ -673,8 +1111,12 @@
   {
     "id": "q5-060201c",
     "kind": "version",
-    "models": ["Q5"],
-    "years": [2026],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2026
+    ],
     "release": "06.02.01/C",
     "summary": "This Q5 owner included the /C suffix when reporting CarPlay disconnections. The report gives no cluster view.",
     "source": "https://www.reddit.com/r/Audi/comments/1tq3zfm/2026_audi_q5_mmi_version/"
@@ -682,8 +1124,12 @@
   {
     "id": "sq5-060201c",
     "kind": "version",
-    "models": ["SQ5"],
-    "years": [2026],
+    "models": [
+      "SQ5"
+    ],
+    "years": [
+      2026
+    ],
     "region": "Canada",
     "release": "06.02.01/C",
     "summary": "An SQ5 driver in Canada reported this version while discussing phone connectivity. The driver gave no navigation result.",
@@ -692,8 +1138,12 @@
   {
     "id": "q6-061101",
     "kind": "version",
-    "models": ["Q6 e-tron"],
-    "years": [2026],
+    "models": [
+      "Q6 e-tron"
+    ],
+    "years": [
+      2026
+    ],
     "release": "06.11.01",
     "summary": "The owner reported receiving 06.11.01 over the air. The comment gives no suffix, market or navigation result.",
     "source": "https://www.reddit.com/r/AudiQ6/comments/1xhizes/comment/19rscepmhd4o4/"
@@ -701,9 +1151,13 @@
   {
     "id": "q8-etron-55-4803",
     "kind": "version",
-    "models": ["Q8 e-tron"],
+    "models": [
+      "Q8 e-tron"
+    ],
     "variant": "55",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "region": "Germany",
     "version": "4803",
     "summary": "The owner confirmed 4803 after reporting a problem with saved shortcuts. The post gives no navigation result.",
@@ -712,9 +1166,13 @@
   {
     "id": "tt-2019-p5098",
     "kind": "version",
-    "models": ["TT"],
+    "models": [
+      "TT"
+    ],
     "variant": "Coupé 8S 45 TFSI quattro",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "train": "MHI2_ER_AU43x_P5098",
     "muVersion": "1339",
     "summary": "The driver gave MU 1339 with P5098 on a 2019 TT. The same MU number appears with a different train on a TT RS.",
@@ -723,7 +1181,9 @@
   {
     "id": "tt-8s-p5098",
     "kind": "version",
-    "models": ["TT"],
+    "models": [
+      "TT"
+    ],
     "variant": "8S",
     "region": "Europe",
     "train": "MHI2_ER_AU43x_P5098",
@@ -734,8 +1194,12 @@
   {
     "id": "tt-rs-p5151",
     "kind": "version",
-    "models": ["TT RS"],
-    "years": [2020],
+    "models": [
+      "TT RS"
+    ],
+    "years": [
+      2020
+    ],
     "train": "MHI2_ER_AU43x_P5151",
     "muVersion": "1339",
     "summary": "This 2020 TT RS pairs MU 1339 with P5151. The driver also listed an adapter version, which I excluded.",
@@ -744,7 +1208,9 @@
   {
     "id": "tt-rs-tw-p1601",
     "kind": "version",
-    "models": ["TT RS"],
+    "models": [
+      "TT RS"
+    ],
     "variant": "8S",
     "region": "Taiwan",
     "train": "MHI2_TW_AU43x_P1601",
@@ -755,8 +1221,12 @@
   {
     "id": "tts-s1068",
     "kind": "version",
-    "models": ["TTS"],
-    "years": [2015],
+    "models": [
+      "TTS"
+    ],
+    "years": [
+      2015
+    ],
     "train": "MHI2_ER_AUG24_S1068",
     "muVersion": "0364",
     "summary": "The owner listed S1068 as the train suffix and 0364 as the MU reading. The leading zero is part of the display value.",
@@ -765,8 +1235,12 @@
   {
     "id": "q2-p3243",
     "kind": "version",
-    "models": ["Q2"],
-    "years": [2017],
+    "models": [
+      "Q2"
+    ],
+    "years": [
+      2017
+    ],
     "train": "MHI2_ER_AU276_P3243",
     "summary": "The driver gave the full train on a 2017 Q2. The MU number is unknown.",
     "source": "https://github.com/mib2h/mib2h-cluster-map/issues/157"
@@ -774,7 +1248,9 @@
   {
     "id": "q2-p4206",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "train": "MHI2_ER_AU276_P4206",
     "muVersion": "1171",
     "summary": "The owner listed MU 1171 and P4206 together. The phone setup included a wireless adapter.",
@@ -783,8 +1259,12 @@
   {
     "id": "q2-p5088",
     "kind": "version",
-    "models": ["Q2"],
-    "years": [2019],
+    "models": [
+      "Q2"
+    ],
+    "years": [
+      2019
+    ],
     "train": "MHI2_ER_AU276_P5088",
     "muVersion": "1325",
     "summary": "This 2019 Q2 shows MU 1325 with P5088. A second Q2 shows the same MU number with P5154.",
@@ -793,7 +1273,9 @@
   {
     "id": "q2-p5154",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2_ER_AU276_P5154",
     "muVersion": "1325",
@@ -803,7 +1285,9 @@
   {
     "id": "sq2-p5154",
     "kind": "version",
-    "models": ["SQ2"],
+    "models": [
+      "SQ2"
+    ],
     "variant": "Quattro (81A)",
     "train": "MHI2_ER_AU276_P5154",
     "muVersion": "1325",
@@ -813,7 +1297,9 @@
   {
     "id": "q2-p5510",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "train": "MHI2_ER_AU276_P5510",
     "muVersion": "1477",
     "summary": "The owner listed P5510 with MU 1477. The report gives no model year.",
@@ -822,8 +1308,12 @@
   {
     "id": "q2-2022-p5515",
     "kind": "version",
-    "models": ["Q2"],
-    "years": [2022],
+    "models": [
+      "Q2"
+    ],
+    "years": [
+      2022
+    ],
     "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_ER_AU276_P5515",
@@ -834,8 +1324,12 @@
   {
     "id": "q2-2023-p5515",
     "kind": "version",
-    "models": ["Q2"],
-    "years": [2023],
+    "models": [
+      "Q2"
+    ],
+    "years": [
+      2023
+    ],
     "train": "MHI2_ER_AU276_P5515",
     "muVersion": "1488",
     "summary": "A second owner reported P5515 with MU 1488 on a 2023 Q2. I excluded results from third-party software.",
@@ -844,9 +1338,13 @@
   {
     "id": "q2-jp-p1603",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "variant": "35 TFSI Advanced",
-    "years": [2022],
+    "years": [
+      2022
+    ],
     "region": "Japan",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_JP_AU276_P1603",
@@ -857,7 +1355,9 @@
   {
     "id": "q2-tw-p0901",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "train": "MHI2_TW_AU276_P0901",
     "summary": "The Q2 owner gave the full TW train. The report does not list a separate MU reading.",
     "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/104#issuecomment-7846075145"
@@ -865,9 +1365,13 @@
   {
     "id": "a3-8v-jp-p0902",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8V Sedan",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Japan",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_JP_AU37x_P0902",
@@ -878,9 +1382,13 @@
   {
     "id": "a3-8v-p4203",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8V facelift",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "train": "MHI2_ER_AU37x_P4203",
     "muVersion": "1168",
     "summary": "The 2018 A3 owner listed AU37x in the software train and 1168 on the MU line.",
@@ -889,9 +1397,13 @@
   {
     "id": "a3-8v-p5089",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8V",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "train": "MHI2_ER_AU37x_P5089",
     "muVersion": "1326",
     "summary": "The owner gave P5089 with MU 1326. I excluded display changes from third-party software.",
@@ -900,7 +1412,9 @@
   {
     "id": "rs3-8v-p5089",
     "kind": "version",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8V",
     "train": "MHI2_ER_AU37x_P5089",
     "summary": "This RS3 has the same train as a 2019 A3. The RS3 owner did not report an MU number.",
@@ -909,8 +1423,12 @@
   {
     "id": "a4l-cn-p1002",
     "kind": "version",
-    "models": ["A4L"],
-    "years": [2019],
+    "models": [
+      "A4L"
+    ],
+    "years": [
+      2019
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_CN_AUG22_P1002",
@@ -921,7 +1439,9 @@
   {
     "id": "s4-cn-k1004",
     "kind": "version",
-    "models": ["S4"],
+    "models": [
+      "S4"
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_CN_AUG22_K1004",
@@ -932,9 +1452,13 @@
   {
     "id": "s4-jp-p1017",
     "kind": "version",
-    "models": ["S4"],
+    "models": [
+      "S4"
+    ],
     "variant": "B9",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_JP_AUG22_P1017",
     "muVersion": "1017",
@@ -944,9 +1468,13 @@
   {
     "id": "a4-p4212",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P4212",
     "muVersion": "1177",
@@ -956,9 +1484,13 @@
   {
     "id": "a5-p4212",
     "kind": "version",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "B9 Sportback",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "UK",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P4212",
@@ -969,9 +1501,13 @@
   {
     "id": "q5-p4212",
     "kind": "version",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "FY",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P4212",
     "muVersion": "1177",
@@ -981,9 +1517,13 @@
   {
     "id": "a4-br-p4212",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Brazil",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P4212",
@@ -994,9 +1534,13 @@
   {
     "id": "a5-ca-p4246",
     "kind": "version",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "Sportback",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Canada",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P4246",
@@ -1007,9 +1551,13 @@
   {
     "id": "s5-us-p4246",
     "kind": "version",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "variant": "B9 Sportback",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P4246",
@@ -1020,8 +1568,12 @@
   {
     "id": "q5-p4246",
     "kind": "version",
-    "models": ["Q5"],
-    "years": [2018],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2018
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P4246",
     "muVersion": "1320",
@@ -1031,9 +1583,13 @@
   {
     "id": "sq5-us-p4246",
     "kind": "version",
-    "models": ["SQ5"],
+    "models": [
+      "SQ5"
+    ],
     "variant": "FY",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P4246",
@@ -1044,9 +1600,13 @@
   {
     "id": "a5-ca-p5087",
     "kind": "version",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "Sportback",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Canada",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P5087",
@@ -1057,9 +1617,13 @@
   {
     "id": "s5-us-p5087",
     "kind": "version",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "variant": "B9 Sportback",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P5087",
@@ -1070,9 +1634,13 @@
   {
     "id": "q5-p5087",
     "kind": "version",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "FY Prestige",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P5087",
     "muVersion": "1316",
@@ -1082,9 +1650,13 @@
   {
     "id": "q7-us-p5087",
     "kind": "version",
-    "models": ["Q7"],
+    "models": [
+      "Q7"
+    ],
     "variant": "4M",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P5087",
@@ -1095,8 +1667,12 @@
   {
     "id": "a4-2017-p5092",
     "kind": "version",
-    "models": ["A4"],
-    "years": [2017],
+    "models": [
+      "A4"
+    ],
+    "years": [
+      2017
+    ],
     "train": "MHI2Q_ER_AUG22_P5092",
     "muVersion": "1329",
     "summary": "The owner gave both numbers for a 2017 A4. I counted only that car because there was no separate reading for the S4 mentioned in the same post.",
@@ -1105,9 +1681,13 @@
   {
     "id": "a4-br-p5092",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Brazil",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P5092",
@@ -1118,9 +1698,13 @@
   {
     "id": "a4-fis-p5092",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "cluster": "Analogue gauges with colour FIS",
     "train": "MHI2Q_ER_AUG22_P5092",
     "muVersion": "1329",
@@ -1130,9 +1714,13 @@
   {
     "id": "a5-au-p5092",
     "kind": "version",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "45 TFSI",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "Australia",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P5092",
@@ -1143,9 +1731,13 @@
   {
     "id": "a1-mh2p-p2711",
     "kind": "version",
-    "models": ["A1"],
+    "models": [
+      "A1"
+    ],
     "variant": "Sportback",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "train": "MH2p_ER_AU_P2711",
     "summary": "The A1 driver reported the AU train and a 10.25-inch cluster.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/50"
@@ -1153,7 +1745,9 @@
   {
     "id": "q3-f3-p3454",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "F3",
     "train": "MHI3_ER_AU_P3454",
     "summary": "This Q3 F3 and a 2021 A3 8Y share the same software train. The Q3 driver gave no model year or phone navigation result.",
@@ -1162,9 +1756,13 @@
   {
     "id": "q3-mh2p-p2711",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "F3",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "train": "MH2p_ER_AU_P2711",
     "summary": "The 2020 Q3 uses the same reported train as the A1. This driver listed a 12.3-inch cluster.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/72"
@@ -1172,9 +1770,13 @@
   {
     "id": "a7-mh2p-p2711",
     "kind": "version",
-    "models": ["A7"],
+    "models": [
+      "A7"
+    ],
     "variant": "Sportback C8",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "UK",
     "train": "MH2p_ER_AUG35_P2711",
     "summary": "The driver identified the UK Sportback and the full AUG35 train.",
@@ -1183,9 +1785,13 @@
   {
     "id": "a6-avant-mh2p-er-p2711",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8 Avant",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "train": "MH2p_ER_AUG35_P2711",
     "summary": "The driver reported the ER train on this Avant. The head-up display tests used third-party software.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/32"
@@ -1193,9 +1799,13 @@
   {
     "id": "etron-mh2p-er-p2711",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "55 quattro",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "region": "UK",
     "train": "MH2p_ER_AUG35_P2711",
     "summary": "This right-hand drive e-tron shares the UK A7’s reported train.",
@@ -1204,8 +1814,12 @@
   {
     "id": "q8-mh2p-p2711",
     "kind": "version",
-    "models": ["Q8"],
-    "years": [2020],
+    "models": [
+      "Q8"
+    ],
+    "years": [
+      2020
+    ],
     "train": "MH2p_ER_AUG35_P2711",
     "summary": "The driver reported this full train on a 2020 Q8 with third-party display software.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/53"
@@ -1213,8 +1827,12 @@
   {
     "id": "etron-mh2p-us-p2711",
     "kind": "version",
-    "models": ["e-tron"],
-    "years": [2019],
+    "models": [
+      "e-tron"
+    ],
+    "years": [
+      2019
+    ],
     "region": "US",
     "train": "MH2p_US_AUG35_P2711",
     "summary": "This US e-tron has the same suffix as the UK car. The market segment of the train differs.",
@@ -1223,7 +1841,9 @@
   {
     "id": "a6l-mh2p-p2711",
     "kind": "version",
-    "models": ["A6L"],
+    "models": [
+      "A6L"
+    ],
     "variant": "C8",
     "region": "China",
     "train": "MH2p_AS_AUG35_P2711",
@@ -1233,9 +1853,13 @@
   {
     "id": "a6-cn-mh2p-p2711",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2711",
@@ -1245,9 +1869,13 @@
   {
     "id": "q3-mh2p-p2873",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "F3",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "train": "MH2p_ER_AU_P2873",
     "summary": "This Q3 driver reported P2873 on the AU train. The 2020 Q3 report lists P2711.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/13"
@@ -1255,9 +1883,13 @@
   {
     "id": "a6-mh2p-p2873",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8 50 TFSI e",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "train": "MH2p_ER_AUG35_P2873",
     "summary": "The driver identified a 2020 A6 with a head-up display.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/47"
@@ -1265,9 +1897,13 @@
   {
     "id": "rs6-mh2p-p2873",
     "kind": "version",
-    "models": ["RS6"],
+    "models": [
+      "RS6"
+    ],
     "variant": "C8",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "train": "MH2p_ER_AUG35_P2873",
     "summary": "This RS6 has the same reported software train as the 2020 A6.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/60"
@@ -1275,16 +1911,22 @@
   {
     "id": "q8-mh2p-p2873",
     "kind": "version",
-    "models": ["Q8"],
-    "years": [2019],
-    "train": "MH2P_ER_AUG35_P2873",
+    "models": [
+      "Q8"
+    ],
+    "years": [
+      2019
+    ],
+    "train": "MH2p_ER_AUG35_P2873",
     "summary": "The driver listed this train on a 2019 Q8 with third-party display software. The report gives no separate MU number.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/68"
   },
   {
     "id": "a7-mh2p-p2873",
     "kind": "version",
-    "models": ["A7"],
+    "models": [
+      "A7"
+    ],
     "variant": "C8",
     "train": "MH2p_AS_AUG35_P2873",
     "summary": "This A7 report lists AS and P2873. The UK Sportback report lists ER and P2711.",
@@ -1293,9 +1935,13 @@
   {
     "id": "a8-d5-p2873",
     "kind": "version",
-    "models": ["A8"],
+    "models": [
+      "A8"
+    ],
     "variant": "D5 (4N)",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2873",
     "summary": "The 2019 A8 and an A7 share the full AS train. The A8 report gives no separate MU number.",
@@ -1304,19 +1950,27 @@
   {
     "id": "q7-mh2p-p2873",
     "kind": "version",
-    "models": ["Q7"],
-    "years": [2020],
-    "train": "MH2P_US_AUG35_P2873",
+    "models": [
+      "Q7"
+    ],
+    "years": [
+      2020
+    ],
+    "train": "MH2p_US_AUG35_P2873",
     "summary": "The driver reported a 2020 Q7 with a head-up display and the US train.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/46"
   },
   {
     "id": "sq7-mh2p-k2716-1",
     "kind": "version",
-    "models": ["SQ7"],
+    "models": [
+      "SQ7"
+    ],
     "variant": "4M TDI",
-    "years": [2020],
-    "region": "EU",
+    "years": [
+      2020
+    ],
+    "region": "Europe",
     "train": "MH2p_ER_AUG35_K2716_1",
     "summary": "This SQ7 owner reported the full train including _1. The setup includes a Virtual Cockpit and a head-up display.",
     "source": "https://github.com/CrEaK/mh2p-cluster/issues/63"
@@ -1324,7 +1978,9 @@
   {
     "id": "s3-4143",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "version": "4143",
     "summary": "The driver checked the S3 after a service visit and reported that the MMI still showed 4143.",
     "source": "https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792"
@@ -1332,7 +1988,9 @@
   {
     "id": "a1-4318",
     "kind": "version",
-    "models": ["A1"],
+    "models": [
+      "A1"
+    ],
     "version": "4318",
     "summary": "A driver saw 4318 on an A1 courtesy car during an S3 service visit. The full software train is unknown.",
     "source": "https://www.audi-sport.net/xf/threads/446760/page-2#post-3868792"
@@ -1341,7 +1999,9 @@
     "id": "a3-p4398-player",
     "kind": "bench",
     "benchTopic": "media",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
     "region": "Europe",
     "train": "MHI3_ER_AU_P4398",
@@ -1354,7 +2014,9 @@
     "id": "a3-p3853",
     "kind": "bench",
     "benchTopic": "navigation",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
     "region": "Europe",
     "train": "MHI3_ER_AU_P3853",
@@ -1389,7 +2051,11 @@
   {
     "id": "de-ppc",
     "kind": "announcement",
-    "models": ["A5", "Q5", "A6"],
+    "models": [
+      "A5",
+      "Q5",
+      "A6"
+    ],
     "region": "Germany",
     "platform": "PPC",
     "summary": "In November 2025 Audi announced smartphone navigation, media and calls in the virtual cockpit for updated PPC models. The announcement covers new hardware and software and gives no retrofit instructions.",
@@ -1398,7 +2064,10 @@
   {
     "id": "de-ppe",
     "kind": "announcement",
-    "models": ["A6 e-tron", "Q6 e-tron"],
+    "models": [
+      "A6 e-tron",
+      "Q6 e-tron"
+    ],
     "region": "Germany",
     "platform": "PPE",
     "summary": "Audi’s November 2025 announcement includes smartphone navigation, media and calls in the virtual cockpit on these updated electric models. Audi says features and timing vary by market.",
@@ -1408,8 +2077,15 @@
     "id": "kd2s-ppc-2025",
     "kind": "bulletin",
     "bulletin": "2082223/4",
-    "models": ["A5", "S5", "Q5", "SQ5"],
-    "years": [2025],
+    "models": [
+      "A5",
+      "S5",
+      "Q5",
+      "SQ5"
+    ],
+    "years": [
+      2025
+    ],
     "region": "US",
     "family": "PPC · KD2*",
     "release": "03.11.00/C",
@@ -1420,8 +2096,15 @@
     "id": "kd2s-ppe-2025",
     "kind": "bulletin",
     "bulletin": "2082223/4",
-    "models": ["A6 e-tron", "S6 e-tron", "Q6 e-tron", "SQ6 e-tron"],
-    "years": [2025],
+    "models": [
+      "A6 e-tron",
+      "S6 e-tron",
+      "Q6 e-tron",
+      "SQ6 e-tron"
+    ],
+    "years": [
+      2025
+    ],
     "region": "US",
     "family": "PPE · KD2*",
     "release": "03.11.00/C",
@@ -1432,8 +2115,12 @@
     "id": "kd2s-a6-2026",
     "kind": "bulletin",
     "bulletin": "2082223/4",
-    "models": ["A6"],
-    "years": [2026],
+    "models": [
+      "A6"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US",
     "family": "PPC · KD2*",
     "release": "03.11.00/C",
@@ -1445,8 +2132,16 @@
     "kind": "ota",
     "campaign": "OUT1",
     "revision": 2,
-    "models": ["A5", "S5", "A6", "Q5", "SQ5"],
-    "years": [2026],
+    "models": [
+      "A5",
+      "S5",
+      "A6",
+      "Q5",
+      "SQ5"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US and Canada",
     "release": "06.11.01/C",
     "summary": "The notice lists the A6 sedan and includes Sportback versions of the Q5 and SQ5. Audi describes changes to CarPlay and Android Auto without specifying a cluster view.",
@@ -1457,8 +2152,15 @@
     "kind": "ota",
     "campaign": "OUT1",
     "revision": 2,
-    "models": ["A6 e-tron", "S6 e-tron", "Q6 e-tron", "SQ6 e-tron"],
-    "years": [2027],
+    "models": [
+      "A6 e-tron",
+      "S6 e-tron",
+      "Q6 e-tron",
+      "SQ6 e-tron"
+    ],
+    "years": [
+      2027
+    ],
     "region": "US and Canada",
     "release": "06.11.01/C",
     "summary": "Audi lists the A6 and S6 e-tron Sportbacks and both SUV and Sportback versions of the Q6 and SQ6 e-tron. Availability varies by vehicle.",
@@ -1469,8 +2171,12 @@
     "kind": "ota",
     "campaign": "OUT2",
     "revision": 1,
-    "models": ["Q3"],
-    "years": [2026],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US and Canada",
     "release": "02.03.00/A",
     "summary": "Audi lists this version as the target for OUT2. The notice mentions navigation changes without describing the view between the dials.",
@@ -1481,8 +2187,12 @@
     "kind": "ota",
     "campaign": "OUT3",
     "revision": 1,
-    "models": ["Q3"],
-    "years": [2026],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US and Canada",
     "release": "02.13.00/A",
     "summary": "OUT3 covers the same model year as OUT2. Audi lists improvements to navigation and audio for both campaigns.",
@@ -1492,12 +2202,20 @@
     "id": "q3-fj-vr24",
     "kind": "bulletin",
     "bulletin": "2083093/3",
-    "models": ["Q3"],
-    "years": [2026],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2026
+    ],
     "region": "US",
     "family": "FJ · VR2.4",
     "release": "02.14.00/A",
-    "installedReleases": ["02.00.00/A", "02.02.00/A", "02.03.00/A"],
+    "installedReleases": [
+      "02.00.00/A",
+      "02.02.00/A",
+      "02.03.00/A"
+    ],
     "summary": "Group B covers complaints that need a workshop visit. The table includes cars that already received 02.03.00/A over the air.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11039262-0001.pdf#page=4"
   },
@@ -1505,8 +2223,13 @@
     "id": "us-carplay-a4-a5-2020",
     "kind": "bulletin",
     "bulletin": "2062466/5",
-    "models": ["A4", "A5"],
-    "years": [2020],
+    "models": [
+      "A4",
+      "A5"
+    ],
+    "years": [
+      2020
+    ],
     "region": "US",
     "family": "MIB3",
     "version": null,
@@ -1517,8 +2240,14 @@
     "id": "us-carplay-q3-low",
     "kind": "bulletin",
     "bulletin": "2062466/5",
-    "models": ["Q3"],
-    "years": [2019, 2020, 2021],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2019,
+      2020,
+      2021
+    ],
     "region": "US",
     "family": "MIB2+ · ConBox Low",
     "version": null,
@@ -1529,8 +2258,14 @@
     "id": "us-carplay-q3-high",
     "kind": "bulletin",
     "bulletin": "2062466/5",
-    "models": ["Q3"],
-    "years": [2022, 2023, 2024],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2022,
+      2023,
+      2024
+    ],
     "region": "US",
     "family": "MIB3 · ConBox High or OCU3/4",
     "version": null,
@@ -1541,8 +2276,18 @@
     "id": "us-wireless-q7-q8",
     "kind": "bulletin",
     "bulletin": "2073333/5",
-    "models": ["Q7", "SQ7", "Q8", "SQ8", "RS Q8"],
-    "years": [2023, 2024, 2025],
+    "models": [
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8",
+      "RS Q8"
+    ],
+    "years": [
+      2023,
+      2024,
+      2025
+    ],
     "region": "US",
     "family": "ConBox J949",
     "version": null,
@@ -1553,8 +2298,13 @@
     "id": "us-wireless-gt",
     "kind": "bulletin",
     "bulletin": "2073333/5",
-    "models": ["e-tron GT", "RS e-tron GT"],
-    "years": [2024],
+    "models": [
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2024
+    ],
     "region": "US",
     "family": "ConBox J949",
     "version": null,
@@ -1565,8 +2315,20 @@
     "id": "us-wireless-a6-a8",
     "kind": "bulletin",
     "bulletin": "2073333/5",
-    "models": ["A6", "S6", "RS6", "A7", "S7", "RS7", "A8", "S8"],
-    "years": [2024, 2025],
+    "models": [
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
     "region": "US",
     "family": "ConBox J949",
     "version": null,
@@ -1577,8 +2339,14 @@
     "id": "us-wireless-q5",
     "kind": "bulletin",
     "bulletin": "2073333/5",
-    "models": ["Q5", "SQ5"],
-    "years": [2024, 2025],
+    "models": [
+      "Q5",
+      "SQ5"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
     "region": "US",
     "family": "ConBox J949",
     "version": null,
@@ -1589,8 +2357,14 @@
     "id": "us-wireless-q8-etron",
     "kind": "bulletin",
     "bulletin": "2073333/5",
-    "models": ["Q8 e-tron", "SQ8 e-tron"],
-    "years": [2024, 2025],
+    "models": [
+      "Q8 e-tron",
+      "SQ8 e-tron"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
     "region": "US",
     "family": "ConBox J949",
     "version": null,
@@ -1601,8 +2375,16 @@
     "id": "us-hud-conflicting-turn",
     "kind": "bulletin",
     "bulletin": "2061400/1",
-    "models": ["A4", "S4", "A5", "S5", "RS5"],
-    "years": [2020],
+    "models": [
+      "A4",
+      "S4",
+      "A5",
+      "S5",
+      "RS5"
+    ],
+    "years": [
+      2020
+    ],
     "region": "US",
     "family": "Head-up display (HUD) · J898",
     "version": null,
@@ -1613,8 +2395,21 @@
     "id": "us-hud-omitted-turn",
     "kind": "bulletin",
     "bulletin": "2071920/1",
-    "models": ["A4", "S4", "A5", "S5", "RS5", "Q5", "SQ5"],
-    "years": [2021, 2022, 2023, 2024],
+    "models": [
+      "A4",
+      "S4",
+      "A5",
+      "S5",
+      "RS5",
+      "Q5",
+      "SQ5"
+    ],
+    "years": [
+      2021,
+      2022,
+      2023,
+      2024
+    ],
     "region": "US",
     "family": "Head-up display (HUD)",
     "version": null,
@@ -1625,8 +2420,12 @@
     "id": "us-r8-2017-j285",
     "kind": "bulletin",
     "bulletin": "2052820/1",
-    "models": ["R8"],
-    "years": [2017],
+    "models": [
+      "R8"
+    ],
+    "years": [
+      2017
+    ],
     "region": "US",
     "family": "Instrument cluster",
     "version": null,
@@ -1638,8 +2437,12 @@
     "id": "us-tt-2017-j285",
     "kind": "bulletin",
     "bulletin": "2052820/1",
-    "models": ["TT"],
-    "years": [2017],
+    "models": [
+      "TT"
+    ],
+    "years": [
+      2017
+    ],
     "region": "US",
     "family": "Instrument cluster",
     "version": null,
@@ -1651,8 +2454,14 @@
     "id": "us-tt-cluster-screen",
     "kind": "bulletin",
     "bulletin": "2060264/3",
-    "models": ["TT"],
-    "years": [2018, 2019, 2020],
+    "models": [
+      "TT"
+    ],
+    "years": [
+      2018,
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2 High",
     "version": null,
@@ -1664,8 +2473,14 @@
     "id": "us-tt-rs-cluster-screen",
     "kind": "bulletin",
     "bulletin": "2060264/3",
-    "models": ["TT RS"],
-    "years": [2018, 2019, 2020],
+    "models": [
+      "TT RS"
+    ],
+    "years": [
+      2018,
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2 High",
     "version": null,
@@ -1676,8 +2491,14 @@
     "id": "us-r8-cluster-screen",
     "kind": "bulletin",
     "bulletin": "2060264/3",
-    "models": ["R8"],
-    "years": [2018, 2019, 2020],
+    "models": [
+      "R8"
+    ],
+    "years": [
+      2018,
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2 High",
     "version": null,
@@ -1689,11 +2510,21 @@
     "id": "us-mib2-plus-q3-i8t",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["Q3"],
-    "years": [2019, 2020, 2021],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2019,
+      2020,
+      2021
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716", "2718"],
+    "installed": [
+      "2711",
+      "2716",
+      "2718"
+    ],
     "targetVersion": "2873",
     "prCode": "I8T",
     "part": "4K0 906 961 Q",
@@ -1704,11 +2535,22 @@
     "id": "us-mib2-plus-i8t",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["A6", "A7", "A8", "Q8"],
-    "years": [2019, 2020],
+    "models": [
+      "A6",
+      "A7",
+      "A8",
+      "Q8"
+    ],
+    "years": [
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716"],
+    "installed": [
+      "2711",
+      "2716"
+    ],
     "targetVersion": "2873",
     "prCode": "I8T",
     "part": "4K0 906 961 AC",
@@ -1719,11 +2561,21 @@
     "id": "us-mib2-plus-i8v",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["A6", "A7", "Q8"],
-    "years": [2019, 2020],
+    "models": [
+      "A6",
+      "A7",
+      "Q8"
+    ],
+    "years": [
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716"],
+    "installed": [
+      "2711",
+      "2716"
+    ],
     "targetVersion": "2873",
     "prCode": "I8V",
     "part": "4K0 906 961 T",
@@ -1734,11 +2586,18 @@
     "id": "us-mib2-plus-q7-i8t",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["Q7"],
-    "years": [2020],
+    "models": [
+      "Q7"
+    ],
+    "years": [
+      2020
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716"],
+    "installed": [
+      "2711",
+      "2716"
+    ],
     "targetVersion": "2873",
     "prCode": "I8T",
     "part": "4K0 906 961 AC",
@@ -1749,11 +2608,18 @@
     "id": "us-mib2-plus-q7-i8v",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["Q7"],
-    "years": [2020],
+    "models": [
+      "Q7"
+    ],
+    "years": [
+      2020
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716"],
+    "installed": [
+      "2711",
+      "2716"
+    ],
     "targetVersion": "2873",
     "prCode": "I8V",
     "part": "4K0 906 961 T",
@@ -1764,11 +2630,19 @@
     "id": "us-mib2-plus-etron-i8t",
     "kind": "bulletin",
     "bulletin": "2068233/5",
-    "models": ["e-tron"],
-    "years": [2019, 2020],
+    "models": [
+      "e-tron"
+    ],
+    "years": [
+      2019,
+      2020
+    ],
     "region": "US",
     "family": "MIB2+",
-    "installed": ["2711", "2716"],
+    "installed": [
+      "2711",
+      "2716"
+    ],
     "targetVersion": "2873",
     "prCode": "I8T",
     "part": "4K0 906 961 AC",
@@ -1779,8 +2653,15 @@
     "id": "us-a4-a5-p3853",
     "kind": "bulletin",
     "bulletin": "2069112/1",
-    "models": ["A4", "A5"],
-    "years": [2020, 2021, 2022],
+    "models": [
+      "A4",
+      "A5"
+    ],
+    "years": [
+      2020,
+      2021,
+      2022
+    ],
     "region": "US",
     "family": "MHI3",
     "version": "P3853",
@@ -1792,8 +2673,12 @@
     "id": "us-q3-p3853",
     "kind": "bulletin",
     "bulletin": "2069112/1",
-    "models": ["Q3"],
-    "years": [2022],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2022
+    ],
     "region": "US",
     "family": "MHI3",
     "version": "P3853",
@@ -1805,8 +2690,13 @@
     "id": "us-q5-p3853",
     "kind": "bulletin",
     "bulletin": "2069112/1",
-    "models": ["Q5"],
-    "years": [2021, 2022],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2021,
+      2022
+    ],
     "region": "US",
     "family": "MHI3",
     "version": "P3853",
@@ -1818,8 +2708,18 @@
     "id": "us-premium-p3853",
     "kind": "bulletin",
     "bulletin": "2069112/1",
-    "models": ["A6", "A7", "A8", "Q7", "Q8", "e-tron"],
-    "years": [2021, 2022],
+    "models": [
+      "A6",
+      "A7",
+      "A8",
+      "Q7",
+      "Q8",
+      "e-tron"
+    ],
+    "years": [
+      2021,
+      2022
+    ],
     "region": "US",
     "family": "MPR3",
     "version": "P3853",
@@ -1831,8 +2731,12 @@
     "id": "us-etron-gt-p3853",
     "kind": "bulletin",
     "bulletin": "2069112/1",
-    "models": ["e-tron GT"],
-    "years": [2022],
+    "models": [
+      "e-tron GT"
+    ],
+    "years": [
+      2022
+    ],
     "region": "US",
     "family": "MPR3",
     "version": "P3853",
@@ -1844,8 +2748,18 @@
     "id": "us-st37-a4-a5",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["A4", "S4", "A5", "S5"],
-    "years": [2020, 2021, 2022, 2023],
+    "models": [
+      "A4",
+      "S4",
+      "A5",
+      "S5"
+    ],
+    "years": [
+      2020,
+      2021,
+      2022,
+      2023
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1856,8 +2770,30 @@
     "id": "us-st37-rs5-q8",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["RS5", "A6", "S6", "RS6", "A7", "S7", "RS7", "A8", "S8", "e-tron", "Q5", "SQ5", "Q7", "SQ7", "Q8", "SQ8", "RS Q8"],
-    "years": [2021, 2022, 2023],
+    "models": [
+      "RS5",
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "e-tron",
+      "Q5",
+      "SQ5",
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8",
+      "RS Q8"
+    ],
+    "years": [
+      2021,
+      2022,
+      2023
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1868,9 +2804,14 @@
     "id": "us-st37-a7e",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["A7"],
+    "models": [
+      "A7"
+    ],
     "variant": "e quattro",
-    "years": [2021, 2022],
+    "years": [
+      2021,
+      2022
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1881,9 +2822,13 @@
     "id": "us-st37-a8e",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["A8"],
+    "models": [
+      "A8"
+    ],
     "variant": "e quattro",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1894,8 +2839,14 @@
     "id": "us-st37-q3",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["Q3"],
-    "years": [2022, 2023, 2024],
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2022,
+      2023,
+      2024
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1906,8 +2857,13 @@
     "id": "us-st37-q8-etron",
     "kind": "bulletin",
     "bulletin": "2079133/4",
-    "models": ["Q8 e-tron", "SQ8 e-tron"],
-    "years": [2024],
+    "models": [
+      "Q8 e-tron",
+      "SQ8 e-tron"
+    ],
+    "years": [
+      2024
+    ],
     "region": "US",
     "family": "MIB3 · ST37",
     "installedBelow": "3900",
@@ -1918,8 +2874,17 @@
     "id": "us-st37-a3-gt",
     "kind": "bulletin",
     "bulletin": "2079134/4",
-    "models": ["A3", "S3", "RS3", "e-tron GT", "RS e-tron GT"],
-    "years": [2022, 2023],
+    "models": [
+      "A3",
+      "S3",
+      "RS3",
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2022,
+      2023
+    ],
     "region": "US",
     "family": "MIB3 · ST37+LSR",
     "installedBelow": "3900",
@@ -1930,11 +2895,19 @@
     "id": "us-a3-qv0",
     "kind": "bulletin",
     "bulletin": "2079134/2",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
-    "years": [2022, 2023],
+    "years": [
+      2022,
+      2023
+    ],
     "region": "US",
-    "installed": ["36xx", "38xx"],
+    "installed": [
+      "36xx",
+      "38xx"
+    ],
     "prCode": "QV0",
     "part": "8W0 906 961 DK",
     "summary": "Audi lists this media number for the A3 without Sirius. Page 2 identifies the software series already in the car.",
@@ -1944,11 +2917,19 @@
     "id": "us-a3-qv3",
     "kind": "bulletin",
     "bulletin": "2079134/2",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
-    "years": [2022, 2023],
+    "years": [
+      2022,
+      2023
+    ],
     "region": "US",
-    "installed": ["36xx", "38xx"],
+    "installed": [
+      "36xx",
+      "38xx"
+    ],
     "prCode": "QV3",
     "part": "8W0 906 961 FT",
     "summary": "For the same A3 model years with Sirius, Audi lists a different media number. The bulletin gives no cluster navigation result.",
@@ -1958,11 +2939,19 @@
     "id": "us-etron-gt-qv0",
     "kind": "bulletin",
     "bulletin": "2079134/2",
-    "models": ["e-tron GT"],
+    "models": [
+      "e-tron GT"
+    ],
     "variant": "F8",
-    "years": [2022, 2023],
+    "years": [
+      2022,
+      2023
+    ],
     "region": "US",
-    "installed": ["36xx", "38xx"],
+    "installed": [
+      "36xx",
+      "38xx"
+    ],
     "prCode": "QV0",
     "part": "8W0 906 961 DL",
     "summary": "Audi lists this reference for the e-tron GT without Sirius. Its media number differs from the A3 in the same table.",
@@ -1972,11 +2961,19 @@
     "id": "us-etron-gt-qv3",
     "kind": "bulletin",
     "bulletin": "2079134/2",
-    "models": ["e-tron GT"],
+    "models": [
+      "e-tron GT"
+    ],
     "variant": "F8",
-    "years": [2022, 2023],
+    "years": [
+      2022,
+      2023
+    ],
     "region": "US",
-    "installed": ["36xx", "38xx"],
+    "installed": [
+      "36xx",
+      "38xx"
+    ],
     "prCode": "QV3",
     "part": "8W0 906 961 FS",
     "summary": "The table continues on page 8 with a separate reference for the e-tron GT with Sirius.",
@@ -1986,11 +2983,17 @@
     "id": "us-q5-4014",
     "kind": "bulletin",
     "bulletin": "2079671/2",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "FY",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "region": "US",
-    "installed": ["4014"],
+    "installed": [
+      "4014"
+    ],
     "part": "8W0 906 961 GC",
     "summary": "The October 2025 vehicle table listed 4014 only for the Q5. The June 2026 table covers more models.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025387-0001.pdf#page=2"
@@ -1999,10 +3002,20 @@
     "id": "us-2024-4026-4404",
     "kind": "bulletin",
     "bulletin": "2079671/5",
-    "models": ["A4", "A5", "Q5"],
-    "years": [2024],
+    "models": [
+      "A4",
+      "A5",
+      "Q5"
+    ],
+    "years": [
+      2024
+    ],
     "region": "US",
-    "installed": ["4014", "4026", "4404"],
+    "installed": [
+      "4014",
+      "4026",
+      "4404"
+    ],
     "part": "8W0 906 961 GC",
     "summary": "The June 2026 vehicle table groups all three versions for MIB3 with AED. Page 6 lists one media reference for these models.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
@@ -2011,10 +3024,18 @@
     "id": "us-2025-4318",
     "kind": "bulletin",
     "bulletin": "2079671/5",
-    "models": ["A4", "A5", "Q5"],
-    "years": [2025],
+    "models": [
+      "A4",
+      "A5",
+      "Q5"
+    ],
+    "years": [
+      2025
+    ],
     "region": "US",
-    "installed": ["4318"],
+    "installed": [
+      "4318"
+    ],
     "part": "8W0 906 961 GG",
     "summary": "Page 1 limits this entry by production range and equipment, including AED 0621. Page 6 lists the media reference for 4318.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
@@ -2023,10 +3044,21 @@
     "id": "us-2024-s-models",
     "kind": "bulletin",
     "bulletin": "2079671/5",
-    "models": ["S4", "S5", "RS5", "SQ5"],
-    "years": [2024],
+    "models": [
+      "S4",
+      "S5",
+      "RS5",
+      "SQ5"
+    ],
+    "years": [
+      2024
+    ],
     "region": "US",
-    "installed": ["4014", "4026", "4404"],
+    "installed": [
+      "4014",
+      "4026",
+      "4404"
+    ],
     "summary": "Audi names these models in the vehicle table for MIB3 with AED. The media table does not name them individually.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
   },
@@ -2034,10 +3066,19 @@
     "id": "us-2025-s-models",
     "kind": "bulletin",
     "bulletin": "2079671/5",
-    "models": ["S4", "S5", "RS5", "SQ5"],
-    "years": [2025],
+    "models": [
+      "S4",
+      "S5",
+      "RS5",
+      "SQ5"
+    ],
+    "years": [
+      2025
+    ],
     "region": "US",
-    "installed": ["4318"],
+    "installed": [
+      "4318"
+    ],
     "summary": "Audi specifies production ranges and AED 0621. For the S5 and RS5, the table covers the Sportback only. No separate media number is listed for these models.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034678-0001.pdf#page=1"
   },
@@ -2045,8 +3086,14 @@
     "id": "us-q4-v7b-563",
     "kind": "bulletin",
     "bulletin": "2082958/1",
-    "models": ["Q4 e-tron"],
-    "years": [2024, 2025, 2026],
+    "models": [
+      "Q4 e-tron"
+    ],
+    "years": [
+      2024,
+      2025,
+      2026
+    ],
     "region": "US and Canada",
     "family": "ID.S 5.6.3",
     "prCode": "V7B",
@@ -2058,32 +3105,64 @@
     "id": "us-q4-ids382",
     "kind": "bulletin",
     "bulletin": "2079289/4",
-    "models": ["Q4 e-tron"],
-    "years": [2022, 2023, 2024, 2025],
+    "models": [
+      "Q4 e-tron"
+    ],
+    "years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
     "region": "US",
-    "installed": ["3604", "3608", "3610", "3616", "3623", "3667", "3669", "3812", "3842", "3847"],
+    "installed": [
+      "3604",
+      "3608",
+      "3610",
+      "3616",
+      "3623",
+      "3667",
+      "3669",
+      "3812",
+      "3842",
+      "3847"
+    ],
     "summary": "These versions refer to the information electronics module (005F) on the Q4 and Q4 Sportback. Audi calls the combined update ID.S 3.8.2. The bulletin does not describe phone maps in the cluster.",
     "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11032159-0001.pdf#page=1"
   },
   {
     "id": "etron-s-sportback-p4397",
     "kind": "owner",
-    "models": ["e-tron S"],
+    "models": [
+      "e-tron S"
+    ],
     "variant": "Sportback",
-    "years": [2022],
+    "years": [
+      2022
+    ],
     "region": "Germany",
     "cluster": "Virtual Cockpit",
     "train": "MPR3_ER_AU_P4397",
-    "navigation": [{"system": "CarPlay", "clusterGuidance": true, "hudGuidance": true}],
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterGuidance": true,
+        "hudGuidance": true
+      }
+    ],
     "summary": "CarPlay navigation instructions appeared between the dials and on the windscreen. The owner listed cluster software 0115 and HUD software 6051, and was still looking for a full navigation map in the cluster. No app was named.",
     "source": "https://github.com/Squallman/mpr3-carplay-vc/issues/6#issuecomment-8286902017"
   },
   {
     "id": "a3-p3454",
     "kind": "question",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8Y",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "region": "Europe",
     "train": "MHI3_ER_AU_P3454",
     "summary": "Can a phone supply a separate map to the Virtual Cockpit Plus on this setup?",
@@ -2092,7 +3171,9 @@
   {
     "id": "q4-p3873",
     "kind": "question",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "region": "China",
     "train": "MHI3_AS_AUASUV_P3873",
     "alsoAsked": "P4373",
@@ -2102,9 +3183,13 @@
   {
     "id": "q5-4014",
     "kind": "question",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "Premium Plus",
-    "years": [2024],
+    "years": [
+      2024
+    ],
     "version": "4014",
     "summary": "The driver saw no Apple Maps view in a Q5 without the navigation package. The post leaves open whether a route was active and what the cluster showed instead.",
     "source": "https://www.reddit.com/r/AudiQ5/comments/1cf97i2/apple_map_shown_in_2024_q5_virtual_cockpit/"
@@ -2112,8 +3197,12 @@
   {
     "id": "q5-p3696",
     "kind": "question",
-    "models": ["Q5"],
-    "years": [2021],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2021
+    ],
     "region": "US",
     "train": "MHI3_US_AU_P3696",
     "summary": "Can the Bosch FPK2 cluster display a second CarPlay view? The A3 bench cannot answer this for the Q5.",
@@ -2122,9 +3211,13 @@
   {
     "id": "s3-8v-us-p4219",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "variant": "8V",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "North America",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_US_AU37x_P4219",
@@ -2135,9 +3228,13 @@
   {
     "id": "s3-8v-sedan-p5089",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "variant": "8V Sedan",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "train": "MHI2_ER_AU37x_P5089",
     "muVersion": "1326",
     "summary": "The owner of a facelift sedan gave the full train with the MU number.",
@@ -2146,9 +3243,13 @@
   {
     "id": "a3-8v-etron-us-p3319",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8V e-tron",
-    "years": [2016],
+    "years": [
+      2016
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_US_AU37x_P3319",
@@ -2159,9 +3260,13 @@
   {
     "id": "rs3-8v-sedan-p4203",
     "kind": "version",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8V Sedan",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "train": "MHI2_ER_AU37x_P4203",
     "muVersion": "1168",
     "summary": "The owner of a facelift sedan gave the full train with the MU number.",
@@ -2170,9 +3275,13 @@
   {
     "id": "rs3-8v-us-k5512",
     "kind": "version",
-    "models": ["RS3"],
+    "models": [
+      "RS3"
+    ],
     "variant": "8V",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "US",
     "train": "MHI2_US_AU37x_K5512",
     "muVersion": "1484",
@@ -2182,9 +3291,13 @@
   {
     "id": "a4l-b9-cn-p0618",
     "kind": "version",
-    "models": ["A4L"],
+    "models": [
+      "A4L"
+    ],
     "variant": "B9",
-    "years": [2017],
+    "years": [
+      2017
+    ],
     "region": "China",
     "cluster": "Colour DIS",
     "train": "MHI2_CN_AUG22_P0618",
@@ -2193,24 +3306,15 @@
     "source": "https://github.com/mib2h/mib2h-cluster-map/issues/346"
   },
   {
-    "id": "s4-b9-jp-p1017",
-    "kind": "version",
-    "models": ["S4"],
-    "variant": "B9",
-    "years": [2018],
-    "region": "Japan",
-    "cluster": "Virtual Cockpit",
-    "train": "MHI2Q_JP_AUG22_P1017",
-    "muVersion": "1017",
-    "summary": "The owner listed this Japanese train while reporting a television fault with a third-party modification installed.",
-    "source": "https://github.com/kamgurgul/mib2q-carplay/issues/138"
-  },
-  {
     "id": "s5-cabriolet-p5092",
     "kind": "version",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "variant": "B9 Cabriolet",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "train": "MHI2Q_ER_AUG22_P5092",
     "muVersion": "1329",
     "summary": "The owner updated the car from P3638, MU0917, before installing a third-party modification.",
@@ -2219,7 +3323,9 @@
   {
     "id": "q5-fy-p5152",
     "kind": "version",
-    "models": ["Q5"],
+    "models": [
+      "Q5"
+    ],
     "variant": "FY",
     "train": "MHI2Q_ER_AUG22_P5152",
     "muVersion": "1329",
@@ -2229,9 +3335,13 @@
   {
     "id": "q3-us-mh2p-p2873",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "F3",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_US_AU_P2873",
@@ -2241,9 +3351,13 @@
   {
     "id": "q3-sg-mh2p-p2711",
     "kind": "version",
-    "models": ["Q3"],
+    "models": [
+      "Q3"
+    ],
     "variant": "F3",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "region": "Singapore",
     "train": "MH2p_ER_AU_P2711",
     "summary": "A right-hand drive Q3 in Singapore. The owner was unsure which cockpit size it has.",
@@ -2252,8 +3366,12 @@
   {
     "id": "a6-us-p2711",
     "kind": "version",
-    "models": ["A6"],
-    "years": [2019],
+    "models": [
+      "A6"
+    ],
+    "years": [
+      2019
+    ],
     "region": "US",
     "version": "P2711",
     "summary": "The owner gave only the number while reporting an empty centre screen with a third-party cockpit map installed.",
@@ -2262,9 +3380,13 @@
   {
     "id": "s6-mh2p-p2647",
     "kind": "version",
-    "models": ["S6"],
+    "models": [
+      "S6"
+    ],
     "variant": "C8",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MH2p_ER_AUG35_P2647",
     "summary": "The owner asked whether a third-party cockpit map supports this train.",
@@ -2273,7 +3395,9 @@
   {
     "id": "etron-sportback-50-p2873",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "Sportback 50",
     "train": "MH2p_ER_AUG35_P2873",
     "summary": "The owner dated the car to February 2020 and reported the train with a third-party cockpit map installed.",
@@ -2282,7 +3406,9 @@
   {
     "id": "a6-c7-k3663",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C7.5",
     "train": "MHI2_ER_AU57x_K3663_1",
     "summary": "The owner tested third-party wireless Android Auto and cockpit map modifications on this train. CarPlay was not tested.",
@@ -2291,9 +3417,13 @@
   {
     "id": "q7-4m-etron-p3241",
     "kind": "version",
-    "models": ["Q7"],
+    "models": [
+      "Q7"
+    ],
     "variant": "4M e-tron",
-    "years": [2016],
+    "years": [
+      2016
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MHI2_ER_AUG22_P3241",
     "muVersion": "0678",
@@ -2303,8 +3433,12 @@
   {
     "id": "sq5-jp-p1301",
     "kind": "version",
-    "models": ["SQ5"],
-    "years": [2020],
+    "models": [
+      "SQ5"
+    ],
+    "years": [
+      2020
+    ],
     "region": "Japan",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_JP_AUG22_P1301",
@@ -2315,8 +3449,12 @@
   {
     "id": "q5-us-p4171",
     "kind": "version",
-    "models": ["Q5"],
-    "years": [2018],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2018
+    ],
     "region": "US",
     "train": "MHI2Q_US_AUG22_P4171",
     "muVersion": "1118",
@@ -2326,9 +3464,13 @@
   {
     "id": "a3-8v-er-p5153",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "variant": "8V",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "Europe",
     "train": "MHI2_ER_AU37x_P5153",
     "muVersion": "1326",
@@ -2338,9 +3480,13 @@
   {
     "id": "s3-8v-us-p4163",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "variant": "8V",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "US",
     "train": "MHI2_US_AU37x_P4163",
     "summary": "A US 2018 S3 8V reported for a third-party MMI menu tool.",
@@ -2349,9 +3495,13 @@
   {
     "id": "a6l-c8-p2873",
     "kind": "version",
-    "models": ["A6L"],
+    "models": [
+      "A6L"
+    ],
     "variant": "C8",
-    "years": [2022],
+    "years": [
+      2022
+    ],
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2873",
     "summary": "The owner reported this train on a 2022 A6L with Virtual Cockpit and a third-party CarPlay modification.",
@@ -2360,8 +3510,12 @@
   {
     "id": "a4l-cn-mhs2-p1615",
     "kind": "version",
-    "models": ["A4L"],
-    "years": [2019],
+    "models": [
+      "A4L"
+    ],
+    "years": [
+      2019
+    ],
     "region": "China",
     "train": "MHS2_CN_AU_P1615",
     "muVersion": "0084",
@@ -2371,8 +3525,12 @@
   {
     "id": "tt-uk-p5151",
     "kind": "version",
-    "models": ["TT"],
-    "years": [2020],
+    "models": [
+      "TT"
+    ],
+    "years": [
+      2020
+    ],
     "region": "UK",
     "train": "MHI2_ER_AU43x_P5151",
     "muVersion": "1339",
@@ -2382,8 +3540,12 @@
   {
     "id": "q7-2023-3809",
     "kind": "version",
-    "models": ["Q7"],
-    "years": [2023],
+    "models": [
+      "Q7"
+    ],
+    "years": [
+      2023
+    ],
     "version": "3809",
     "summary": "A 2023 Q7 with MIB3P software 3809 (CL37). Stock CarPlay cluster behaviour was not reported.",
     "source": "https://github.com/aslaniar/mib3-carplay-cluster/issues/15"
@@ -2391,8 +3553,12 @@
   {
     "id": "q5l-cn-p3874",
     "kind": "version",
-    "models": ["Q5L"],
-    "years": [2022],
+    "models": [
+      "Q5L"
+    ],
+    "years": [
+      2022
+    ],
     "region": "China",
     "train": "MHI3_AS_AU_P3874",
     "summary": "A China-market 2022 Q5L running CL37 MIB3 High (H80A03557A, H26).",
@@ -2401,9 +3567,13 @@
   {
     "id": "etron-55-cn-p2711",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "55 (GE)",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2711",
@@ -2413,9 +3583,13 @@
   {
     "id": "a6-allroad-c7-cn-p0814",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "allroad C7.5",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "China",
     "cluster": "Analogue gauges with colour DIS",
     "train": "MHI2_CN_AU57x_P0814",
@@ -2426,9 +3600,13 @@
   {
     "id": "q7-4m-er-p4212",
     "kind": "version",
-    "models": ["Q7"],
+    "models": [
+      "Q7"
+    ],
     "variant": "4M",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_ER_AUG22_P4212",
@@ -2439,9 +3617,13 @@
   {
     "id": "s3-8v-us-p5174",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "variant": "8V",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_US_AU37x_P5174",
@@ -2452,9 +3634,13 @@
   {
     "id": "a4-b9-k3346",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
-    "years": [2016],
+    "years": [
+      2016
+    ],
     "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_ER_AUG22_K3346",
@@ -2464,9 +3650,13 @@
   {
     "id": "etron-s-2021-4397",
     "kind": "version",
-    "models": ["e-tron S"],
+    "models": [
+      "e-tron S"
+    ],
     "variant": "Sportback",
-    "years": [2021],
+    "years": [
+      2021
+    ],
     "cluster": "Virtual Cockpit",
     "version": "4397",
     "summary": "A 2021 e-tron S Sportback on MIB3 software 4397 with Virtual Cockpit and head-up display, reported while asking about a third-party cockpit map.",
@@ -2475,7 +3665,9 @@
   {
     "id": "a3-jp-p3453",
     "kind": "version",
-    "models": ["A3"],
+    "models": [
+      "A3"
+    ],
     "region": "Japan",
     "train": "MHI3_AS_AU_P3453",
     "summary": "A Japan-market A3 running MHI3_AS_AU_P3453, reported while asking about a Japan-to-Europe firmware conversion.",
@@ -2484,9 +3676,13 @@
   {
     "id": "q4-2023-cn-p3873",
     "kind": "version",
-    "models": ["Q4 e-tron"],
+    "models": [
+      "Q4 e-tron"
+    ],
     "variant": "50 quattro",
-    "years": [2023],
+    "years": [
+      2023
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI3_AS_AUASUV_P3873",
@@ -2496,22 +3692,30 @@
   {
     "id": "a6-c8-us-p2539",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
-    "train": "MH2P_US_AUG35_P2539",
+    "train": "MH2p_US_AUG35_P2539",
     "summary": "A US-market 2019 A6 C8 with Virtual Cockpit, wired CarPlay working and wireless CarPlay unavailable, reported while asking about a third-party cockpit map.",
     "source": "https://github.com/fifthBro/mh2p-cluster/issues/60"
   },
   {
     "id": "a6-c8-er-aug33-p2711",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8 40 TDI",
-    "years": [2019],
-    "region": "EU",
+    "years": [
+      2019
+    ],
+    "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_ER_AUG33_P2711",
     "summary": "A European 2019 A6 C8 40 TDI with Virtual Cockpit on the AUG33 P2711 branch, reported while checking compatibility with a third-party cockpit map.",
@@ -2520,9 +3724,13 @@
   {
     "id": "a6-c8-2018-aug33-p2711",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8 Avant",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "cluster": "Analogue dials with FIS",
     "train": "MH2p_ER_AUG33_P2711",
     "summary": "A 2018 A6 C8 Avant with the small FIS display between analogue gauges on the AUG33 P2711 branch, reported while testing a third-party cockpit map.",
@@ -2531,9 +3739,13 @@
   {
     "id": "a7-c8-kr-p2711",
     "kind": "version",
-    "models": ["A7"],
+    "models": [
+      "A7"
+    ],
     "variant": "C8 Sportback",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "region": "South Korea",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2711",
@@ -2543,9 +3755,13 @@
   {
     "id": "a7-c8-kr-2678",
     "kind": "version",
-    "models": ["A7"],
+    "models": [
+      "A7"
+    ],
     "variant": "C8",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "region": "South Korea",
     "version": "2678",
     "summary": "A South Korea-market 2020 A7 C8 with MH2p MU version 2678, reported while requesting Korean labels for a third-party cockpit map.",
@@ -2554,8 +3770,12 @@
   {
     "id": "a7-c8-2020-p2646",
     "kind": "version",
-    "models": ["A7"],
-    "years": [2020],
+    "models": [
+      "A7"
+    ],
+    "years": [
+      2020
+    ],
     "version": "P2646",
     "summary": "A 2020 A7 on MH2p software P2646, reported while asking how to upgrade for a third-party cockpit map.",
     "source": "https://github.com/fifthBro/mh2p-cluster/issues/83"
@@ -2563,9 +3783,13 @@
   {
     "id": "q7-4m-er-p2711",
     "kind": "version",
-    "models": ["Q7"],
+    "models": [
+      "Q7"
+    ],
     "variant": "4M facelift 50 TDI",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_ER_AUG35_P2711",
@@ -2575,18 +3799,26 @@
   {
     "id": "sq7-4m-er-p2711",
     "kind": "version",
-    "models": ["SQ7"],
-    "years": [2020],
-    "train": "MH2P_ER_AUG35_P2711",
+    "models": [
+      "SQ7"
+    ],
+    "years": [
+      2020
+    ],
+    "train": "MH2p_ER_AUG35_P2711",
     "summary": "A 2020 SQ7 running MH2P_ER_AUG35_P2711, reported while confirming compatibility with a third-party cockpit map.",
     "source": "https://github.com/fifthBro/mh2p-cluster/issues/63#issuecomment-7651464791"
   },
   {
     "id": "s8-d5-p2873",
     "kind": "version",
-    "models": ["S8"],
+    "models": [
+      "S8"
+    ],
     "variant": "D5",
-    "years": [2020],
+    "years": [
+      2020
+    ],
     "cluster": "Virtual Cockpit",
     "version": "P2873",
     "summary": "A 2020 S8 D5 with Virtual Cockpit and head-up display on MH2p P2873, reported while testing a third-party cockpit map with wired Android Auto.",
@@ -2595,9 +3827,13 @@
   {
     "id": "etron-55-us-p2873",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "55",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_US_AUG35_P2873",
@@ -2607,10 +3843,14 @@
   {
     "id": "etron-55-2018-er-p2711",
     "kind": "version",
-    "models": ["e-tron"],
+    "models": [
+      "e-tron"
+    ],
     "variant": "55",
-    "years": [2018],
-    "region": "EU",
+    "years": [
+      2018
+    ],
+    "region": "Europe",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_ER_AUG35_P2711",
     "summary": "An early EU 2018 e-tron 55 with Virtual Cockpit and head-up display, reported while troubleshooting a third-party cockpit map with wireless CarPlay.",
@@ -2619,9 +3859,13 @@
   {
     "id": "a6-c8-jp-p2711",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C8",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "Japan",
     "cluster": "Virtual Cockpit",
     "train": "MH2p_AS_AUG35_P2711",
@@ -2631,9 +3875,13 @@
   {
     "id": "a5-b9-kr-p1201",
     "kind": "version",
-    "models": ["A5"],
+    "models": [
+      "A5"
+    ],
     "variant": "B9 Sportback",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "South Korea",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_KR_AUG22_P1201",
@@ -2644,9 +3892,13 @@
   {
     "id": "rs6-c7-er-k3663",
     "kind": "version",
-    "models": ["RS6"],
+    "models": [
+      "RS6"
+    ],
     "variant": "C7",
-    "years": [2017],
+    "years": [
+      2017
+    ],
     "region": "Europe",
     "train": "MHI2_ER_AU57x_K3663",
     "summary": "A European 2017 RS6 C7 with factory HUD navigation arrows, reported while troubleshooting a third-party CarPlay cluster-map modification.",
@@ -2655,9 +3907,13 @@
   {
     "id": "rs5-b9-us-p5145",
     "kind": "version",
-    "models": ["RS5"],
+    "models": [
+      "RS5"
+    ],
     "variant": "B9",
-    "years": [2019],
+    "years": [
+      2019
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_US_AUG22_P5145",
@@ -2668,11 +3924,14 @@
   {
     "id": "q5-fy-us-p5145",
     "kind": "version",
-    "models": ["Q5"],
-    "years": [2020],
+    "models": [
+      "Q5"
+    ],
+    "years": [
+      2020
+    ],
     "region": "US",
     "cluster": "Virtual Cockpit",
-    "part": "8W5 035 880 E",
     "train": "MHI2Q_US_AUG22_P5145",
     "muVersion": "1316",
     "summary": "A stock US-market 2020 Q5 with Virtual Cockpit and hardware 8W5 035 880 E, checked before installing a third-party CarPlay modification.",
@@ -2681,8 +3940,12 @@
   {
     "id": "q5l-cn-p1301",
     "kind": "version",
-    "models": ["Q5L"],
-    "years": [2020],
+    "models": [
+      "Q5L"
+    ],
+    "years": [
+      2020
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI2Q_CN_AUG22_P1301",
@@ -2693,9 +3956,13 @@
   {
     "id": "s5-b9-cn-k1004",
     "kind": "version",
-    "models": ["S5"],
+    "models": [
+      "S5"
+    ],
     "variant": "B9",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "China",
     "train": "MHI2Q_CN_AUG22_K1004",
     "muVersion": "1003",
@@ -2705,7 +3972,9 @@
   {
     "id": "a4-b9-jp-p0623",
     "kind": "version",
-    "models": ["A4"],
+    "models": [
+      "A4"
+    ],
     "variant": "B9",
     "region": "Japan",
     "train": "MHI2_JP_AUG22_P0623",
@@ -2715,8 +3984,12 @@
   {
     "id": "a5-b9-ca-mhs2-p1240",
     "kind": "version",
-    "models": ["A5"],
-    "years": [2018],
+    "models": [
+      "A5"
+    ],
+    "years": [
+      2018
+    ],
     "region": "Canada",
     "cluster": "Analogue gauges",
     "train": "MHS2_US_AU_P1240",
@@ -2727,9 +4000,13 @@
   {
     "id": "q2-er-p5600",
     "kind": "version",
-    "models": ["Q2"],
+    "models": [
+      "Q2"
+    ],
     "variant": "81A",
-    "years": [2023],
+    "years": [
+      2023
+    ],
     "region": "Europe",
     "train": "MHI2_ER_AU276_P5600",
     "muVersion": "1498",
@@ -2739,9 +4016,13 @@
   {
     "id": "s7-c7-us-p3327",
     "kind": "version",
-    "models": ["S7"],
+    "models": [
+      "S7"
+    ],
     "variant": "C7.5",
-    "years": [2017],
+    "years": [
+      2017
+    ],
     "region": "US",
     "cluster": "Analogue gauges with colour DIS",
     "train": "MHI2_US_AU57x_P3327",
@@ -2751,9 +4032,13 @@
   {
     "id": "a6-c7-kr-p0901",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C7.5",
-    "years": [2018],
+    "years": [
+      2018
+    ],
     "region": "South Korea",
     "cluster": "Analogue gauges with colour DIS",
     "train": "MHI2_KR_AU57x_P0901",
@@ -2763,9 +4048,13 @@
   {
     "id": "q7-4m-cn-s0038",
     "kind": "version",
-    "models": ["Q7"],
+    "models": [
+      "Q7"
+    ],
     "variant": "4M",
-    "years": [2016],
+    "years": [
+      2016
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_CN_AUG22_S0038",
@@ -2775,9 +4064,13 @@
   {
     "id": "a6-c7-tw-s0011",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "C7.5",
-    "years": [2016],
+    "years": [
+      2016
+    ],
     "region": "Taiwan",
     "cluster": "Analogue gauges with colour DIS",
     "train": "MHI2_TW_AUG11_S0011",
@@ -2787,9 +4080,13 @@
   {
     "id": "s3-8v-cn-p0916",
     "kind": "version",
-    "models": ["S3"],
+    "models": [
+      "S3"
+    ],
     "variant": "8V",
-    "years": [2017],
+    "years": [
+      2017
+    ],
     "region": "China",
     "cluster": "Virtual Cockpit",
     "train": "MHI2_CN_AU37x_P0916",
@@ -2799,13 +4096,1015 @@
   {
     "id": "a6-allroad-c7-cn-k1006",
     "kind": "version",
-    "models": ["A6"],
+    "models": [
+      "A6"
+    ],
     "variant": "allroad C7.5",
-    "years": [2017],
+    "years": [
+      2017
+    ],
     "region": "China",
     "cluster": "Analogue gauges with colour DIS",
     "train": "MHI2_CN_AU57x_K1006_2",
     "summary": "A China-market 2017 A6 allroad C7.5 with MOST colour cluster and factory HUD (native turn arrows and lane guidance), reported while troubleshooting missing HUD arrows under a third-party CarPlay modification.",
     "source": "https://github.com/mib2h/mib2h-cluster-map/issues/179"
+  },
+  {
+    "id": "us-mqb-a3-3bp-i8w",
+    "kind": "bulletin",
+    "bulletin": "2082222/2",
+    "models": [
+      "A3",
+      "S3",
+      "RS3"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "MIB3 · 3BP KD+AED",
+    "installedBelow": "4400",
+    "prCode": "I8W",
+    "part": "8W0 906 961 GH",
+    "summary": "Covers MIB3 vehicles with PR code IU4 and 078E Android control module software 0555 (updated to 0621 with 8W0 906 961 DQ). Page 1 also includes exact 005F version 4404; page 6 lists 8W0 906 961 GH for A3 MIB3 Basic (I8W).",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034715-0001.pdf#page=1"
+  },
+  {
+    "id": "us-mqb-a3-3bp-i8y",
+    "kind": "bulletin",
+    "bulletin": "2082222/2",
+    "models": [
+      "A3",
+      "S3",
+      "RS3"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "MIB3 · 3BP KD+AED",
+    "installedBelow": "4400",
+    "prCode": "I8Y",
+    "part": "8W0 906 961 GG",
+    "summary": "Page 6 lists 8W0 906 961 GG for A3 MIB3 High (I8Y) under the same MQB 3BP KD+AED update. Page 1 specifies 005F below 4400 or exact 4404 and PR code IU4.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034715-0001.pdf#page=6"
+  },
+  {
+    "id": "us-cl3b-mqb-2024-2025",
+    "kind": "bulletin",
+    "bulletin": "2079416/6",
+    "models": [
+      "A3",
+      "S3",
+      "RS3",
+      "Q3"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "MIB3 · CL3B+",
+    "installed": [
+      "41xx",
+      "4318",
+      "4364"
+    ],
+    "summary": "Central overview of the MIB3 CL3B+ service packages after UNECE deployment. Page 1 lists CI3A/3B 005F versions 41*, 4318 and 4364 for MQB; page 3 points to TSB 2081007 and TSB 2082222.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034675-0001.pdf#page=1"
+  },
+  {
+    "id": "us-cl3b-mlb-evo2-2025",
+    "kind": "bulletin",
+    "bulletin": "2079416/6",
+    "models": [
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "e-tron GT",
+      "RS e-tron GT",
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8",
+      "RS Q8"
+    ],
+    "years": [
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "MIB3 · CL3B+",
+    "installed": [
+      "42xx",
+      "43xx"
+    ],
+    "summary": "Includes A6 allroad and RS6 Avant. Page 1 lists MLB evo2 with CI3B and 005F versions 42* and 43*; page 3 refers to TSBs 2079680, 2079681, 2079979 and 2079980.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034675-0001.pdf#page=1"
+  },
+  {
+    "id": "us-mlbg2-q7-q8-4014-4404",
+    "kind": "bulletin",
+    "bulletin": "2079681/3",
+    "models": [
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8",
+      "RS Q8"
+    ],
+    "years": [
+      2023,
+      2024
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4014",
+      "4026",
+      "4404"
+    ],
+    "part": "8W0 906 961 GB",
+    "summary": "Covers MLB Gen2 vehicles with AED (078E updated to 0621 with 8W0 906 961 DQ). Page 4 lists 8W0 906 961 GB for 005F versions 4014, 4026 and 4404.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11028440-0001.pdf#page=1"
+  },
+  {
+    "id": "us-mlbg2-2024-4014-4404",
+    "kind": "bulletin",
+    "bulletin": "2079681/3",
+    "models": [
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "Q8 e-tron",
+      "SQ8 e-tron"
+    ],
+    "years": [
+      2024
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4014",
+      "4026",
+      "4404"
+    ],
+    "part": "8W0 906 961 GB",
+    "summary": "Includes A6 allroad, RS6 Avant and both Q8 and SQ8 Sportback e-tron. Page 4 lists 8W0 906 961 GB for 4014, 4026 and 4404.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11028440-0001.pdf#page=1"
+  },
+  {
+    "id": "us-mlbg2-2025-4318",
+    "kind": "bulletin",
+    "bulletin": "2079681/3",
+    "models": [
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8"
+    ],
+    "years": [
+      2025
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4318"
+    ],
+    "part": "8W0 906 961 GF",
+    "summary": "Includes A6 Avant and RS6 Avant within VIN limits on page 1. Page 4 lists 8W0 906 961 GF for installed version 4318.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11028440-0001.pdf#page=1"
+  },
+  {
+    "id": "us-etron-gt-st3bp-4014-4404",
+    "kind": "bulletin",
+    "bulletin": "2079980/1",
+    "models": [
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4014",
+      "4026",
+      "4404"
+    ],
+    "part": "8W0 906 961 GB",
+    "summary": "Covers 2024 (all VINs) and 2025 (VIN 900000–900949) e-tron GT and RS e-tron GT with AED (078E updated to 0621 with 8W0 906 961 DQ). Page 6 lists 8W0 906 961 GB for 4014, 4026 and 4404.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11026269-0001.pdf#page=6"
+  },
+  {
+    "id": "us-etron-gt-st3bp-4318",
+    "kind": "bulletin",
+    "bulletin": "2079980/1",
+    "models": [
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2024,
+      2025
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4318"
+    ],
+    "part": "8W0 906 961 GF",
+    "summary": "Page 6 lists 8W0 906 961 GF for e-tron GT vehicles on 005F version 4318 under the same ST3BP with AED update.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11026269-0001.pdf#page=6"
+  },
+  {
+    "id": "us-2024-no-aed-4026-4404",
+    "kind": "bulletin",
+    "bulletin": "2079813/1",
+    "models": [
+      "A4",
+      "A5",
+      "Q5"
+    ],
+    "years": [
+      2024
+    ],
+    "region": "US",
+    "family": "MIB3 · ST3BP",
+    "installed": [
+      "4026",
+      "4404"
+    ],
+    "part": "8W0 906 961 GC",
+    "summary": "Companion to TSB 2079671 for MY 2024 MLB Gen1 vehicles without AED (without PR code IU4). Page 2 also lists 4014 for the Q5 (FY); page 6 lists 8W0 906 961 GC.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2025/MC-11025393-0001.pdf#page=2"
+  },
+  {
+    "id": "us-kd2s-overview-2025",
+    "kind": "bulletin",
+    "bulletin": "2081477/2",
+    "models": [
+      "A5",
+      "S5",
+      "Q5",
+      "SQ5",
+      "A6 e-tron",
+      "S6 e-tron",
+      "Q6 e-tron",
+      "SQ6 e-tron"
+    ],
+    "years": [
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "PPC / PPE · KD2*",
+    "release": "03.11.00/C",
+    "installedReleases": [
+      "03.01.00/C",
+      "03.10.00/C"
+    ],
+    "summary": "Central rollout schedule for KD2* (03.11.00/C) and planned KD3.0 (03.20.00/C, Q1 2027). Page 1 lists 005F software 42*, 43* and 44*; includes Q5, SQ5, A6 e-tron, S6 e-tron, Q6 e-tron and SQ6 e-tron Sportbacks.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034698-0001.pdf#page=2"
+  },
+  {
+    "id": "us-kd2s-overview-a6-2026",
+    "kind": "bulletin",
+    "bulletin": "2081477/2",
+    "models": [
+      "A6"
+    ],
+    "variant": "FN",
+    "years": [
+      2026
+    ],
+    "region": "US and Canada",
+    "family": "PPC · KD2*",
+    "release": "03.11.00/C",
+    "installedReleases": [
+      "03.01.00/C",
+      "03.10.00/C"
+    ],
+    "summary": "Lists the 2026 A6 (FN) with 005F software 42*, 43* and 44* in the KD2* central overview table. Page 2 maps 03.01.00/C and 03.10.00/C to 03.11.00/C and schedules 03.20.00/C for Q1 2027.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11034698-0001.pdf#page=1"
+  },
+  {
+    "id": "us-kd2-mmi-pause-2025",
+    "kind": "bulletin",
+    "bulletin": "2079975/3",
+    "models": [
+      "A5",
+      "S5",
+      "Q5",
+      "SQ5",
+      "A6 e-tron",
+      "S6 e-tron",
+      "Q6 e-tron",
+      "SQ6 e-tron"
+    ],
+    "years": [
+      2025
+    ],
+    "region": "US and Canada",
+    "family": "PPC / PPE · KD2",
+    "release": "03.10.00/C",
+    "summary": "Addresses radio or media playback pausing automatically after vehicle start on 005F versions 4201, 4346 and 4361. Page 2 names target combined software 03.10.00/C (KD2) and notes later superseding packages.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11038076-0001.pdf#page=1"
+  },
+  {
+    "id": "us-q3-fj-ota-failed",
+    "kind": "bulletin",
+    "bulletin": "2083174/1",
+    "models": [
+      "Q3"
+    ],
+    "years": [
+      2026
+    ],
+    "region": "US and Canada",
+    "family": "FJ · VR2.4",
+    "prCode": "IT3",
+    "release": "02.14.00/A",
+    "summary": "Covers failed OTA updates showing metadata title 02.00.01/A on the MMI display. Page 2 directs workshops to apply combined software update 02.14.00/A (VR2.4) per TSB 2083173.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11038115-0001.pdf#page=1"
+  },
+  {
+    "id": "us-etron-2021-j285-0058",
+    "kind": "bulletin",
+    "bulletin": "2065789/2",
+    "models": [
+      "e-tron"
+    ],
+    "years": [
+      2021
+    ],
+    "region": "US and Canada",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0058",
+    "summary": "Covers e-tron and e-tron Sportback with 0017 cluster software 0053, 0055 or 0056 where the turn signal sound is intermittently too loud. Page 1 specifies target 0058 via SVM 17A040 and FMC part 4N0 906 961 AQ.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11033468-0001.pdf#page=1"
+  },
+  {
+    "id": "us-etron-2022-j285-0115",
+    "kind": "bulletin",
+    "bulletin": "2065789/2",
+    "models": [
+      "e-tron",
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2022
+    ],
+    "region": "US and Canada",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0115",
+    "summary": "Includes e-tron Sportback. For MY 2022 vehicles with 0017 cluster software 0111, page 2 specifies target 0115 via SVM 17A040 and FMC part 4KE 906 961 N.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2026/MC-11033468-0001.pdf#page=2"
+  },
+  {
+    "id": "us-2021-j285-0060",
+    "kind": "bulletin",
+    "bulletin": "2070332/2",
+    "models": [
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "Q7",
+      "SQ7",
+      "Q8",
+      "SQ8",
+      "RS Q8"
+    ],
+    "years": [
+      2021
+    ],
+    "region": "US",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0060",
+    "summary": "Includes A6 allroad and A7 e quattro. Updates J285 (0017) from software 22, 53, 55, 56, 58 or 59 to version 0060 or higher via SVM FPKWW0060 and SD creator part 8W6 906 961 Q.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2023/MC-10244537-0001.pdf#page=2"
+  },
+  {
+    "id": "us-2020-j285-0211",
+    "kind": "bulletin",
+    "bulletin": "2058750/1",
+    "models": [
+      "A6",
+      "A7",
+      "A8",
+      "Q7",
+      "Q8"
+    ],
+    "years": [
+      2020
+    ],
+    "region": "US",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0211",
+    "summary": "Fixes a continuous virtual cockpit chime after a cancelled emergency assist event. Page 2 updates J285 (0017) from 0207–0210 to 0211 or higher via SVM FPKWW0211 and SD card 4K0 906 961 AG.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10172755-0001.pdf#page=2"
+  },
+  {
+    "id": "us-2020-etron-j285-0106",
+    "kind": "bulletin",
+    "bulletin": "2058750/1",
+    "models": [
+      "e-tron"
+    ],
+    "years": [
+      2020
+    ],
+    "region": "US",
+    "family": "Instrument cluster",
+    "version": null,
+    "clusterTarget": "0106",
+    "summary": "Separate J285 (0017) row on page 2 for the 2020 e-tron quattro (4KE920795A), updating from 0104 or 0105 to 0106 or higher via SVM FPKWW0211 and SD card 4K0 906 961 AF.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2020/MC-10172755-0001.pdf#page=2"
+  },
+  {
+    "id": "us-mib3-intersection-map-2021",
+    "kind": "bulletin",
+    "bulletin": "2062942/3",
+    "models": [
+      "A4",
+      "S4",
+      "A5",
+      "S5",
+      "RS5",
+      "A6",
+      "S6",
+      "RS6",
+      "A7",
+      "S7",
+      "RS7",
+      "A8",
+      "S8",
+      "Q5",
+      "SQ5",
+      "Q8",
+      "SQ8",
+      "e-tron"
+    ],
+    "years": [
+      2021
+    ],
+    "region": "US",
+    "family": "MIB3",
+    "version": null,
+    "summary": "Pending Service Solution for flickering detailed intersection maps in both the virtual cockpit and HUD. Includes Avant, allroad, Cabriolet, Sportback and Q5 PHEV variants; no MMI version number is listed.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10202634-0001.pdf#page=1"
+  },
+  {
+    "id": "us-mib3-intersection-map-gt-2022",
+    "kind": "bulletin",
+    "bulletin": "2062942/3",
+    "models": [
+      "e-tron GT",
+      "RS e-tron GT"
+    ],
+    "years": [
+      2022
+    ],
+    "region": "US",
+    "family": "MIB3",
+    "version": null,
+    "summary": "Separate MY 2022 row in the same PSS bulletin covering flickering detailed intersection maps in the virtual cockpit and HUD on MIB3.",
+    "source": "https://static.nhtsa.gov/odi/tsbs/2021/MC-10202634-0001.pdf#page=1"
+  },
+  {
+    "id": "a6-4397-maps",
+    "kind": "owner",
+    "models": [
+      "A6"
+    ],
+    "variant": "C8 Avant",
+    "years": [
+      2022
+    ],
+    "region": "Germany",
+    "version": "4397",
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "version": "16.1.660414-release",
+        "app": "Google Maps",
+        "hudGuidance": false
+      }
+    ],
+    "summary": "The owner reported missing Google Maps turn-by-turn directions in the head-up display over both wired and wireless Android Auto after an app update. The post lists information electronics ECU 4M2035070A on software 4397 and HUD 4K1919617D on software 6051, and leaves the cluster view unspecified.",
+    "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=409210996"
+  },
+  {
+    "id": "etron-55-2021-maps",
+    "kind": "owner",
+    "models": [
+      "e-tron"
+    ],
+    "variant": "55 Sportback",
+    "years": [
+      2021
+    ],
+    "version": null,
+    "followUp": true,
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "connection": "wireless",
+        "app": "Google Maps",
+        "hudGuidance": true
+      },
+      {
+        "system": "Android Auto",
+        "version": "16.1.660414-release",
+        "connection": "wireless",
+        "app": "Google Maps",
+        "appVersion": "26.06.01.863982022",
+        "hudGuidance": false
+      }
+    ],
+    "summary": "Turn-by-turn directions in the head-up display worked over wireless Android Auto until a Google Maps update installed around 9 February, after which no HUD guidance appeared. The owner gave no MMI version or cluster result.",
+    "source": "https://support.google.com/androidauto/thread/403111834?hl=en&msgid=409738570"
+  },
+  {
+    "id": "a6-4851-aa",
+    "kind": "owner",
+    "models": [
+      "A6"
+    ],
+    "variant": "C8",
+    "cluster": "Virtual Cockpit",
+    "version": "4851",
+    "navigation": [
+      {
+        "system": "Android Auto",
+        "clusterArrows": false,
+        "hudView": "no-arrow"
+      }
+    ],
+    "summary": "The driver reported that Android Auto turn arrows had been shown in both the Virtual Cockpit and head-up display on MMI 4851, then disappeared after an Android Auto update. The post leaves the navigation app, connection and model year unspecified.",
+    "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=3#post73708900"
+  },
+  {
+    "id": "a4-4398-carplay",
+    "kind": "owner",
+    "models": [
+      "A4"
+    ],
+    "variant": "B9",
+    "cluster": "Virtual Cockpit",
+    "version": "4398",
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterGuidance": true
+      }
+    ],
+    "summary": "After updating from 3801 to 4398, the driver reported that CarPlay navigation instructions worked in the Virtual Cockpit. The post leaves the app, connection, cluster map and HUD equipment unspecified.",
+    "source": "https://www.motor-talk.de/forum/fl-mmi-softwarestand-t6932577.html?page=14#post73304473"
+  },
+  {
+    "id": "a3-4803-maps",
+    "kind": "owner",
+    "models": [
+      "A3"
+    ],
+    "variant": "8Y Sportback",
+    "cluster": "Virtual Cockpit",
+    "version": "4803",
+    "navigation": [
+      {
+        "app": "Google Maps",
+        "clusterGuidance": false
+      }
+    ],
+    "summary": "After a dealer update to 4803, the driver reported that Google Maps turn-by-turn guidance did not appear in the Virtual Cockpit. The post leaves the phone system, connection, model year and HUD unspecified.",
+    "source": "https://www.motor-talk.de/forum/aktuellste-mmi-version-t7409425.html?page=24#post74069884"
+  },
+  {
+    "id": "etron-gt-s-4318",
+    "kind": "owner",
+    "models": [
+      "e-tron GT"
+    ],
+    "variant": "S facelift",
+    "version": "4318",
+    "navigation": [
+      {
+        "app": "Google Maps",
+        "hudGuidance": false
+      },
+      {
+        "app": "Apple Maps",
+        "hudGuidance": false
+      }
+    ],
+    "summary": "At delivery of a facelift S e-tron GT on software 4318, the owner reported no Google Maps or Apple Maps navigation in the head-up display. The post leaves the phone system, connection and cluster display unspecified.",
+    "source": "https://www.motor-talk.de/forum/uebersicht-software-updates-etron-gt-rs-t7178759.html?page=12#post73179745"
+  },
+  {
+    "id": "a6-3617-carplay",
+    "kind": "owner",
+    "models": [
+      "A6"
+    ],
+    "variant": "C8 Avant",
+    "years": [
+      2021
+    ],
+    "cluster": "Virtual Cockpit",
+    "version": "3617",
+    "navigation": [
+      {
+        "system": "CarPlay",
+        "clusterGuidance": false,
+        "hudGuidance": false
+      }
+    ],
+    "summary": "Before a dealer update, the owner of a 2021 A6 C8 Avant on 3617 saw no phone navigation display in either the Virtual Cockpit or head-up display, including when cross-checked with CarPlay. After updating to 4397 in a later post, the driver saw variable route hints including arrows with HERE.",
+    "source": "https://www.motor-talk.de/forum/apple-carplay-navigationsanzeige-im-hud-t7540632.html?page=2#post73490393"
+  },
+  {
+    "id": "rs3-4430-hud",
+    "kind": "owner",
+    "models": [
+      "RS3"
+    ],
+    "region": "US",
+    "version": "4430",
+    "navigation": [
+      {
+        "hudView": "arrows"
+      }
+    ],
+    "summary": "In a HUD navigation discussion, the driver on 4430 reported turn arrows and distance in miles and feet with Android Auto or CarPlay, without street names or a vertical distance bar. The post groups both phone systems together and leaves the app, model year and cluster unspecified.",
+    "source": "https://www.audizine.com/threads/google-navigation-in-hud.1011073/#post-15234200"
+  },
+  {
+    "id": "q7-2025-maps",
+    "kind": "owner",
+    "models": [
+      "Q7"
+    ],
+    "variant": "4M",
+    "years": [
+      2025
+    ],
+    "cluster": "Virtual Cockpit",
+    "version": null,
+    "navigation": [
+      {
+        "app": "Google Maps",
+        "clusterMap": "none",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      },
+      {
+        "app": "Apple Maps",
+        "clusterMap": "none",
+        "clusterArrows": true,
+        "hudView": "arrows"
+      }
+    ],
+    "summary": "On a model year 2025 Q7, the driver saw turn arrows and distances in both the Virtual Cockpit and head-up display with Google Maps and Apple Maps, with no map shown in the cluster. The post gives no MMI version or phone connection.",
+    "source": "https://www.motor-talk.de/forum/google-maps-im-head-up-display-t8492203.html#post73904488"
+  },
+  {
+    "id": "a8-d5-er-p2873",
+    "kind": "version",
+    "models": [
+      "A8"
+    ],
+    "variant": "D5",
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "A European A8 D5 with Virtual Cockpit and head-up display on MH2p P2873, reported while requesting a HUD-only mode in a third-party cluster modification.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/48"
+  },
+  {
+    "id": "s7-c8-er-p2873",
+    "kind": "version",
+    "models": [
+      "S7"
+    ],
+    "variant": "C8",
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "A European S7 C8 on MH2p P2873, reported while testing a third-party CarPlay cockpit modification.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/22"
+  },
+  {
+    "id": "s6-c8-er-p2873",
+    "kind": "version",
+    "models": [
+      "S6"
+    ],
+    "variant": "C8",
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MH2p_ER_AUG35_P2873",
+    "summary": "A European S6 C8 with head-up display on MH2p P2873, reported while testing a third-party cluster modification.",
+    "source": "https://github.com/CrEaK/mh2p-cluster/issues/4#issuecomment-7200491541"
+  },
+  {
+    "id": "q3-f3-us-p2718",
+    "kind": "version",
+    "models": [
+      "Q3"
+    ],
+    "variant": "F3",
+    "years": [
+      2021
+    ],
+    "region": "US",
+    "cluster": "Virtual Cockpit Plus",
+    "train": "MH2p_US_AU_P2718",
+    "summary": "A US-market 2021 Q3 F3 (hardware 83A 035 084 C) with 12.3-inch Virtual Cockpit Plus, factory wired and wireless CarPlay and wired Android Auto, checked before installing a third-party cluster modification.",
+    "source": "https://github.com/fifthBro/mh2p-cluster/issues/39"
+  },
+  {
+    "id": "rs7-c7-us-k3341",
+    "kind": "version",
+    "models": [
+      "RS7"
+    ],
+    "variant": "C7.5",
+    "years": [
+      2016
+    ],
+    "region": "US",
+    "train": "MHI2_US_AU57x_K3341",
+    "muVersion": "1426",
+    "summary": "A US-market 2016 RS7 C7.5 updated from MHI2_US_AUG11_S0533 to MHI2_US_AU57x_K3341 (MU 1426), reported while troubleshooting CarPlay activation with M.I.B.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/682"
+  },
+  {
+    "id": "rs6-c7-er-k3663-1",
+    "kind": "version",
+    "models": [
+      "RS6"
+    ],
+    "variant": "Performance C7.5",
+    "years": [
+      2016
+    ],
+    "region": "Europe",
+    "cluster": "Analogue gauges with colour DIS",
+    "train": "MHI2_ER_AU57x_K3663_1",
+    "summary": "A European 2016 RS6 Performance C7.5 with factory dash map between the gauges, reported while testing a third-party CarPlay cluster-map modification.",
+    "source": "https://github.com/mib2h/mib2h-cluster-map/issues/267"
+  },
+  {
+    "id": "tt-8s-er-s0530",
+    "kind": "version",
+    "models": [
+      "TT"
+    ],
+    "variant": "8S",
+    "years": [
+      2015
+    ],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AUG24_S0530",
+    "muVersion": "0139",
+    "summary": "A stock European 2015 TT 8S on Harman MHI2 S0530 / MU 0139, reported while requesting an M.I.B. patch.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/949"
+  },
+  {
+    "id": "tt-8s-us-s1065",
+    "kind": "version",
+    "models": [
+      "TT"
+    ],
+    "variant": "8S",
+    "years": [
+      2016
+    ],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_US_AUG24_S1065",
+    "muVersion": "0263",
+    "summary": "A stock US-market 2016 TT 8S on Harman MHI2 S1065 / MU 0263, reported while requesting an M.I.B. patch.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/663"
+  },
+  {
+    "id": "tt-8s-er-k1068",
+    "kind": "version",
+    "models": [
+      "TT"
+    ],
+    "variant": "8S",
+    "years": [
+      2015
+    ],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AUG24_K1068",
+    "summary": "A European 2015 TT 8S on Harman MHI2 K1068, reported while requesting an M.I.B. patch for CarPlay activation.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/1071"
+  },
+  {
+    "id": "s3-8v-er-p3620",
+    "kind": "version",
+    "models": [
+      "S3"
+    ],
+    "variant": "8V",
+    "years": [
+      2017
+    ],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_ER_AU37x_P3620",
+    "muVersion": "0875",
+    "summary": "A European 2017 S3 8V with Virtual Cockpit and factory wired CarPlay, reported while troubleshooting a third-party CarPlay cluster modification.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/69"
+  },
+  {
+    "id": "s3-8v-us-k5512-1",
+    "kind": "version",
+    "models": [
+      "S3"
+    ],
+    "variant": "8V",
+    "years": [
+      2017
+    ],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_US_AU37x_K5512_1",
+    "muVersion": "1484",
+    "summary": "A US-market 2017 S3 8V with Virtual Cockpit on K5512_1 / MU 1484, reported while troubleshooting a third-party CarPlay cluster modification.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/55"
+  },
+  {
+    "id": "s3-8v-cn-p1003",
+    "kind": "version",
+    "models": [
+      "S3"
+    ],
+    "variant": "8V",
+    "years": [
+      2019
+    ],
+    "region": "China",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2_CN_AU37x_P1003",
+    "muVersion": "0916",
+    "summary": "A China-market 2019 S3 8V with Virtual Cockpit on P1003 / MU 0916, reported while troubleshooting Amap zoom under a third-party CarPlay modification.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/92"
+  },
+  {
+    "id": "s3-8v-er-p4203",
+    "kind": "version",
+    "models": [
+      "S3"
+    ],
+    "variant": "8V",
+    "years": [
+      2018
+    ],
+    "region": "Europe",
+    "train": "MHI2_ER_AU37x_P4203",
+    "muVersion": "1168",
+    "summary": "A European 2018 S3 8V on P4203 / MU 1168, reported while confirming compatibility with a third-party CarPlay cluster modification.",
+    "source": "https://github.com/chefranov/mhi2-au37x-carplay/issues/72"
+  },
+  {
+    "id": "rs3-8v-us-p4263",
+    "kind": "version",
+    "models": [
+      "RS3"
+    ],
+    "variant": "8V",
+    "years": [
+      2018
+    ],
+    "region": "US",
+    "train": "MHI2_US_AU37x_P4263",
+    "muVersion": "1368",
+    "summary": "A stock US-market 2018 RS3 8V on P4263 / MU 1368, reported while asking about M.I.B. patch availability.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/580"
+  },
+  {
+    "id": "sq5-fy-er-p4212",
+    "kind": "version",
+    "models": [
+      "SQ5"
+    ],
+    "variant": "FY",
+    "years": [
+      2018
+    ],
+    "region": "Europe",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_ER_AUG22_P4212",
+    "muVersion": "1177",
+    "summary": "A stock European 2018 SQ5 with Virtual Cockpit and factory wired CarPlay, reported while requesting third-party AltScreen pack support.",
+    "source": "https://github.com/congobg/Audi_WiFi_SmartPhone_AltScreen/issues/52"
+  },
+  {
+    "id": "sq5-fy-us-p5087",
+    "kind": "version",
+    "models": [
+      "SQ5"
+    ],
+    "variant": "FY",
+    "years": [
+      2019
+    ],
+    "region": "US",
+    "cluster": "Virtual Cockpit",
+    "train": "MHI2Q_US_AUG22_P5087",
+    "muVersion": "1316",
+    "summary": "A US-market 2019 SQ5 with Virtual Cockpit and Bang & Olufsen audio, reported while troubleshooting Waze restarts under a third-party CarPlay modification.",
+    "source": "https://github.com/luka-dev/mib2q-carplay-rgi/issues/72"
+  },
+  {
+    "id": "s4-b9-er-p5092",
+    "kind": "version",
+    "models": [
+      "S4"
+    ],
+    "variant": "B9",
+    "region": "Europe",
+    "train": "MHI2Q_ER_AUG22_P5092",
+    "summary": "A European S4 B9 on Qualcomm MHI2Q P5092, reported while troubleshooting console-key persistence in a third-party CarPlay modification.",
+    "source": "https://github.com/luka-dev/mib2q-carplay-rgi/issues/121"
+  },
+  {
+    "id": "q2l-cn-p1603",
+    "kind": "version",
+    "models": [
+      "Q2L"
+    ],
+    "region": "China",
+    "train": "MHI2_CN_AU276_P1603",
+    "muVersion": "1603",
+    "summary": "A stock China-market Q2L with factory wired CarPlay on P1603 / MU 1603, reported before installing M.I.B.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/1101"
+  },
+  {
+    "id": "a4-b9-tw-p0901",
+    "kind": "version",
+    "models": [
+      "A4"
+    ],
+    "variant": "B9 Avant",
+    "years": [
+      2018
+    ],
+    "region": "Taiwan",
+    "train": "MHI2Q_TW_AUG22_P0901",
+    "muVersion": "0822",
+    "summary": "A stock Taiwan-market 2018 A4 B9 Avant on Qualcomm MHI2Q P0901 / MU 0822, reported while requesting an M.I.B. patch.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/998"
+  },
+  {
+    "id": "a6-c7-er-s0034",
+    "kind": "version",
+    "models": [
+      "A6"
+    ],
+    "variant": "C7.5",
+    "years": [
+      2015
+    ],
+    "region": "Europe",
+    "train": "MHI2_ER_AUG11_S0034",
+    "summary": "A stock European 2015 A6 C7.5 facelift on Harman MHI2 S0034, reported while checking M.I.B. compatibility before updating.",
+    "source": "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/981"
   }
 ]

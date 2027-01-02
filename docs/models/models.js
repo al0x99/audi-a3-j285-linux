@@ -60,6 +60,7 @@ const identifiers = new Set(records.flatMap(record => [
   record.cluster && 'J285', record.cluster && 'J285-' + record.cluster,
 ]).filter(Boolean));
 const sources = new Set(Array.from(evidence.options, option => option.value));
+const families = new Set(['MHI3', 'MPR3', 'MH2P', 'MHI2', 'MHI2Q', 'MHS2']);
 for (const name of [...models].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
   model.add(new Option(name, name));
 }
@@ -68,7 +69,8 @@ for (const value of [...years].sort().reverse()) {
 }
 
 function shareable(value) {
-  return softwareNumber.test(value) || bulletinNumber.test(value) || identifiers.has(value.toUpperCase());
+  const upper = value.toUpperCase();
+  return softwareNumber.test(value) || bulletinNumber.test(value) || identifiers.has(upper) || families.has(upper);
 }
 
 function comparisonNumber() {
@@ -125,7 +127,7 @@ function showRecords() {
   table.hidden = total === 0;
   none.hidden = total > 0;
   matches.textContent = total + ' of ' + records.length;
-  const active = version.value.trim().toUpperCase();
+  const active = number.toUpperCase();
   for (const button of chipButtons) {
     button.setAttribute('aria-pressed', String(active === button.dataset.chip.toUpperCase()));
   }
@@ -160,7 +162,14 @@ function reset() {
 
 function readSelection() {
   const match = /^#compare-(.+)$/i.exec(location.hash);
-  if (match && shareable(match[1])) return ['', '', '', match[1]];
+  if (match) {
+    try {
+      const value = decodeURIComponent(match[1]);
+      if (shareable(value)) return ['', '', '', value];
+    } catch {
+      return;
+    }
+  }
   const params = new URLSearchParams(location.hash.slice(1));
   const car = params.get('model') || '';
   const modelYear = params.get('year') || '';

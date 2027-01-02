@@ -100,7 +100,7 @@ function search() {
   }
   count.textContent = matches === 1 ? '1 match' : `${matches} matches`;
   if (clearToolbar) clearToolbar.hidden = !(input.value.trim() || selected.length > 0);
-  const currentQuery = input.value.trim().toLowerCase();
+  const currentQuery = input.value.trim().replace(/\s+/g, ' ').toLowerCase();
   for (const button of chipButtons) {
     const pressed = button.dataset.map
       ? mapSelect?.value === button.dataset.map
@@ -178,7 +178,7 @@ for (const button of chipButtons) {
     if (button.dataset.map && mapSelect) {
       mapSelect.value = mapSelect.value === button.dataset.map ? '' : button.dataset.map;
     } else if (button.dataset.q) {
-      input.value = input.value.trim().toLowerCase() === button.dataset.q.toLowerCase() ? '' : button.dataset.q;
+      input.value = input.value.trim().replace(/\s+/g, ' ').toLowerCase() === button.dataset.q.toLowerCase() ? '' : button.dataset.q;
     }
     change();
   });

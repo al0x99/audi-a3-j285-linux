@@ -125,5 +125,5 @@ body:
   - type: input
     id: hardware
     attributes:
-      label: Equipment, if known (optional)
+      label: Equipment (optional)
       description: Note whether you have analogue dials or a Virtual Cockpit. If known, add part numbers for the MMI J794 (005F) and cluster J285 (0017) and the cluster software version. Omit serial numbers.
